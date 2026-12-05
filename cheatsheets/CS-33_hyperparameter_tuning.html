@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-33: Hyperparameter Tuning & Validation Schemes Reference Architecture</title>
+  <!-- KaTeX for crisp mathematical formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Base Surface Tokens - 100% Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #059669;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #047857;
+      --code-bg: #f8fafc;
+      --tag-bg: #ecfdf5;
+      --tag-color: #065f46;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #059669, #0d9488, #2563eb);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #059669;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #6ee7b7;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #ecfdf5;
+      color: #047857;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #a7f3d0;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #065f46;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #334155;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #059669; color: #fff; border-color: #059669; }
+
+    /* Syntax Highlighting */
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #64748b; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7c3aed; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; padding: 0 !important; }
+      .sheet-header { border-bottom: 2px solid #000 !important; }
+      .badge-print { display: none !important; }
+      .grid-container { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+      .card { background: #fff !important; border: 1px solid #cbd5e1 !important; color: #000000 !important; break-inside: avoid !important; box-shadow: none !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-33: Hyperparameter Tuning & Validation Schemes</h1>
+      <div class="sheet-subtitle">Phase 4: Classical Machine Learning • Cross-Validation Protocols • Bayesian Optimization • Optuna TPE • Multi-Fidelity Search</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 4: Classical ML</span>
+      <span class="badge badge-code">Ref: CS-33</span>
+      <span class="badge badge-boxes">13 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- 13 Content Cards Grid -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Validation Foundations & Data Leakage -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Validation & Data Leakage</span>
+        <span class="card-tag">Foundations</span>
+      </div>
+      <p class="def-text">
+        Model validation estimates the true expected generalization error \(R(f) = \mathbb{E}_{(x,y)\sim \mathcal{D}}[L(f(x), y)]\) without training bias. A single hold-out train/test split has high variance on small datasets. Crucially, <strong>data leakage</strong> occurs whenever information from the validation or test distribution leaks into training preprocessing (e.g. standardizing using global mean/std or fitting feature selectors before splitting).
+      </p>
+      <div class="formula-box">
+        $$\text{Generalization Error: } R_{\text{gen}}(f) = \mathbb{E}[L(f(X), Y)] \approx \frac{1}{|D_{\text{test}}|} \sum_{i \in D_{\text{test}}} L(f(x_i), y_i)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Total Dataset Split Bar -->
+          <rect x="15" y="10" width="150" height="24" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="90" y="25" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Training Split (60-80%)</text>
+          <rect x="168" y="10" width="45" height="24" rx="3" fill="#fef3c7" stroke="#d97706"/>
+          <text x="190" y="25" font-size="8" font-weight="bold" fill="#b45309" text-anchor="middle">Val</text>
+          <rect x="216" y="10" width="49" height="24" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="240" y="25" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">Test</text>
+          <text x="140" y="52" font-size="8.5" fill="#64748b" text-anchor="middle">Strict Firewall: Preprocessing fit() ONLY on Train Split</text>
+        </svg>
+        <div class="diagram-caption">Hold-Out Partitioning & Leakage Prevention Firewall</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> train_test_split<br><span class="cm"># 2-step split: 70% train, 15% val, 15% test</span><br>X_train, X_temp, y_train, y_temp = train_test_split(X, y, test_size=<span class="num">0.30</span>, random_state=<span class="num">42</span>)<br>X_val, X_test, y_val, y_test = train_test_split(X_temp, y_temp, test_size=<span class="num">0.50</span>, random_state=<span class="num">42</span>)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> Calling `scaler.fit_transform(X)` before train/test splitting leaks global test distribution statistics into the training fold, yielding overly optimistic evaluation scores.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: K-Fold & Stratified K-Fold -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> K-Fold & Stratified K-Fold</span>
+        <span class="card-tag">Cross-Validation</span>
+      </div>
+      <p class="def-text">
+        <strong>\(K\)-Fold Cross-Validation</strong> partitions data into \(K\) disjoint subsets. The model is trained on \(K-1\) folds and evaluated on the remaining fold, repeating \(K\) times such that every instance is used for validation exactly once. For classification, <strong>Stratified \(K\)-Fold</strong> preserves the exact class percentage ratio across all \(K\) folds, preventing fold distribution skew on imbalanced datasets.
+      </p>
+      <div class="formula-box">
+        $$\text{CV}_K(f) = \frac{1}{K} \sum_{k=1}^K \mathcal{L}\left(f_{-k}, \mathcal{D}_k\right), \quad \text{Var}(\text{CV}) \propto \frac{1}{K}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- 5 Folds Matrix -->
+          <!-- Fold 1 -->
+          <rect x="20" y="8" width="30" height="9" fill="#10b981"/><rect x="52" y="8" width="120" height="9" fill="#cbd5e1"/>
+          <!-- Fold 2 -->
+          <rect x="20" y="19" width="30" height="9" fill="#cbd5e1"/><rect x="52" y="19" width="30" height="9" fill="#10b981"/><rect x="84" y="19" width="88" height="9" fill="#cbd5e1"/>
+          <!-- Fold 3 -->
+          <rect x="20" y="30" width="62" height="9" fill="#cbd5e1"/><rect x="84" y="30" width="30" height="9" fill="#10b981"/><rect x="116" y="30" width="56" height="9" fill="#cbd5e1"/>
+          <!-- Legend -->
+          <rect x="185" y="14" width="12" height="10" fill="#10b981"/>
+          <text x="202" y="22" font-size="7.5" fill="#047857">Val Fold</text>
+          <rect x="185" y="28" width="12" height="10" fill="#cbd5e1"/>
+          <text x="202" y="36" font-size="7.5" fill="#475569">Train Folds</text>
+          <text x="95" y="55" font-size="8" font-weight="bold" fill="#334155" text-anchor="middle">Rotating Validation Fold (\(K=5\))</text>
+        </svg>
+        <div class="diagram-caption">K-Fold Split Matrix: Full Dataset Coverage & Mean Scoring</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> StratifiedKFold, cross_val_score<br>skf = StratifiedKFold(n_splits=<span class="num">5</span>, shuffle=<span class="kw">True</span>, random_state=<span class="num">42</span>)<br>scores = cross_val_score(model, X, y, cv=skf, scoring=<span class="str">'roc_auc'</span>)<br><span class="fn">print</span>(<span class="str">f"AUC Mean: {scores.mean():.4f} (+/- {scores.std():.4f})"</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Always set `shuffle=True` with a fixed seed when constructing `KFold` or `StratifiedKFold` to break spurious ordering in raw tabular records.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: GroupKFold & TimeSeriesSplit -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Group & Time Series CV</span>
+        <span class="card-tag">Specialized CV</span>
+      </div>
+      <p class="def-text">
+        Standard random splits cause severe leakage when data contains correlated clusters (patients, users, devices). <strong>GroupKFold</strong> ensures all records belonging to a group appear strictly in train OR validation, never both. For temporal data, <strong>TimeSeriesSplit</strong> enforces strict temporal causality via walk-forward expanding windows, preventing future data from predicting the past.
+      </p>
+      <div class="formula-box">
+        $$\text{Group: } \mathcal{G}_{\text{train}} \cap \mathcal{G}_{\text{val}} = \emptyset, \quad \text{Time: } \max(t \in \text{Train}_k) < \min(t \in \text{Val}_k)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- TimeSeriesSplit Expanding Bars -->
+          <rect x="15" y="8" width="40" height="9" fill="#3b82f6"/><rect x="58" y="8" width="30" height="9" fill="#10b981"/>
+          <rect x="15" y="20" width="80" height="9" fill="#3b82f6"/><rect x="98" y="20" width="30" height="9" fill="#10b981"/>
+          <rect x="15" y="32" width="120" height="9" fill="#3b82f6"/><rect x="138" y="32" width="30" height="9" fill="#10b981"/>
+          <rect x="15" y="44" width="160" height="9" fill="#3b82f6"/><rect x="178" y="44" width="30" height="9" fill="#10b981"/>
+          <!-- Temporal Arrow -->
+          <line x1="15" y1="58" x2="260" y2="58" stroke="#64748b" stroke-width="1.2"/>
+          <text x="240" y="52" font-size="7.5" fill="#64748b">Time \(\to\)</text>
+          <text x="240" y="24" font-size="7.5" font-weight="bold" fill="#047857">Walk-Forward</text>
+        </svg>
+        <div class="diagram-caption">Walk-Forward Expanding Window Time Series Folds</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> GroupKFold, TimeSeriesSplit<br><span class="cm"># Patient group split prevents patient identity leakage</span><br>gkf = GroupKFold(n_splits=<span class="num">5</span>)<br><span class="cm"># Temporal walk-forward split for financial prices</span><br>tscv = TimeSeriesSplit(n_splits=<span class="num">5</span>, max_train_size=<span class="kw">None</span>)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> Shuffling temporal financial series before cross-validation violates causality: the model trains on tomorrow's prices to predict yesterday's close!</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Nested Cross-Validation -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Nested Cross-Validation</span>
+        <span class="card-tag">Model Selection</span>
+      </div>
+      <p class="def-text">
+        Evaluating a model on the same cross-validation loop used to tune its hyperparameters introduces <strong>optimization selection bias</strong>, yielding overly optimistic performance estimates. <strong>Nested CV</strong> uses a double loop: an <strong>inner loop</strong> (e.g. 3-fold) to select best hyperparameters \(\theta^*\), and an <strong>outer loop</strong> (e.g. 5-fold) to compute an unbiased generalization score across independent test folds.
+      </p>
+      <div class="formula-box">
+        $$\text{Generalization Score} = \frac{1}{K_{\text{outer}}} \sum_{j=1}^{K_{\text{out}}} \mathcal{L}\left( f\left(\cdot; \theta_j^*\right), \mathcal{D}_j^{\text{test}} \right), \quad \theta_j^* = \arg\max_\theta \text{CV}_{\text{inner}}(\theta)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Outer Loop Box -->
+          <rect x="10" y="6" width="260" height="52" rx="4" fill="#f8fafc" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="18" y="18" font-size="8.5" font-weight="bold" fill="#1e40af">Outer Loop: Generalization Estimation (5 Folds)</text>
+          <!-- Inner Loop Box -->
+          <rect x="25" y="24" width="160" height="28" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="105" y="41" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">Inner Loop: Hyperparameter Tuning (3 Folds)</text>
+          <!-- Outer Test Fold -->
+          <rect x="195" y="24" width="65" height="28" rx="3" fill="#fee2e2" stroke="#ef4444"/>
+          <text x="227" y="41" font-size="8" font-weight="bold" fill="#b91c1c" text-anchor="middle">Outer Test</text>
+        </svg>
+        <div class="diagram-caption">Nested Double Loop: Unbiased Performance vs Tuning Isolation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> GridSearchCV, cross_val_score, KFold<br>inner_cv = KFold(n_splits=<span class="num">3</span>, shuffle=<span class="kw">True</span>, random_state=<span class="num">1</span>)<br>outer_cv = KFold(n_splits=<span class="num">5</span>, shuffle=<span class="kw">True</span>, random_state=<span class="num">2</span>)<br>clf = GridSearchCV(estimator=model, param_grid=param_grid, cv=inner_cv)<br>nested_scores = cross_val_score(clf, X, y, cv=outer_cv, scoring=<span class="str">'roc_auc'</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Nested CV is essential when reporting scientific benchmark results or comparing multiple distinct model families on small-to-medium sample sizes.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Learning & Validation Curves -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Learning & Validation Curves</span>
+        <span class="card-tag">Diagnostics</span>
+      </div>
+      <p class="def-text">
+        <strong>Learning curves</strong> plot training and validation scores as a function of training sample size \(N\), diagnosing whether the model suffers from <strong>high bias</strong> (underfitting: train and val plateau together at low score) or <strong>high variance</strong> (overfitting: wide gap between high train score and low val score). <strong>Validation curves</strong> plot scores across a single hyperparameter to pinpoint the optimal complexity sweet spot.
+      </p>
+      <div class="formula-box">
+        $$\text{Gap}(N) = \text{Score}_{\text{train}}(N) - \text{Score}_{\text{val}}(N), \quad \text{Bias} \approx 1 - \lim_{N\to\infty} \text{Score}_{\text{val}}(N)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Learning Curve Grid -->
+          <rect x="15" y="8" width="115" height="46" fill="#ffffff" stroke="#cbd5e1"/>
+          <!-- Train curve -->
+          <path d="M 20 14 Q 60 18, 125 24" fill="none" stroke="#2563eb" stroke-width="1.5"/>
+          <!-- Val curve -->
+          <path d="M 20 48 Q 60 36, 125 28" fill="none" stroke="#10b981" stroke-width="1.5"/>
+          <text x="72" y="38" font-size="7" fill="#64748b" text-anchor="middle">Convergence Gap</text>
+          <text x="72" y="60" font-size="7.5" fill="#334155" text-anchor="middle">Sample Size \(N\)</text>
+          <!-- Validation Curve Grid -->
+          <rect x="150" y="8" width="115" height="46" fill="#ffffff" stroke="#cbd5e1"/>
+          <path d="M 155 42 Q 190 14, 260 48" fill="none" stroke="#d97706" stroke-width="1.5"/>
+          <circle cx="205" cy="18" r="3.5" fill="#059669"/>
+          <text x="205" y="12" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Optimal Sweet Spot</text>
+          <text x="207" y="60" font-size="7.5" fill="#334155" text-anchor="middle">Hyperparameter Value \(\theta\)</text>
+        </svg>
+        <div class="diagram-caption">Bias/Variance Diagnosis: Sample Size vs Parameter Sweet Spot</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> learning_curve, validation_curve<br>train_sizes, tr_scores, val_scores = learning_curve(<br>    estimator, X, y, cv=<span class="num">5</span>, train_sizes=np.linspace(<span class="num">0.1</span>, <span class="num">1.0</span>, <span class="num">5</span>)<br>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> If a learning curve shows both train and val scores flatlining at low performance, collecting more data will not help; increase model complexity or engineer better features.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Grid Search -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Grid Search</span>
+        <span class="card-tag">Exhaustive Search</span>
+      </div>
+      <p class="def-text">
+        <strong>Grid Search</strong> computes the complete Cartesian product across manually pre-specified discrete candidate values. While deterministic, exhaustive, and easily parallelizable, Grid Search suffers from the <strong>curse of dimensionality</strong>: evaluating \(k\) candidate values across \(d\) hyperparameters requires \(\mathcal{O}(k^d)\) model fits, wasting massive computation evaluating unpromising sub-spaces.
+      </p>
+      <div class="formula-box">
+        $$\Theta_{\text{grid}} = \mathcal{S}_1 \times \mathcal{S}_2 \times \dots \times \mathcal{S}_d, \quad |\Theta| = \prod_{i=1}^d |\mathcal{S}_i| = \mathcal{O}(k^d)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- 2D Grid points -->
+          <rect x="35" y="8" width="210" height="48" fill="#ffffff" stroke="#cbd5e1"/>
+          <!-- Grid lines -->
+          <line x1="75" y1="8" x2="75" y2="56" stroke="#e2e8f0"/>
+          <line x1="120" y1="8" x2="120" y2="56" stroke="#e2e8f0"/>
+          <line x1="165" y1="8" x2="165" y2="56" stroke="#e2e8f0"/>
+          <line x1="210" y1="8" x2="210" y2="56" stroke="#e2e8f0"/>
+          <line x1="35" y1="20" x2="245" y2="20" stroke="#e2e8f0"/>
+          <line x1="35" y1="32" x2="245" y2="32" stroke="#e2e8f0"/>
+          <line x1="35" y1="44" x2="245" y2="44" stroke="#e2e8f0"/>
+          <!-- Coordinate points -->
+          <circle cx="75" cy="20" r="3" fill="#3b82f6"/><circle cx="120" cy="20" r="3" fill="#3b82f6"/><circle cx="165" cy="20" r="3" fill="#3b82f6"/>
+          <circle cx="75" cy="32" r="3" fill="#3b82f6"/><circle cx="120" cy="32" r="3" fill="#ef4444"/><circle cx="165" cy="32" r="3" fill="#3b82f6"/>
+          <circle cx="75" cy="44" r="3" fill="#3b82f6"/><circle cx="120" cy="44" r="3" fill="#3b82f6"/><circle cx="165" cy="44" r="3" fill="#3b82f6"/>
+          <text x="210" y="34" font-size="7.5" fill="#64748b">Wasted Grid Points</text>
+        </svg>
+        <div class="diagram-caption">Exhaustive 2D Grid Coordinate Mesh: Exponential Complexity</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> GridSearchCV<br>param_grid = {<br>    <span class="str">'max_depth'</span>: [<span class="num">3</span>, <span class="num">5</span>, <span class="num">10</span>],<br>    <span class="str">'min_samples_split'</span>: [<span class="num">2</span>, <span class="num">5</span>, <span class="num">10</span>]<br>}<br>grid = GridSearchCV(estimator, param_grid, cv=<span class="num">5</span>, n_jobs=-<span class="num">1</span>)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> In high dimensions, most hyperparameters are relatively unimportant. Grid search wastes 90% of its trials re-evaluating the unimportant parameter at the exact same coordinates!</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Random Search -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Random Search</span>
+        <span class="card-tag">Stochastic Search</span>
+      </div>
+      <p class="def-text">
+        Bergstra and Bengio (2012) proved that <strong>Random Search</strong> is fundamentally more efficient than Grid Search for hyperparameter optimization. Because different machine learning models have low effective dimensionality (only a subset of hyperparameters dominate performance), Random Search explores distinct values for every parameter on every trial, maximizing subspace coverage.
+      </p>
+      <div class="formula-box">
+        $$\theta^{(t)} \sim p(\theta), \quad \text{Distinct Values Explored in } T \text{ trials: } T \text{ (Random)} \gg k \text{ (Grid)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Scatter Box -->
+          <rect x="35" y="8" width="210" height="48" fill="#ffffff" stroke="#cbd5e1"/>
+          <!-- Randomly distributed points -->
+          <circle cx="48" cy="15" r="3" fill="#10b981"/><circle cx="72" cy="42" r="3" fill="#10b981"/>
+          <circle cx="95" cy="22" r="3" fill="#10b981"/><circle cx="118" cy="50" r="3" fill="#10b981"/>
+          <circle cx="140" cy="18" r="3" fill="#10b981"/><circle cx="165" cy="35" r="3" fill="#10b981"/>
+          <circle cx="188" cy="12" r="3" fill="#10b981"/><circle cx="212" cy="44" r="3" fill="#10b981"/>
+          <circle cx="230" cy="25" r="3" fill="#10b981"/>
+          <text x="140" y="60" font-size="7.5" fill="#047857" text-anchor="middle">Every trial tests a unique value along both axes</text>
+        </svg>
+        <div class="diagram-caption">Random Search Non-Uniform Coverage: Superior Exploration</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> RandomizedSearchCV<br><span class="kw">from</span> scipy.stats <span class="kw">import</span> uniform, randint<br>param_dist = {<br>    <span class="str">'max_depth'</span>: randint(<span class="num">3</span>, <span class="num">20</span>),<br>    <span class="str">'learning_rate'</span>: uniform(<span class="num">0.01</span>, <span class="num">0.3</span>)<br>}<br>rs = RandomizedSearchCV(estimator, param_dist, n_iter=<span class="num">50</span>, cv=<span class="num">5</span>, random_state=<span class="num">42</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> For continuous parameters spanning multiple orders of magnitude (e.g. learning rate \(\alpha \in [10^{-5}, 10^{-1}]\)), always sample from a log-uniform distribution (`scipy.stats.loguniform`).</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Bayesian Optimization & Gaussian Processes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Bayesian Optimization (GP)</span>
+        <span class="card-tag">Sequential Learning</span>
+      </div>
+      <p class="def-text">
+        <strong>Bayesian Optimization</strong> treats objective evaluation as an expensive black-box function \(f(\theta)\). It fits a probabilistic <strong>surrogate model</strong> (typically a Gaussian Process, GP) over observed trials \(\mathcal{D}_{1:t}\). The GP yields both a posterior mean prediction \(\mu(\theta)\) and an epistemic uncertainty \(\sigma(\theta)\), enabling principled exploration of uncertain regions and exploitation of known optima.
+      </p>
+      <div class="formula-box">
+        $$f(\theta) \sim \mathcal{GP}\left(\mu(\theta), k(\theta, \theta')\right), \quad y_t = f(\theta_t) + \epsilon, \quad \epsilon \sim \mathcal{N}(0, \sigma_n^2)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Uncertainty Band -->
+          <rect x="25" y="8" width="230" height="48" fill="#ffffff" stroke="#cbd5e1"/>
+          <path d="M 30 40 Q 80 10, 140 35 T 250 20 L 250 50 Q 190 55, 140 50 T 30 50 Z" fill="#dbeafe" opacity="0.7"/>
+          <!-- Mean Function -->
+          <path d="M 30 45 Q 80 25, 140 42 T 250 35" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <!-- Evaluated Observations -->
+          <circle cx="80" cy="25" r="4" fill="#ef4444"/><circle cx="170" cy="46" r="4" fill="#ef4444"/>
+          <text x="140" y="16" font-size="7.5" font-weight="bold" fill="#1e40af" text-anchor="middle">95% Confidence Band \(\mu \pm 1.96\sigma\)</text>
+        </svg>
+        <div class="diagram-caption">Gaussian Process Surrogate: Posterior Mean & Uncertainty Envelope</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> skopt <span class="kw">import</span> BayesSearchCV<br><span class="cm"># Uses Gaussian Process regressor as surrogate model</span><br>opt = BayesSearchCV(<br>    estimator, search_spaces={<span class="str">'C'</span>: (<span class="num">1e-3</span>, <span class="num">1e+3</span>, <span class="str">'log-uniform'</span>)},<br>    n_iter=<span class="num">32</span>, cv=<span class="num">5</span>, random_state=<span class="num">42</span><br>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Standard Gaussian Processes scale cubically with the number of trials \(\mathcal{O}(N^3)\), making them optimal for &lt;200 iterations on expensive deep learning runs.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Acquisition Functions: EI, UCB & PI -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Acquisition Functions</span>
+        <span class="card-tag">Exploration Policy</span>
+      </div>
+      <p class="def-text">
+        An <strong>acquisition function</strong> \(\alpha(\theta)\) directs where the surrogate model should sample next by trading off <strong>exploitation</strong> (sampling where predicted mean is high) against <strong>exploration</strong> (sampling where epistemic uncertainty \(\sigma\) is large). Standard choices include <strong>Expected Improvement (EI)</strong>, <strong>Upper Confidence Bound (UCB)</strong>, and <strong>Probability of Improvement (PI)</strong>.
+      </p>
+      <div class="formula-box">
+        $$\text{EI}(\theta) = \mathbb{E}\left[\max(0, f(\theta) - f^+)\right] = (\mu - f^+)\Phi\left(\frac{\mu - f^+}{\sigma}\right) + \sigma \phi\left(\frac{\mu - f^+}{\sigma}\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Baseline and Acquisition Curve -->
+          <line x1="25" y1="42" x2="255" y2="42" stroke="#cbd5e1" stroke-width="1.5"/>
+          <!-- Acquisition Curve with peak -->
+          <path d="M 30 42 Q 120 40, 185 12 T 250 42" fill="none" stroke="#7c3aed" stroke-width="2"/>
+          <circle cx="185" cy="12" r="4" fill="#059669"/>
+          <line x1="185" y1="12" x2="185" y2="42" stroke="#059669" stroke-dasharray="2,2"/>
+          <text x="185" y="55" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">\(\theta^* = \arg\max \alpha(\theta)\)</text>
+          <text x="80" y="24" font-size="7.5" fill="#7c3aed">Acquisition Function \(\alpha(\theta)\)</text>
+        </svg>
+        <div class="diagram-caption">Acquisition Function Peak Selecting Next Optimization Point</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="cm"># UCB exploration-exploitation trade-off parameter kappa</span><br><span class="cm"># UCB(x) = mu(x) + kappa * sigma(x)</span><br><span class="cm"># High kappa => aggressive exploration; Low kappa => greedy exploitation</span></code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Expected Improvement (EI) is the most widely adopted acquisition function because it has a closed-form analytic solution under Gaussian Process assumptions.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Tree-structured Parzen Estimator (TPE) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Tree-structured Parzen (TPE)</span>
+        <span class="card-tag">Non-Parametric</span>
+      </div>
+      <p class="def-text">
+        Instead of modeling \(P(y|\theta)\) with a Gaussian Process, <strong>TPE</strong> (Bergstra et al., 2011) inverts the probability using Bayes' rule by modeling \(P(\theta|y)\). It splits trials at quantile \(\gamma\) into good runs \(\ell(\theta) = P(\theta|y < y^*)\) and bad runs \(g(\theta) = P(\theta|y \ge y^*)\). Maximizing Expected Improvement is mathematically equivalent to maximizing the likelihood ratio \(\ell(\theta) / g(\theta)\).
+      </p>
+      <div class="formula-box">
+        $$P(\theta|y) = \begin{cases} \ell(\theta) & \text{if } y < y^* \\ g(\theta) & \text{if } y \ge y^* \end{cases}, \quad \text{EI}(\theta) \propto \frac{\ell(\theta)}{g(\theta)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Dual Density Curves -->
+          <rect x="25" y="8" width="230" height="48" fill="#ffffff" stroke="#cbd5e1"/>
+          <!-- Good distribution l(x) -->
+          <path d="M 30 52 Q 90 12, 140 52" fill="none" stroke="#059669" stroke-width="2"/>
+          <text x="85" y="24" font-size="8" font-weight="bold" fill="#047857">\(\ell(\theta)\) (Top 15%)</text>
+          <!-- Bad distribution g(x) -->
+          <path d="M 80 52 Q 170 20, 245 52" fill="none" stroke="#ef4444" stroke-width="2"/>
+          <text x="185" y="32" font-size="8" font-weight="bold" fill="#b91c1c">\(g(\theta)\) (Worst 85%)</text>
+          <text x="140" y="60" font-size="7.5" fill="#334155" text-anchor="middle">Sample where \(\ell(\theta)/g(\theta)\) is maximized</text>
+        </svg>
+        <div class="diagram-caption">TPE Good Distribution \(\ell(\theta)\) vs Bad Distribution \(g(\theta)\)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">import</span> optuna<br><span class="cm"># Optuna uses TPESampler as its default high-performance engine</span><br>study = optuna.create_study(sampler=optuna.samplers.TPESampler(seed=<span class="num">42</span>))</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> TPE scales linearly with the number of trials \(\mathcal{O}(N)\) and natively supports categorical and conditional search spaces, making it the engine of choice in modern AutoML.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Multi-Fidelity Search: Hyperband & ASHA -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Hyperband & ASHA</span>
+        <span class="card-tag">Multi-Fidelity</span>
+      </div>
+      <p class="def-text">
+        <strong>Hyperband</strong> accelerates search by dynamically allocating resources using <strong>Successive Halving</strong>. It trains large configurations on tiny budgets (few epochs / subset of samples), aggressively terminates the worst-performing \(\eta = 1/3\) bracket, and allocates increased budgets only to top survivors. <strong>ASHA</strong> (Asynchronous Successive Halving) parallelizes this asynchronously across distributed workers.
+      </p>
+      <div class="formula-box">
+        $$R_k = R_0 \cdot \eta^k, \quad n_k = \frac{n_0}{\eta^k}, \quad \text{Speedup: } 10\times \text{ to } 50\times \text{ over full training}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Rung 0: 9 trials -->
+          <rect x="20" y="8" width="70" height="12" fill="#dbeafe" stroke="#3b82f6"/>
+          <text x="55" y="17" font-size="7" fill="#1e40af" text-anchor="middle">Rung 0: 27 Trials (1 ep)</text>
+          <!-- Rung 1: 3 trials -->
+          <rect x="100" y="8" width="75" height="20" fill="#fef3c7" stroke="#d97706"/>
+          <text x="137" y="21" font-size="7" fill="#b45309" text-anchor="middle">Rung 1: 9 Trials (3 ep)</text>
+          <!-- Rung 2: 1 trial -->
+          <rect x="185" y="8" width="80" height="34" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="225" y="28" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Rung 2: 3 Trials (9 ep)</text>
+          <text x="140" y="55" font-size="8" fill="#64748b" text-anchor="middle">Early Stopping of Underperforming Configurations</text>
+        </svg>
+        <div class="diagram-caption">Successive Halving Elimination Bracket Architecture</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> optuna.pruners <span class="kw">import</span> SuccessiveHalvingPruner, HyperbandPruner<br>study = optuna.create_study(<br>    pruner=HyperbandPruner(min_resource=<span class="num">1</span>, max_resource=<span class="num">100</span>, reduction_factor=<span class="num">3</span>)<br>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Multi-fidelity search assumes performance on small budgets correlates well with final full-budget performance.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Advanced AutoML: BOHB & PBT -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Advanced AutoML: BOHB & PBT</span>
+        <span class="card-tag">Advanced AutoML</span>
+      </div>
+      <p class="def-text">
+        <strong>BOHB</strong> (Bayesian Optimization + Hyperband) marries the speed of multi-fidelity Hyperband pruning with the intelligent sample efficiency of TPE Bayesian surrogates. <strong>Population Based Training (PBT)</strong>, invented by DeepMind, trains a population of neural networks in parallel: periodically, underperforming workers <strong>exploit</strong> weights from top-performing models and <strong>mutate</strong> their hyperparameters on-the-fly.
+      </p>
+      <div class="formula-box">
+        $$\text{BOHB: } \text{Hyperband Rungs} + \text{TPE Prior Sampling}, \quad \text{PBT: } \text{Exploit}(\theta_{\text{top}}, w_{\text{top}}) + \text{Mutate}(\theta)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Worker lines -->
+          <line x1="20" y1="18" x2="120" y2="18" stroke="#3b82f6" stroke-width="2"/>
+          <line x1="20" y1="34" x2="80" y2="34" stroke="#ef4444" stroke-width="1.5"/>
+          <!-- Mutate branch -->
+          <path d="M 80 34 L 100 22 L 200 22" stroke="#10b981" stroke-width="2" stroke-dasharray="2,2"/>
+          <text x="140" y="14" font-size="7" font-weight="bold" fill="#047857">Exploit Weights & Mutate LR</text>
+          <text x="60" y="46" font-size="7" fill="#ef4444">Underperformer Pruned</text>
+          <text x="230" y="32" font-size="7.5" font-weight="bold" fill="#1e40af">Evolving Pipeline</text>
+        </svg>
+        <div class="diagram-caption">Population Based Training: Dynamic Worker Exploit & Mutate Tree</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="cm"># Ray Tune Population Based Training (PBT)</span><br><span class="kw">from</span> ray.tune.schedulers <span class="kw">import</span> PopulationBasedTraining<br>pbt = PopulationBasedTraining(<br>    time_attr=<span class="str">'training_iteration'</span>, metric=<span class="str">'val_loss'</span>, mode=<span class="str">'min'</span>,<br>    hyperparam_mutations={<span class="str">'lr'</span>: <span class="kw">lambda</span>: np.random.uniform(<span class="num">1e-4</span>, <span class="num">1e-1</span>)}<br>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> PBT finds dynamic hyperparameter schedules (e.g. decaying learning rates or mutating data augmentation rates) rather than static fixed values.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Production Optuna HPO Pipeline -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Production Optuna HPO Pipeline</span>
+        <span class="card-tag">Production Code</span>
+      </div>
+      <p class="def-text">
+        Production hyperparameter optimization standardizes objective formulations, trial pruning, storage persistence, and artifact logging. <strong>Optuna</strong> utilizes define-by-run dynamic sampling with automated trial pruning (<code>MedianPruner</code>) and integrated SQLite/RDB persistence for distributed parallel worker coordination.
+      </p>
+      <div class="formula-box">
+        $$\text{Production Workflow: } \text{Objective}(\text{Trial}) \xrightarrow{\text{suggest}} \text{K-Fold CV} \xrightarrow{\text{report}} \text{Prune/Commit}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Flow DAG -->
+          <rect x="10" y="12" width="60" height="42" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="40" y="27" font-size="7.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Define Trial</text>
+          <text x="40" y="41" font-size="7" fill="#64748b" text-anchor="middle">Suggest Space</text>
+          <line x1="72" y1="33" x2="88" y2="33" stroke="#64748b" stroke-width="1.5"/>
+          <rect x="90" y="12" width="85" height="42" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="132" y="27" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">K-Fold CV Loop</text>
+          <text x="132" y="41" font-size="7" fill="#065f46" text-anchor="middle">Report Intermediate</text>
+          <line x1="177" y1="33" x2="193" y2="33" stroke="#64748b" stroke-width="1.5"/>
+          <rect x="195" y="12" width="75" height="42" rx="3" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="232" y="27" font-size="7.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">Prune or Save</text>
+          <text x="232" y="41" font-size="7" fill="#7c3aed" text-anchor="middle">Best \(\theta^*\) Logged</text>
+        </svg>
+        <div class="diagram-caption">Complete Production Optuna Optimization Architecture</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">import</span> optuna<br><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> cross_val_score, StratifiedKFold<br><span class="kw">def</span> <span class="fn">objective</span>(trial):<br>    params = {<br>        <span class="str">'n_estimators'</span>: trial.suggest_int(<span class="str">'n_estimators'</span>, <span class="num">50</span>, <span class="num">300</span>),<br>        <span class="str">'max_depth'</span>: trial.suggest_int(<span class="str">'max_depth'</span>, <span class="num">3</span>, <span class="num">12</span>),<br>        <span class="str">'learning_rate'</span>: trial.suggest_float(<span class="str">'learning_rate'</span>, <span class="num">1e-3</span>, <span class="num">1e-1</span>, log=<span class="kw">True</span>)<br>    }<br>    clf = HistGradientBoostingClassifier(**params, random_state=<span class="num">42</span>)<br>    cv = StratifiedKFold(n_splits=<span class="num">5</span>, shuffle=<span class="kw">True</span>, random_state=<span class="num">42</span>)<br>    <span class="kw">return</span> cross_val_score(clf, X, y, cv=cv, scoring=<span class="str">'roc_auc'</span>).mean()<br><br>study = optuna.create_study(direction=<span class="str">'maximize'</span>, pruner=optuna.pruners.MedianPruner())<br>study.optimize(objective, n_trials=<span class="num">50</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Always set `direction='maximize'` when scoring with AUC/F1, or `direction='minimize'` when optimizing log loss or RMSE.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#059669';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-18: Exploratory Data Analysis (EDA) Reference Architecture</title>
+  
+  <!-- KaTeX for math formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #0284c7;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #0369a1;
+      --code-bg: #f4f4f5;
+      --tag-bg: #e0f2fe;
+      --tag-color: #0369a1;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #0284c7, #0891b2, #d97706);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #38bdf8;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #bae6fd;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #0369a1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #1e293b !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 { -webkit-text-fill-color: #000 !important; color: #000 !important; }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #1e293b !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #0284c7 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#0284c7" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-18: Exploratory Data Analysis (EDA) Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 3: Data &amp; Features • Univariate &amp; Bivariate Profiling • Normality Tests • Missingno • Time Series Decomposition • Feature-Target MI</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 3: Data &amp; Features</span>
+      <span class="badge badge-code">Ref: CS-18</span>
+      <span class="badge badge-boxes">14 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+    <!-- Box 01 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> First Look & Metadata Inspection</span>
+        <span class="card-tag">Structural Audit</span>
+      </div>
+      <p class="def-text">The foundational stage of EDA establishes the dimensional scope, memory consumption, and schema consistency of the raw dataset. Key diagnostics inspect row/column dimensions ($N \times D$), data types (`dtypes`), nullity counts, and true heap allocation using deep memory profiling (`memory_usage(deep=True)`).</p>
+      <div class="formula-box">
+        $$\text{Dataset Dimension} = \mathbf{X} \in \mathbb{R}^{N \times D}; \quad \text{RAM Footprint} = \sum_{j=1}^D \text{bytes}(\text{Col}_j) + \text{Index Overhead}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="10" width="260" height="60" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="18" y="18" width="55" height="44" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="45" y="32" fill="#1e40af" font-size="8" font-weight="bold" text-anchor="middle">Shape</text>
+  <text x="45" y="45" fill="#1e40af" font-size="7.5" text-anchor="middle">100K x 48</text>
+  <text x="45" y="55" fill="#64748b" font-size="7" text-anchor="middle">(N x D)</text>
+  <rect x="80" y="18" width="85" height="44" rx="3" fill="#f0fdf4" stroke="#10b981"/>
+  <text x="122" y="32" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">Dtypes</text>
+  <text x="122" y="44" fill="#047857" font-size="7" text-anchor="middle">Int64: 12 | Float: 24</text>
+  <text x="122" y="55" fill="#047857" font-size="7" text-anchor="middle">Category: 8 | Obj: 4</text>
+  <rect x="172" y="18" width="90" height="44" rx="3" fill="#fef3c7" stroke="#d97706"/>
+  <text x="217" y="32" fill="#92400e" font-size="8" font-weight="bold" text-anchor="middle">Memory Audit</text>
+  <text x="217" y="44" fill="#b45309" font-size="7" text-anchor="middle">Deep: 382.4 MB</text>
+  <text x="217" y="55" fill="#b45309" font-size="7" text-anchor="middle">Downcast: 64.1 MB</text>
+</svg>
+        <div class="diagram-caption">Metadata Inspection Card: Matrix Dimensions, Dtype Distribution & Memory Audit</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="cm"># Comprehensive structural and memory inspection</span>
+<span class="fn">print</span>(df.<span class="fn">info</span>(memory_usage=<span class="str">'deep'</span>))
+summary = pd.<span class="fn">DataFrame</span>({
+    <span class="str">'dtype'</span>: df.dtypes,
+    <span class="str">'null_count'</span>: df.<span class="fn">isna</span>().<span class="fn">sum</span>(),
+    <span class="str">'null_pct'</span>: df.<span class="fn">isna</span>().<span class="fn">mean</span>() * <span class="num">100</span>,
+    <span class="str">'cardinality'</span>: df.<span class="fn">nunique</span>()
+})</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Shallow Memory Illusion:</strong> `df.info()` without `memory_usage="deep"` reports pointer array sizes rather than string/object heap allocations, underestimating string memory by up to 10x.</span></div>
+    </div>
+
+    <!-- Box 02 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Univariate: Numerical Features</span>
+        <span class="card-tag">Distribution Diagnostics</span>
+      </div>
+      <p class="def-text">Univariate continuous analysis profiles center, spread, skewness, and tail heaviness. <strong>Fisher-Pearson Skewness</strong> ($g_1$) detects directional asymmetry ($g_1 &gt; 1$ denotes extreme right skew). <strong>Excess Kurtosis</strong> ($g_2$) quantifies tail extremity relative to Gaussian distributions ($g_2 &gt; 0$ denotes leptokurtic outlier-prone tails).</p>
+      <div class="formula-box">
+        $$g_1 = \frac{m_3}{m_2^{3/2}} = \frac{\frac{1}{N}\sum (x_i-\bar{x})^3}{\left[\frac{1}{N}\sum (x_i-\bar{x})^2\right]^{3/2}}; \quad g_2 = \frac{m_4}{m_2^2} - 3$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="25" y="15" width="230" height="20" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+  <line x1="100" y1="15" x2="100" y2="35" stroke="#1d4ed8" stroke-width="2"/>
+  <line x1="25" y1="25" x2="60" y2="25" stroke="#3b82f6"/>
+  <line x1="180" y1="25" x2="245" y2="25" stroke="#3b82f6"/>
+  <circle cx="250" cy="25" r="3" fill="#ef4444"/>
+  <path d="M 20 70 Q 70 38 100 42 T 260 70" fill="none" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="100" y="32" fill="#1e40af" font-size="7.5" font-weight="bold" text-anchor="middle">Med</text>
+  <text x="60" y="32" fill="#64748b" font-size="7" text-anchor="middle">Q1</text>
+  <text x="180" y="32" fill="#64748b" font-size="7" text-anchor="middle">Q3</text>
+  <text x="250" y="12" fill="#b91c1c" font-size="7.5" font-weight="bold" text-anchor="middle">Outlier Whiskers</text>
+  <text x="210" y="60" fill="#0369a1" font-size="8" font-weight="bold">KDE Density Curve</text>
+</svg>
+        <div class="diagram-caption">Aligned Boxplot & KDE Density: Joint Visualization of Medians, Spread & Skew</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">import</span> scipy.stats <span class="kw">as</span> stats
+skew = stats.<span class="fn">skew</span>(df[<span class="str">'price'</span>].<span class="fn">dropna</span>())
+kurt = stats.<span class="fn">kurtosis</span>(df[<span class="str">'price'</span>].<span class="fn">dropna</span>())
+<span class="cm"># Robust IQR dispersion:</span>
+q25, q75 = df[<span class="str">'price'</span>].<span class="fn">quantile</span>([<span class="num">0.25</span>, <span class="num">0.75</span>])
+iqr = q75 - q25</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Mean vs Median Rule:</strong> When $\text{Skewness} &gt; 1.0$, the mean is dragged toward the tail and fails to represent typical behavior. Always report the median and IQR as the primary location-scale pair.</span></div>
+    </div>
+
+    <!-- Box 03 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Univariate: Categorical Features</span>
+        <span class="card-tag">Cardinality & Frequency</span>
+      </div>
+      <p class="def-text">Categorical profiling inspects class frequencies, cardinality, and the presence of rare long-tail levels (&lt;1% incidence). <strong>Pareto Analysis</strong> applies the 80/20 rule to determine whether top categories dominate the distribution or whether long-tail dispersion mandates grouping into an `'Other'` bucket.</p>
+      <div class="formula-box">
+        $$\text{Cumulative Frequency: } C_k = \frac{\sum_{i=1}^k f_i}{\sum_{i=1}^K f_i}; \quad \text{Entropy: } H(C) = -\sum_{k=1}^K p_k \log_2 p_k$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="25" width="30" height="45" fill="#3b82f6"/>
+  <rect x="55" y="40" width="30" height="30" fill="#60a5fa"/>
+  <rect x="90" y="52" width="30" height="18" fill="#93c5fd"/>
+  <rect x="125" y="60" width="30" height="10" fill="#bfdbfe"/>
+  <rect x="160" y="64" width="30" height="6" fill="#cbd5e1"/>
+  <rect x="195" y="66" width="30" height="4" fill="#cbd5e1"/>
+  <path d="M 35 25 Q 70 15 140 10 T 225 8" fill="none" stroke="#d97706" stroke-width="2"/>
+  <circle cx="105" cy="12" r="3" fill="#d97706"/>
+  <text x="140" y="16" fill="#b45309" font-size="7.5" font-weight="bold">80% Cumulative Cutoff</text>
+  <text x="35" y="77" fill="#475569" font-size="7" text-anchor="middle">Cat A</text>
+  <text x="70" y="77" fill="#475569" font-size="7" text-anchor="middle">Cat B</text>
+  <text x="105" y="77" fill="#475569" font-size="7" text-anchor="middle">Cat C</text>
+  <text x="175" y="77" fill="#94a3b8" font-size="7" text-anchor="middle">Rare Tail (&lt;1%)</text>
+</svg>
+        <div class="diagram-caption">Pareto Categorical Bar Distribution with Cumulative Frequency Threshold Line</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code>freq = df[<span class="str">'category'</span>].<span class="fn">value_counts</span>(normalize=<span class="kw">True</span>)
+cum_freq = freq.<span class="fn">cumsum</span>()
+<span class="cm"># Consolidate rare levels beyond top 80% cumulative threshold</span>
+top_levels = cum_freq[cum_freq &lt;= <span class="num">0.80</span>].index
+df[<span class="str">'cat_lumped'</span>] = df[<span class="str">'category'</span>].<span class="fn">apply</span>(<span class="kw">lambda</span> x: x <span class="kw">if</span> x <span class="kw">in</span> top_levels <span class="kw">else</span> <span class="str">'Other'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Overfitting Prevention:</strong> High-cardinality features with hundreds of rare levels lead to tree partition fragmentation and severe overfitting. Lumping rare categories into `"Other"` dramatically stabilizes generalization.</span></div>
+    </div>
+
+    <!-- Box 04 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Bivariate: Continuous vs Continuous</span>
+        <span class="card-tag">Correlation & Association</span>
+      </div>
+      <p class="def-text">Bivariate numerical analysis evaluates directional association and collinearity. <strong>Pearson's $r$</strong> captures strictly linear covariance, while <strong>Spearman's rank $\rho$</strong> and <strong>Kendall's $\tau$</strong> measure monotonic non-linear dependencies by operating on rank-transformed coordinates, resisting outliers.</p>
+      <div class="formula-box">
+        $$r = \frac{\sum (x_i-\bar{x})(y_i-\bar{y})}{\sqrt{\sum (x_i-\bar{x})^2 \sum (y_i-\bar{y})^2}}; \quad \rho = 1 - \frac{6\sum d_i^2}{n(n^2-1)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="10" width="115" height="60" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+  <circle cx="30" cy="58" r="2.5" fill="#2563eb"/><circle cx="45" cy="50" r="2.5" fill="#2563eb"/><circle cx="60" cy="40" r="2.5" fill="#2563eb"/><circle cx="80" cy="30" r="2.5" fill="#2563eb"/><circle cx="105" cy="18" r="2.5" fill="#2563eb"/>
+  <line x1="25" y1="62" x2="115" y2="15" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="72" y="65" fill="#1e40af" font-size="7.5" font-weight="bold" text-anchor="middle">Linear: r = +0.94</text>
+  <rect x="150" y="10" width="115" height="60" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <path d="M 165 60 Q 205 60 235 20" fill="none" stroke="#b45309" stroke-width="1.5"/>
+  <circle cx="170" cy="58" r="2" fill="#d97706"/><circle cx="185" cy="57" r="2" fill="#d97706"/><circle cx="205" cy="50" r="2" fill="#d97706"/><circle cx="225" cy="35" r="2" fill="#d97706"/><circle cx="245" cy="18" r="2" fill="#d97706"/>
+  <text x="207" y="65" fill="#92400e" font-size="7.5" font-weight="bold" text-anchor="middle">Non-Linear: r=0.71, ρ=0.99</text>
+</svg>
+        <div class="diagram-caption">Pearson Linear Correlation vs Spearman Monotonic Rank-Order Robustness</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="cm"># Dual correlation matrices: linear vs monotonic rank</span>
+pearson_corr = df[[<span class="str">'feat_a'</span>, <span class="str">'feat_b'</span>]].<span class="fn">corr</span>(method=<span class="str">'pearson'</span>)
+spearman_corr = df[[<span class="str">'feat_a'</span>, <span class="str">'feat_b'</span>]].<span class="fn">corr</span>(method=<span class="str">'spearman'</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Anscombe's Quartet Warning:</strong> Datasets with identical Pearson correlations ($r=0.816$) can possess radically different underlying structures (parabolic curves, single high-leverage outliers). Always inspect scatter plots!</span></div>
+    </div>
+
+    <!-- Box 05 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Bivariate: Categorical vs Continuous</span>
+        <span class="card-tag">Group Differences</span>
+      </div>
+      <p class="def-text">Analyzing continuous distributions partitioned across categorical groups reveals class separability. Statistical significance is tested via parametric <strong>One-Way ANOVA</strong> ($F$-test comparing between-group to within-group variance) or non-parametric <strong>Kruskal-Wallis $H$-test</strong>.</p>
+      <div class="formula-box">
+        $$F = \frac{\text{MS}_{\text{between}}}{\text{MS}_{\text{within}}} = \frac{\sum_{j=1}^k n_j (\bar{y}_j - \bar{y})^2 / (k - 1)}{\sum_{j=1}^k \sum_{i=1}^{n_j} (y_{ij} - \bar{y}_j)^2 / (N - k)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 40 65 C 20 50, 20 30, 40 15 C 60 30, 60 50, 40 65 Z" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+  <line x1="40" y1="25" x2="40" y2="55" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="40" y="73" fill="#1e40af" font-size="7.5" font-weight="bold" text-anchor="middle">Group A</text>
+  <path d="M 140 65 C 120 40, 120 20, 140 15 C 160 20, 160 40, 140 65 Z" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <line x1="140" y1="20" x2="140" y2="45" stroke="#047857" stroke-width="2"/>
+  <text x="140" y="73" fill="#065f46" font-size="7.5" font-weight="bold" text-anchor="middle">Group B</text>
+  <path d="M 230 65 C 210 60, 210 45, 230 40 C 250 45, 250 60, 230 65 Z" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <line x1="230" y1="45" x2="230" y2="60" stroke="#b45309" stroke-width="2"/>
+  <text x="230" y="73" fill="#92400e" font-size="7.5" font-weight="bold" text-anchor="middle">Group C</text>
+</svg>
+        <div class="diagram-caption">Faceted Violin Plots: Density Width & Quartiles Across Discrete Classes</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> scipy.stats <span class="kw">import</span> f_oneway, kruskal
+groups = [group[<span class="str">'income'</span>].values <span class="kw">for</span> _, group <span class="kw">in</span> df.<span class="fn">groupby</span>(<span class="str">'tier'</span>)]
+f_stat, p_val = <span class="fn">f_oneway</span>(*groups)   <span class="cm"># Parametric ANOVA</span>
+h_stat, p_kru = <span class="fn">kruskal</span>(*groups)    <span class="cm"># Non-parametric rank test</span></code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Variance Homogeneity:</strong> ANOVA requires equal group variances (homoscedasticity). Test with `scipy.stats.levene()`. If $p &lt; 0.05$, use Welch's ANOVA or Kruskal-Wallis.</span></div>
+    </div>
+
+    <!-- Box 06 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Bivariate: Categorical vs Categorical</span>
+        <span class="card-tag">Contingency & Association</span>
+      </div>
+      <p class="def-text">Joint distributions between two nominal features are evaluated using two-way contingency tables (`pd.crosstab`). Statistical independence is evaluated using the <strong>Pearson Chi-Square test</strong> ($\chi^2$), and effect size / association strength is quantified via <strong>Cramer's $V$</strong> ($[0, 1]$).</p>
+      <div class="formula-box">
+        $$\chi^2 = \sum_{i=1}^r \sum_{j=1}^c \frac{(O_{ij} - E_{ij})^2}{E_{ij}}; \quad V = \sqrt{\frac{\chi^2}{N \cdot \min(r-1, c-1)}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="15" width="110" height="25" fill="#3b82f6" stroke="#ffffff"/>
+  <text x="75" y="31" fill="#ffffff" font-size="8" font-weight="bold" text-anchor="middle">Mobile: Free (45%)</text>
+  <rect x="130" y="15" width="130" height="25" fill="#60a5fa" stroke="#ffffff"/>
+  <text x="195" y="31" fill="#ffffff" font-size="8" font-weight="bold" text-anchor="middle">Desktop: Free (55%)</text>
+  <rect x="20" y="40" width="70" height="25" fill="#d97706" stroke="#ffffff"/>
+  <text x="55" y="56" fill="#ffffff" font-size="8" font-weight="bold" text-anchor="middle">Mobile: Paid (20%)</text>
+  <rect x="90" y="40" width="170" height="25" fill="#f59e0b" stroke="#ffffff"/>
+  <text x="175" y="56" fill="#ffffff" font-size="8" font-weight="bold" text-anchor="middle">Desktop: Paid (80%)</text>
+</svg>
+        <div class="diagram-caption">Mosaic Tile Representation: Conditional Class Area Proportions</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> scipy.stats <span class="kw">import</span> chi2_contingency
+ct = pd.<span class="fn">crosstab</span>(df[<span class="str">'platform'</span>], df[<span class="str">'converted'</span>])
+chi2, p_val, dof, expected = <span class="fn">chi2_contingency</span>(ct)
+n = ct.<span class="fn">sum</span>().<span class="fn">sum</span>()
+cramers_v = np.<span class="fn">sqrt</span>(chi2 / (n * (<span class="fn">min</span>(ct.shape) - <span class="num">1</span>)))</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Small Cell Count Trap:</strong> Chi-square test asymptotic distributions become invalid if any expected cell frequency $E_{ij} &lt; 5$. In small sample regimes, compute Fisher's Exact Test instead.</span></div>
+    </div>
+
+    <!-- Box 07 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Multivariate Analysis & Projections</span>
+        <span class="card-tag">High-Dimensional Space</span>
+      </div>
+      <p class="def-text">Complex feature interactions require dimensionality projection. <strong>Parallel Coordinates</strong> map multi-feature continuous vectors onto parallel vertical axes to expose clustering patterns. Unsupervised <strong>PCA (Principal Component Analysis)</strong> extracts dominant orthogonal variance directions for 2D/3D visualization.</p>
+      <div class="formula-box">
+        $$\mathbf{z}_i = \mathbf{W}^T (\mathbf{x}_i - \boldsymbol{\mu}); \quad \mathbf{W} = [\mathbf{v}_1, \dots, \mathbf{v}_k], \quad \boldsymbol{\Sigma}\mathbf{v}_j = \lambda_j \mathbf{v}_j$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <line x1="30" y1="15" x2="30" y2="65" stroke="#64748b" stroke-width="1.5"/>
+  <line x1="100" y1="15" x2="100" y2="65" stroke="#64748b" stroke-width="1.5"/>
+  <line x1="170" y1="15" x2="170" y2="65" stroke="#64748b" stroke-width="1.5"/>
+  <line x1="245" y1="15" x2="245" y2="65" stroke="#64748b" stroke-width="1.5"/>
+  <path d="M 30 25 L 100 35 L 170 20 L 245 30" fill="none" stroke="#2563eb" stroke-width="1.5" opacity="0.8"/>
+  <path d="M 30 30 L 100 40 L 170 25 L 245 35" fill="none" stroke="#2563eb" stroke-width="1.5" opacity="0.8"/>
+  <path d="M 30 55 L 100 60 L 170 50 L 245 60" fill="none" stroke="#ea580c" stroke-width="1.5" opacity="0.8"/>
+  <text x="30" y="73" fill="#475569" font-size="7" text-anchor="middle">Feat 1</text>
+  <text x="100" y="73" fill="#475569" font-size="7" text-anchor="middle">Feat 2</text>
+  <text x="170" y="73" fill="#475569" font-size="7" text-anchor="middle">Feat 3</text>
+  <text x="245" y="73" fill="#475569" font-size="7" text-anchor="middle">Feat 4</text>
+</svg>
+        <div class="diagram-caption">Parallel Coordinates: Visualizing High-Dimensional Cluster Trajectories</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.decomposition <span class="kw">import</span> PCA
+<span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> StandardScaler
+
+X_std = <span class="fn">StandardScaler</span>().<span class="fn">fit_transform</span>(X)
+pca = <span class="fn">PCA</span>(n_components=<span class="num">2</span>)
+coords = pca.<span class="fn">fit_transform</span>(X_std)
+<span class="fn">print</span>(<span class="str">'Explained Variance:'</span>, pca.explained_variance_ratio_)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Standardization Prerequisite:</strong> Never run PCA on unscaled data. Features with numerically large variances (e.g. Income in dollars vs Age in years) will artificially dominate the principal eigenvectors.</span></div>
+    </div>
+
+    <!-- Box 08 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Missing Data Pattern Visuals</span>
+        <span class="card-tag">Nullity Topology</span>
+      </div>
+      <p class="def-text">Analyzing missingness topology reveals whether null entries occur randomly or cluster systematically. The `missingno` library provides <strong>Nullity Matrices</strong> (visualizing missingness patterns across rows), <strong>Missingness Heatmaps</strong> (measuring nullity correlation $r_{ij}$), and <strong>Dendrograms</strong> grouping co-missing fields.</p>
+      <div class="formula-box">
+        $$r_{\text{null}}(X_j, X_k) = \text{corr}(\mathbb{I}(X_j = \text{null}), \mathbb{I}(X_k = \text{null})) \in [-1, +1]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="10" width="240" height="55" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+  <rect x="25" y="15" width="45" height="45" fill="#3b82f6"/>
+  <rect x="75" y="15" width="45" height="45" fill="#3b82f6"/>
+  <line x1="75" y1="30" x2="120" y2="30" stroke="#ffffff" stroke-width="3"/>
+  <line x1="75" y1="42" x2="120" y2="42" stroke="#ffffff" stroke-width="3"/>
+  <rect x="125" y="15" width="45" height="45" fill="#3b82f6"/>
+  <rect x="175" y="15" width="45" height="45" fill="#ffffff" stroke="#e2e8f0"/>
+  <line x1="175" y1="18" x2="220" y2="18" stroke="#3b82f6" stroke-width="2"/>
+  <line x1="175" y1="52" x2="220" y2="52" stroke="#3b82f6" stroke-width="2"/>
+  <text x="47" y="72" fill="#475569" font-size="7" text-anchor="middle">Col 1 (100%)</text>
+  <text x="97" y="72" fill="#475569" font-size="7" text-anchor="middle">Col 2 (95%)</text>
+  <text x="147" y="72" fill="#475569" font-size="7" text-anchor="middle">Col 3 (100%)</text>
+  <text x="197" y="72" fill="#b91c1c" font-size="7" font-weight="bold" text-anchor="middle">Col 4 (&lt;10%)</text>
+</svg>
+        <div class="diagram-caption">Missingno Nullity Matrix: Clustered Missing Stripes Across Feature Vectors</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">import</span> missingno <span class="kw">as</span> msno
+msno.<span class="fn">matrix</span>(df)                  <span class="cm"># Matrix plot showing nullity bands</span>
+msno.<span class="fn">heatmap</span>(df)                 <span class="cm"># Correlation of missingness</span>
+msno.<span class="fn">dendrogram</span>(df)              <span class="cm"># Hierarchical clustering of missingness</span></code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Detecting MAR Mechanisms:</strong> If two features exhibit a missingness correlation of $+1.0$ in `msno.heatmap()`, they are coupled by an upstream data collection filter (e.g. Sub-questionnaire only answered if Question 1 is Yes).</span></div>
+    </div>
+
+    <!-- Box 09 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Normality Testing & Q-Q Plots</span>
+        <span class="card-tag">Parametric Validation</span>
+      </div>
+      <p class="def-text">Parametric statistical algorithms assume features follow Gaussian distributions. <strong>Quantile-Quantile (Q-Q) Plots</strong> plot empirical sample quantiles against theoretical standard normal quantiles $\Phi^{-1}(p_i)$. Statistical tests include <strong>Shapiro-Wilk</strong> (optimal for $N &lt; 5000$) and <strong>D'Agostino-Pearson $K^2$</strong>.</p>
+      <div class="formula-box">
+        $$W = \frac{\left(\sum_{i=1}^n a_i x_{(i)}\right)^2}{\sum_{i=1}^n (x_i-\bar{x})^2}; \quad K^2 = Z_1(g_1)^2 + Z_2(g_2)^2 \sim \chi^2(2)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <line x1="25" y1="65" x2="255" y2="15" stroke="#ef4444" stroke-width="1.5"/>
+  <circle cx="35" cy="63" r="2" fill="#3b82f6"/><circle cx="65" cy="56" r="2" fill="#3b82f6"/><circle cx="95" cy="50" r="2" fill="#3b82f6"/><circle cx="125" cy="43" r="2" fill="#3b82f6"/><circle cx="155" cy="37" r="2" fill="#3b82f6"/><circle cx="185" cy="30" r="2" fill="#3b82f6"/><circle cx="215" cy="23" r="2" fill="#3b82f6"/><circle cx="245" cy="17" r="2" fill="#3b82f6"/>
+  <path d="M 30 55 Q 140 45 250 35" fill="none" stroke="#d97706" stroke-width="1.5" stroke-dasharray="3,3"/>
+  <text x="140" y="25" fill="#ef4444" font-size="7.5" font-weight="bold" text-anchor="middle">Theoretical Normal Line</text>
+  <text x="210" y="50" fill="#b45309" font-size="7.5" text-anchor="middle">Heavy Tail S-Divergence</text>
+</svg>
+        <div class="diagram-caption">Q-Q Plot: Normal Quantile Line vs Empirical Sample Quantile Deviation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> scipy <span class="kw">import</span> stats
+<span class="cm"># Statistical normality hypothesis test</span>
+stat, p_val = stats.<span class="fn">shapiro</span>(df[<span class="str">'feature'</span>].<span class="fn">dropna</span>()[:<span class="num">5000</span>])
+<span class="cm"># p &lt; 0.05 =&gt; reject null hypothesis of normality</span>
+k2, p_dag = stats.<span class="fn">normaltest</span>(df[<span class="str">'feature'</span>].<span class="fn">dropna</span>())</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Large Sample p-Value Trap:</strong> On large datasets ($N &gt; 100{,}000$), formal tests like Shapiro-Wilk will reject normality even for imperceptible micro-deviations. Always rely on visual Q-Q plots for large $N$.</span></div>
+    </div>
+
+    <!-- Box 10 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Time Series EDA & Decomposition</span>
+        <span class="card-tag">Temporal Dynamics</span>
+      </div>
+      <p class="def-text">Temporal datasets exhibit non-stationarity, seasonality, and autocorrelation. Classical decomposition splits series $Y_t$ into <strong>Trend ($T_t$)</strong>, <strong>Seasonal cycles ($S_t$)</strong>, and <strong>Irregular residuals ($R_t$)</strong>. The <strong>Autocorrelation Function (ACF)</strong> and <strong>Partial Autocorrelation (PACF)</strong> identify autoregressive lag dependence.</p>
+      <div class="formula-box">
+        $$\text{Additive: } Y_t = T_t + S_t + R_t; \quad \text{Multiplicative: } Y_t = T_t \times S_t \times R_t$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 15 35 Q 70 30 140 25 T 265 15" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+  <text x="240" y="12" fill="#1e40af" font-size="7.5" font-weight="bold">Trend (Tt)</text>
+  <path d="M 15 50 Q 30 40 45 50 T 75 50 T 105 50 T 135 50 T 165 50 T 195 50 T 225 50 T 255 50" fill="none" stroke="#10b981" stroke-width="1.2"/>
+  <text x="240" y="44" fill="#065f46" font-size="7.5" font-weight="bold">Seasonal (St)</text>
+  <path d="M 15 68 L 35 65 L 55 70 L 80 66 L 110 69 L 140 65 L 175 70 L 205 66 L 235 69 L 265 67" fill="none" stroke="#64748b" stroke-width="1"/>
+  <text x="240" y="64" fill="#475569" font-size="7.5" font-weight="bold">Residual (Rt)</text>
+</svg>
+        <div class="diagram-caption">Classical Time Series Decomposition: Separating Trend, Seasonality & Residuals</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> statsmodels.tsa.seasonal <span class="kw">import</span> seasonal_decompose
+<span class="kw">from</span> statsmodels.graphics.tsaplots <span class="kw">import</span> plot_acf
+
+res = <span class="fn">seasonal_decompose</span>(df[<span class="str">'sales'</span>], model=<span class="str">'additive'</span>, period=<span class="num">7</span>)
+trend, seasonal, resid = res.trend, res.seasonal, res.resid
+<span class="fn">plot_acf</span>(df[<span class="str">'sales'</span>].<span class="fn">dropna</span>(), lags=<span class="num">30</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Model Selection Rule:</strong> If seasonal oscillations increase in amplitude proportionally with the trend over time, use a multiplicative decomposition ($Y_t = T_t \times S_t \times R_t$) or take the logarithm first.</span></div>
+    </div>
+
+    <!-- Box 11 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Target Variable Analysis</span>
+        <span class="card-tag">Ground Truth Inspection</span>
+      </div>
+      <p class="def-text">Target distribution determines objective loss choice and evaluation metrics. In classification, extreme <strong>Class Imbalance</strong> (e.g. 99:1 in fraud/churn) makes raw accuracy meaningless. In regression, target bimodality indicates mixed latent subpopulations requiring mixture modeling or segmentation.</p>
+      <div class="formula-box">
+        $$\text{Imbalance Ratio: } \text{IR} = \frac{N_{\text{majority}}}{N_{\text{minority}}}; \quad \text{Effective Weights: } w_c = \frac{N}{K \cdot N_c}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="25" y="15" width="180" height="25" rx="3" fill="#3b82f6"/>
+  <text x="115" y="31" fill="#ffffff" font-size="8.5" font-weight="bold" text-anchor="middle">Majority: Class 0 (98.4%)</text>
+  <rect x="210" y="15" width="45" height="25" rx="3" fill="#ef4444"/>
+  <text x="232" y="31" fill="#ffffff" font-size="8" font-weight="bold" text-anchor="middle">Fraud</text>
+  <path d="M 25 70 C 60 45, 90 45, 120 70 C 150 50, 190 50, 255 70" fill="none" stroke="#d97706" stroke-width="1.8"/>
+  <text x="140" y="58" fill="#b45309" font-size="7.5" font-weight="bold" text-anchor="middle">Bimodal Target Density (Two Subpopulations)</text>
+</svg>
+        <div class="diagram-caption">Severe Class Imbalance Ratio vs Continuous Multi-Modal Target Distributions</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code>imbalance_ratio = (df[<span class="str">'target'</span>] == <span class="num">0</span>).<span class="fn">sum</span>() / (df[<span class="str">'target'</span>] == <span class="num">1</span>).<span class="fn">sum</span>()
+<span class="fn">print</span>(<span class="str">f'Imbalance Ratio: {imbalance_ratio:.1f}:1'</span>)
+<span class="cm"># Compute balanced class weights for estimator</span>
+<span class="kw">from</span> sklearn.utils.class_weight <span class="kw">import</span> compute_class_weight
+weights = <span class="fn">compute_class_weight</span>(<span class="str">'balanced'</span>, classes=np.<span class="fn">unique</span>(y), y=y)</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Metric Selection Consequence:</strong> When $\text{IR} &gt; 10$, optimizing ROC-AUC gives overly optimistic assessments. Use Precision-Recall AUC (PR-AUC) and Matthews Correlation Coefficient (MCC).</span></div>
+    </div>
+
+    <!-- Box 12 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Feature-Target Relationships</span>
+        <span class="card-tag">Signal Quantification</span>
+      </div>
+      <p class="def-text">Quantifying statistical dependence between candidate features and target variable $Y$ identifies primary predictors prior to modeling. <strong>Mutual Information (MI)</strong> measures non-linear information sharing based on entropy, outperforming linear correlation for detecting complex manifolds.</p>
+      <div class="formula-box">
+        $$I(X; Y) = \sum_{x \in \mathcal{X}} \sum_{y \in \mathcal{Y}} p(x, y) \log \frac{p(x, y)}{p(x)p(y)} = H(X) - H(X|Y)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="15" width="150" height="12" fill="#0284c7" rx="2"/>
+  <text x="175" y="24" fill="#0369a1" font-size="7.5" font-weight="bold"> MI: 0.42 (Feature A)</text>
+  <rect x="20" y="32" width="115" height="12" fill="#0284c7" rx="2"/>
+  <text x="140" y="41" fill="#0369a1" font-size="7.5" font-weight="bold"> MI: 0.31 (Feature B)</text>
+  <rect x="20" y="49" width="70" height="12" fill="#0284c7" rx="2"/>
+  <text x="95" y="58" fill="#0369a1" font-size="7.5" font-weight="bold"> MI: 0.18 (Feature C)</text>
+  <rect x="20" y="66" width="15" height="10" fill="#cbd5e1" rx="2"/>
+  <text x="40" y="74" fill="#64748b" font-size="7"> MI: 0.01 (Noise)</text>
+</svg>
+        <div class="diagram-caption">Non-Linear Mutual Information Feature Importance Scorecard Ranking</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.feature_selection <span class="kw">import</span> mutual_info_classif
+<span class="cm"># Compute non-parametric mutual info scores</span>
+mi_scores = <span class="fn">mutual_info_classif</span>(X_numeric, y, random_state=<span class="num">42</span>)
+mi_series = pd.<span class="fn">Series</span>(mi_scores, index=X_numeric.columns).<span class="fn">sort_values</span>(ascending=<span class="kw">False</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Zero Correlation != Zero Predictive Power:</strong> If $y = x^2$ with $x \sim \mathcal{U}(-1, 1)$, Pearson correlation $r = 0$, but Mutual Information $I(X; Y)$ is maximal. Tree models will capture this feature effortlessly.</span></div>
+    </div>
+
+    <!-- Box 13 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Automated EDA Engines</span>
+        <span class="card-tag">Accelerated Profiling</span>
+      </div>
+      <p class="def-text">Automated EDA packages (`ydata-profiling`, `Sweetviz`, `D-Tale`) auto-generate comprehensive profiling dashboards summarizing distributions, correlation heatmaps, missing value matrices, and interaction warnings in minutes, accelerating baseline discovery.</p>
+      <div class="formula-box">
+        $$\text{Profiling Complexity} = \mathcal{O}\left(D \cdot N \log N + D^2 N\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="10" width="250" height="60" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+  <rect x="22" y="18" width="55" height="44" rx="2" fill="#fee2e2" stroke="#ef4444"/>
+  <text x="49" y="32" fill="#b91c1c" font-size="7.5" font-weight="bold" text-anchor="middle">Alerts (7)</text>
+  <text x="49" y="44" fill="#7f1d1d" font-size="7" text-anchor="middle">High Correl: 3</text>
+  <text x="49" y="54" fill="#7f1d1d" font-size="7" text-anchor="middle">High Nulls: 4</text>
+  <rect x="85" y="18" width="75" height="44" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="122" y="32" fill="#1e40af" font-size="7.5" font-weight="bold" text-anchor="middle">Distributions</text>
+  <text x="122" y="44" fill="#1e3a8a" font-size="7" text-anchor="middle">Histograms + KDE</text>
+  <text x="122" y="54" fill="#1e3a8a" font-size="7" text-anchor="middle">Common Values</text>
+  <rect x="168" y="18" width="90" height="44" rx="2" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="213" y="32" fill="#065f46" font-size="7.5" font-weight="bold" text-anchor="middle">Interactions</text>
+  <text x="213" y="44" fill="#064e3b" font-size="7" text-anchor="middle">Spearman Matrix</text>
+  <text x="213" y="54" fill="#064e3b" font-size="7" text-anchor="middle">Phik &amp; Cramers V</text>
+</svg>
+        <div class="diagram-caption">Automated Profiling Report Architecture: Multi-Panel Diagnostic Summary</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> ydata_profiling <span class="kw">import</span> ProfileReport
+<span class="cm"># Minimal mode suppresses expensive O(D^2 N) pairwise interactions</span>
+profile = <span class="fn">ProfileReport</span>(df, title=<span class="str">"Data Profile"</span>, minimal=<span class="kw">True</span>)
+profile.<span class="fn">to_file</span>(<span class="str">"dataset_eda_report.html"</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Big Data Bottleneck:</strong> Running automated profilers on $N &gt; 500{,}000$ or $D &gt; 100$ will hang during pairwise correlation calculations. Always profile on a representative random sample (`df.sample(50000)`).</span></div>
+    </div>
+
+    <!-- Box 14 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> EDA Synthesis & Hypothesis Matrix</span>
+        <span class="card-tag">Pipeline Blueprint</span>
+      </div>
+      <p class="def-text">The concluding deliverable of EDA synthesizes empirical observations into actionable modeling decisions. It translates observed anomalies into concrete data preprocessing operations, feature engineering strategies, and algorithmic inductive bias selections.</p>
+      <div class="formula-box">
+        $$\mathcal{H}: \{\text{Empirical Observations}\} \longrightarrow \{\text{Cleaning Rules, Feature Crosses, Estimator Family}\}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="15" width="80" height="48" rx="3" fill="#fee2e2" stroke="#ef4444"/>
+  <text x="50" y="28" fill="#b91c1c" font-size="7.5" font-weight="bold" text-anchor="middle">Observed Finding</text>
+  <text x="50" y="42" fill="#7f1d1d" font-size="7" text-anchor="middle">Skew = 3.8 in Rev</text>
+  <text x="50" y="54" fill="#7f1d1d" font-size="7" text-anchor="middle">40% Nulls in Geo</text>
+  <path d="M 95 38 L 115 38" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="120" y="15" width="150" height="48" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="195" y="28" fill="#065f46" font-size="7.5" font-weight="bold" text-anchor="middle">Engineering Remedy</text>
+  <text x="195" y="42" fill="#047857" font-size="7" text-anchor="middle">Apply Log1p / PowerTransform</text>
+  <text x="195" y="54" fill="#047857" font-size="7" text-anchor="middle">Add is_missing indicator flag</text>
+</svg>
+        <div class="diagram-caption">EDA Diagnostic Translation: Converting Observations to Actionable Transformations</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="cm"># Formalized EDA Decision Protocol</span>
+eda_protocol = {
+    <span class="str">'high_skew_features'</span>: [<span class="str">'income'</span>, <span class="str">'balance'</span>], <span class="cm"># Action: PowerTransformer</span>
+    <span class="str">'rare_category_features'</span>: [<span class="str">'occupation'</span>],      <span class="cm"># Action: Lump to Other</span>
+    <span class="str">'leakage_suspects'</span>: [<span class="str">'account_status'</span>]          <span class="cm"># Action: Drop from train</span>
+}</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>The Golden Deliverable:</strong> An EDA that does not directly dictate specific transformation components in your Scikit-Learn `ColumnTransformer` is incomplete. Every transformation must trace back to an EDA discovery.</span></div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

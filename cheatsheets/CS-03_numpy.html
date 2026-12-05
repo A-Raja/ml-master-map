@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-03: NumPy Reference Architecture Cheat Sheet</title>
+  
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #0284c7;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #0369a1;
+      --code-bg: #f4f4f5;
+      --tag-bg: #e0f2fe;
+      --tag-color: #0369a1;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #0284c7;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #0284c7, #0369a1, #4338ca);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #7dd3fc;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #bae6fd;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #0369a1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #0284c7 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#0284c7" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+    </defs>
+  </svg>
+
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-03: NumPy Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 1: Programming & CS Foundations • Continuous C-Buffers • Strides • SIMD Vectorization • Broadcasting Rules • Linear Algebra</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 1: CS Foundations</span>
+      <span class="badge badge-code">Ref: CS-03</span>
+      <span class="badge badge-boxes">24 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <div class="grid-container">
+    <!-- BOX 01: Array Creation & Initialization -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Array Creation & Initialization</span>
+        <span class="card-tag">Buffer Allocation</span>
+      </div>
+      <p class="def-text">NumPy arrays (<code>ndarray</code>) are contiguous memory segments holding homogeneous primitive elements. Initializers like <code>zeros</code>, <code>ones</code>, and <code>full</code> allocate memory via C-level routines, while <code>arange</code> and <code>linspace</code> construct evenly spaced numerical grids across continuous intervals.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="50" height="36" rx="4" fill="#f8fafc" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="40" y="36" fill="#1e293b" font-size="10" font-weight="bold" text-anchor="middle">zeros(3)</text>
+          <text x="40" y="48" fill="#64748b" font-size="8.5" text-anchor="middle">[0., 0., 0.]</text>
+          <path d="M 68 36 L 98 36" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="102" y="18" width="70" height="36" rx="4" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+          <text x="137" y="36" fill="#1e293b" font-size="10" font-weight="bold" text-anchor="middle">linspace(0,1,5)</text>
+          <text x="137" y="48" fill="#64748b" font-size="8" text-anchor="middle">Δx = 0.25</text>
+          <path d="M 175 36 L 205 36" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="209" y="18" width="56" height="36" rx="4" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.5"/>
+          <text x="237" y="36" fill="#1e293b" font-size="10" font-weight="bold" text-anchor="middle">eye(3)</text>
+          <text x="237" y="48" fill="#64748b" font-size="8.5" text-anchor="middle">I_3 Matrix</text>
+        </svg>
+        <div class="diagram-caption">Contiguous Memory Allocators & Linear Coordinate Generators</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+
+a = np.<span class="fn">zeros</span>((<span class="num">2</span>, <span class="num">3</span>), dtype=np.<span class="type">float64</span>)
+b = np.<span class="fn">linspace</span>(<span class="num">0.0</span>, <span class="num">1.0</span>, num=<span class="num">5</span>)  <span class="cm"># [0., 0.25, 0.5, 0.75, 1.]</span>
+c = np.<span class="fn">arange</span>(<span class="num">0</span>, <span class="num">10</span>, step=<span class="num">2</span>)       <span class="cm"># [0, 2, 4, 6, 8] half-open</span>
+d = np.<span class="fn">eye</span>(<span class="num">3</span>, dtype=np.<span class="type">int32</span>)          <span class="cm"># Identity matrix</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>np.empty() Security & Garbage Trap:</strong> <code>np.empty()</code> allocates raw memory without clearing it; elements contain residual bit patterns from previous processes. Never read from it without explicitly writing first!</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Random Number Generation (PCG64) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Random Number Generation (PCG64)</span>
+        <span class="card-tag">Stochastic Engines</span>
+      </div>
+      <p class="def-text">Modern NumPy uses the <code>default_rng()</code> API powered by the <strong>PCG64</strong> (Permuted Congruential Generator) bit generator. This replaces legacy Mersenne Twister (<code>np.random.seed</code>) with statistical superiority, thread-safety, and independent parallel stream generation.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="20" width="70" height="34" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="50" y="35" fill="#1e293b" font-size="9.5" font-weight="bold" text-anchor="middle">Seed / State</text>
+          <text x="50" y="47" fill="#64748b" font-size="8" text-anchor="middle">SeedSequence</text>
+          <path d="M 88 37 L 118 37" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="122" y="20" width="66" height="34" rx="4" fill="#f8fafc" stroke="#0284c7" stroke-width="1.5"/>
+          <text x="155" y="35" fill="#1e293b" font-size="9.5" font-weight="bold" text-anchor="middle">PCG64 Core</text>
+          <text x="155" y="47" fill="#64748b" font-size="8" text-anchor="middle">Bit Stream</text>
+          <path d="M 191 37 L 221 37" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="225" y="20" width="45" height="34" rx="4" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+          <text x="247" y="35" fill="#1e293b" font-size="9" font-weight="bold" text-anchor="middle">Variates</text>
+          <text x="247" y="47" fill="#059669" font-size="7.5" text-anchor="middle">Normal/Uni</text>
+        </svg>
+        <div class="diagram-caption">NumPy Generator Pipeline: SeedSequence -> PCG64 BitGenerator -> Distributions</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>rng = np.random.<span class="fn">default_rng</span>(seed=<span class="num">42</span>)
+
+uniform_vals = rng.<span class="fn">random</span>((<span class="num">3</span>, <span class="num">3</span>))              <span class="cm"># U[0.0, 1.0)</span>
+normal_vals  = rng.<span class="fn">standard_normal</span>((<span class="num">3</span>, <span class="num">3</span>))       <span class="cm"># N(0, 1)</span>
+integers     = rng.<span class="fn">integers</span>(low=<span class="num">1</span>, high=<span class="num">7</span>, size=<span class="num">5</span>)  <span class="cm"># Discrete [1, 6]</span>
+permuted     = rng.<span class="fn">permutation</span>([<span class="num">10</span>, <span class="num">20</span>, <span class="num">30</span>, <span class="num">40</span>])</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Best Practice:</strong> Always instantiate a local <code>rng = np.random.default_rng(seed)</code> instead of calling legacy <code>np.random.seed()</code>, which relies on mutable global state that causes race conditions in multithreaded pipelines.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Array Metadata & Memory Ordering -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Array Metadata & Memory Ordering</span>
+        <span class="card-tag">Internal Topology</span>
+      </div>
+      <p class="def-text">An <code>ndarray</code> metadata header tracks array shape, data type, itemsize in bytes, and pointer stride intervals. Arrays default to <strong>C-contiguous</strong> (row-major: last index changes fastest) or <strong>Fortran</strong> (column-major: first index changes fastest).</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(10, 15)">
+            <rect x="0" y="0" width="115" height="42" rx="3" fill="#f8fafc" stroke="#3b82f6" stroke-width="1.2"/>
+            <text x="57" y="14" fill="#1e293b" font-size="8.5" font-weight="bold" text-anchor="middle">C-Order (Row-Major)</text>
+            <rect x="6" y="20" width="22" height="16" fill="#eff6ff" stroke="#93c5fd"/><text x="17" y="32" font-size="8" fill="#1e293b" text-anchor="middle">0,0</text>
+            <rect x="32" y="20" width="22" height="16" fill="#eff6ff" stroke="#93c5fd"/><text x="43" y="32" font-size="8" fill="#1e293b" text-anchor="middle">0,1</text>
+            <rect x="58" y="20" width="22" height="16" fill="#eff6ff" stroke="#93c5fd"/><text x="69" y="32" font-size="8" fill="#1e293b" text-anchor="middle">1,0</text>
+            <rect x="84" y="20" width="22" height="16" fill="#eff6ff" stroke="#93c5fd"/><text x="95" y="32" font-size="8" fill="#1e293b" text-anchor="middle">1,1</text>
+          </g>
+          <g transform="translate(155, 15)">
+            <rect x="0" y="0" width="115" height="42" rx="3" fill="#f8fafc" stroke="#8b5cf6" stroke-width="1.2"/>
+            <text x="57" y="14" fill="#1e293b" font-size="8.5" font-weight="bold" text-anchor="middle">Fortran (Col-Major)</text>
+            <rect x="6" y="20" width="22" height="16" fill="#faf5ff" stroke="#c4b5fd"/><text x="17" y="32" font-size="8" fill="#1e293b" text-anchor="middle">0,0</text>
+            <rect x="32" y="20" width="22" height="16" fill="#faf5ff" stroke="#c4b5fd"/><text x="43" y="32" font-size="8" fill="#1e293b" text-anchor="middle">1,0</text>
+            <rect x="58" y="20" width="22" height="16" fill="#faf5ff" stroke="#c4b5fd"/><text x="69" y="32" font-size="8" fill="#1e293b" text-anchor="middle">0,1</text>
+            <rect x="84" y="20" width="22" height="16" fill="#faf5ff" stroke="#c4b5fd"/><text x="95" y="32" font-size="8" fill="#1e293b" text-anchor="middle">1,1</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Memory Buffers: C-Contiguous Row Traversal vs Fortran Column Stride</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>arr = np.<span class="fn">ones</span>((<span class="num">3</span>, <span class="num">4</span>), dtype=np.<span class="type">float32</span>)
+<span class="fn">print</span>(arr.shape)     <span class="cm"># (3, 4) - dimensions</span>
+<span class="fn">print</span>(arr.ndim)      <span class="cm"># 2 - axes count</span>
+<span class="fn">print</span>(arr.size)      <span class="cm"># 12 - total elements</span>
+<span class="fn">print</span>(arr.itemsize)  <span class="cm"># 4 - bytes per float32</span>
+<span class="fn">print</span>(arr.nbytes)    <span class="cm"># 48 - total memory footprint</span>
+<span class="fn">print</span>(arr.flags[<span class="str">'C_CONTIGUOUS'</span>]) <span class="cm"># True</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Cache Locality Penalty:</strong> Iterating along non-contiguous axes forces CPU cache misses. In C-ordered arrays, operations along rows (axis=1) are cache-friendly; column-first loops degrade performance by up to 10x.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Reshape, Ravel & Flatten -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Reshape, Ravel & Flatten</span>
+        <span class="card-tag">Dimensionality</span>
+      </div>
+      <p class="def-text"><code>reshape()</code> recalculates dimension metadata without duplicating underlying data whenever strides allow a zero-copy view. <code>ravel()</code> returns a flattened 1D view, whereas <code>flatten()</code> explicitly performs a deep copy into a new buffer.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="16" width="65" height="42" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="47" y="32" fill="#1e293b" font-size="9" font-weight="bold" text-anchor="middle">2D (2, 3)</text>
+          <text x="47" y="46" fill="#64748b" font-size="8" text-anchor="middle">6 Elements</text>
+          <path d="M 83 37 L 118 37" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="100" y="30" fill="#0284c7" font-size="7.5" text-anchor="middle">ravel()</text>
+          <rect x="122" y="24" width="70" height="26" rx="4" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+          <text x="157" y="40" fill="#1e293b" font-size="8.5" font-weight="bold" text-anchor="middle">1D View (6,)</text>
+          <path d="M 195 37 L 225 37" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="210" y="30" fill="#059669" font-size="7.5" text-anchor="middle">newaxis</text>
+          <rect x="229" y="16" width="40" height="42" rx="4" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="249" y="35" fill="#1e293b" font-size="8.5" font-weight="bold" text-anchor="middle">(6, 1)</text>
+          <text x="249" y="48" fill="#64748b" font-size="7.5" text-anchor="middle">Col Vec</text>
+        </svg>
+        <div class="diagram-caption">Dimension Mutation: Reinterpretation of Continuous Data Buffer</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>x = np.<span class="fn">arange</span>(<span class="num">6</span>)            <span class="cm"># [0, 1, 2, 3, 4, 5]</span>
+grid = x.<span class="fn">reshape</span>((<span class="num">2</span>, <span class="num">3</span>))     <span class="cm"># View with shape (2, 3)</span>
+col  = x[:, np.newaxis]      <span class="cm"># Shape (6, 1) column vector</span>
+view_1d = grid.<span class="fn">ravel</span>()       <span class="cm"># Zero-copy 1D view</span>
+copy_1d = grid.<span class="fn">flatten</span>()     <span class="cm"># Deep copy in new buffer</span>
+sqz  = col.<span class="fn">squeeze</span>()         <span class="cm"># Drop unit dimensions -> (6,)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Inadvertent Buffer Mutation:</strong> Modifying elements in <code>grid.ravel()</code> directly mutates the parent <code>grid</code> because they share identical memory buffers. Use <code>.flatten()</code> if data isolation is required.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Basic Slicing & Strided Views -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Basic Slicing & Strided Views</span>
+        <span class="card-tag">Memory Indexing</span>
+      </div>
+      <p class="def-text">Basic slicing uses the syntax <code>arr[start:stop:step]</code> across axes. In multidimensional arrays, slicing returns a <strong>view</strong> with adjusted strides and pointer offsets, executing in $O(1)$ constant time regardless of array scale.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(20, 15)">
+            <rect x="0" y="0" width="30" height="20" fill="#eff6ff" stroke="#3b82f6"/><text x="15" y="14" font-size="8.5" fill="#1e293b" text-anchor="middle">0,0</text>
+            <rect x="30" y="0" width="30" height="20" fill="#f8fafc" stroke="#cbd5e1"/><text x="45" y="14" font-size="8.5" fill="#64748b" text-anchor="middle">0,1</text>
+            <rect x="60" y="0" width="30" height="20" fill="#eff6ff" stroke="#3b82f6"/><text x="75" y="14" font-size="8.5" fill="#1e293b" text-anchor="middle">0,2</text>
+            <rect x="0" y="20" width="30" height="20" fill="#f8fafc" stroke="#cbd5e1"/><text x="15" y="34" font-size="8.5" fill="#64748b" text-anchor="middle">1,0</text>
+            <rect x="30" y="20" width="30" height="20" fill="#f8fafc" stroke="#cbd5e1"/><text x="45" y="34" font-size="8.5" fill="#64748b" text-anchor="middle">1,1</text>
+            <rect x="60" y="20" width="30" height="20" fill="#f8fafc" stroke="#cbd5e1"/><text x="75" y="34" font-size="8.5" fill="#64748b" text-anchor="middle">1,2</text>
+          </g>
+          <path d="M 125 35 L 165 35" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="145" y="28" fill="#0284c7" font-size="8" text-anchor="middle">[:, ::2]</text>
+          <g transform="translate(185, 15)">
+            <rect x="0" y="0" width="35" height="40" rx="3" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+            <text x="17" y="24" fill="#059669" font-size="9" font-weight="bold" text-anchor="middle">View</text>
+            <text x="17" y="34" fill="#64748b" font-size="7.5" text-anchor="middle">(2, 2)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Sub-matrix Slicing: Stride Doubling (Step=2) without Memory Allocation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>mat = np.<span class="fn">arange</span>(<span class="num">16</span>).<span class="fn">reshape</span>((<span class="num">4</span>, <span class="num">4</span>))
+
+sub = mat[<span class="num">1</span>:<span class="num">3</span>, <span class="num">1</span>:<span class="num">4</span>]      <span class="cm"># Rows 1-2, cols 1-3 (O(1) view)</span>
+strided = mat[::2, ::2]   <span class="cm"># Every 2nd element along both axes</span>
+rev_rows = mat[::-<span class="num">1</span>, :]   <span class="cm"># Reverse row order via negative stride</span>
+cube = np.<span class="fn">zeros</span>((<span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>, <span class="num">5</span>))
+first_slice = cube[<span class="num">0</span>, ...] <span class="cm"># Ellipsis replaces remaining colons</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Ellipsis (...) Notation:</strong> Use <code>arr[..., -1]</code> to slice the last element across trailing dimensions of any rank tensor without counting intermediate dimensions.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Boolean Indexing & Mask Filtering -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Boolean Indexing & Mask Filtering</span>
+        <span class="card-tag">Logical Slicing</span>
+      </div>
+      <p class="def-text">Boolean indexing passes a boolean array of identical shape to extract elements where the mask evaluates to <code>True</code>. Because the output element count depends dynamically on array values, boolean filtering always creates a <strong>new 1D copy</strong>.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 18)">
+            <rect x="0" y="0" width="22" height="34" fill="#fef2f2" stroke="#ef4444"/><text x="11" y="21" font-size="9" text-anchor="middle">-1</text>
+            <rect x="22" y="0" width="22" height="34" fill="#f0fdf4" stroke="#10b981"/><text x="33" y="21" font-size="9" text-anchor="middle">5</text>
+            <rect x="44" y="0" width="22" height="34" fill="#fef2f2" stroke="#ef4444"/><text x="55" y="21" font-size="9" text-anchor="middle">0</text>
+            <rect x="66" y="0" width="22" height="34" fill="#f0fdf4" stroke="#10b981"/><text x="77" y="21" font-size="9" text-anchor="middle">8</text>
+          </g>
+          <path d="M 115 35 L 155 35" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="135" y="27" fill="#0284c7" font-size="8" text-anchor="middle">arr > 0</text>
+          <g transform="translate(175, 18)">
+            <rect x="0" y="0" width="40" height="34" rx="3" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+            <text x="20" y="21" fill="#059669" font-size="9.5" font-weight="bold" text-anchor="middle">[5, 8]</text>
+            <text x="20" y="30" fill="#64748b" font-size="7" text-anchor="middle">1D Copy</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Predicate Evaluation: Mask Generation & Filtered 1D Extraction</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>data = np.<span class="fn">array</span>([<span class="num">12</span>, -<span class="num">3</span>, <span class="num">45</span>, <span class="num">0</span>, -<span class="num">9</span>, <span class="num">27</span>])
+
+positives = data[data > <span class="num">0</span>]             <span class="cm"># [12, 45, 27]</span>
+clipped = np.<span class="fn">where</span>(data < <span class="num">0</span>, <span class="num">0</span>, data) <span class="cm"># Ternary: replace negatives</span>
+indices = np.<span class="fn">nonzero</span>(data > <span class="num">10</span>)       <span class="cm"># Coordinate tuple of matches</span>
+data[data < <span class="num">0</span>] = <span class="num">0</span>                     <span class="cm"># In-place masked assignment</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Bitwise Operator Requirement:</strong> Always use bitwise <code>&</code> and <code>|</code> with explicit parentheses (e.g., <code>(arr > 0) & (arr < 10)</code>). Standard Python <code>and</code> / <code>or</code> operators evaluate array truth value and raise a <code>ValueError</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Fancy Indexing & Integer Arrays -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Fancy Indexing & Integer Arrays</span>
+        <span class="card-tag">Arbitrary Access</span>
+      </div>
+      <p class="def-text">Fancy indexing uses index arrays or lists to access non-contiguous elements in arbitrary arrangements. Unlike basic slicing, fancy indexing <strong>always triggers memory allocation and returns a copy</strong> of the extracted elements.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 20)">
+            <rect x="0" y="0" width="22" height="28" fill="#f8fafc" stroke="#cbd5e1"/><text x="11" y="18" font-size="8">10</text>
+            <rect x="22" y="0" width="22" height="28" fill="#eff6ff" stroke="#3b82f6"/><text x="33" y="18" font-size="8" font-weight="bold">20</text>
+            <rect x="44" y="0" width="22" height="28" fill="#f8fafc" stroke="#cbd5e1"/><text x="55" y="18" font-size="8">30</text>
+            <rect x="66" y="0" width="22" height="28" fill="#eff6ff" stroke="#3b82f6"/><text x="77" y="18" font-size="8" font-weight="bold">40</text>
+          </g>
+          <path d="M 115 34 L 155 34" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="135" y="27" fill="#0284c7" font-size="7.5" text-anchor="middle">idx=[1, 3]</text>
+          <g transform="translate(170, 20)">
+            <rect x="0" y="0" width="55" height="28" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+            <text x="27" y="18" fill="#1e293b" font-size="8.5" font-weight="bold" text-anchor="middle">[20, 40]</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Integer Coordinate Extraction: Array Reordering & Memory Duplication</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>arr = np.<span class="fn">array</span>([<span class="num">10</span>, <span class="num">20</span>, <span class="num">30</span>, <span class="num">40</span>, <span class="num">50</span>])
+indices = [<span class="num">4</span>, <span class="num">0</span>, <span class="num">2</span>]
+reordered = arr[indices]  <span class="cm"># [50, 10, 30] (New memory buffer)</span>
+
+grid = np.<span class="fn">arange</span>(<span class="num">12</span>).<span class="fn">reshape</span>((<span class="num">3</span>, <span class="num">4</span>))
+diag = grid[[<span class="num">0</span>, <span class="num">1</span>, <span class="num">2</span>], [<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>]]  <span class="cm"># Coordinates (0,1), (1,2), (2,3)</span>
+grid[[<span class="num">0</span>, <span class="num">2</span>]] = <span class="num">99</span>                   <span class="cm"># Fancy assignment across rows</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Hidden Copy Overhead:</strong> Passing an index list like <code>arr[[0, 1]]</code> silently allocates a full copy of the selected data. If you only need consecutive ranges, use slice <code>arr[0:2]</code> to retain zero-copy view performance.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Broadcasting Rules & Mechanics -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Broadcasting Rules & Mechanics</span>
+        <span class="card-tag">Tensor Alignment</span>
+      </div>
+      <p class="def-text">Broadcasting enables arithmetic between arrays of differing shapes without allocating duplicated memory. Two dimensions are compatible when: (1) they are equal, or (2) one of them is 1. Dimensions are matched from right to left (trailing axes first); dimensions of size 1 are virtually stretched.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 12)">
+            <rect x="0" y="0" width="55" height="42" fill="#eff6ff" stroke="#3b82f6"/><text x="27" y="25" font-size="8" text-anchor="middle">Shape (3, 1)</text>
+          </g>
+          <text x="82" y="37" font-size="12" fill="#0284c7" font-weight="bold">+</text>
+          <g transform="translate(95, 12)">
+            <rect x="0" y="0" width="55" height="42" fill="#faf5ff" stroke="#8b5cf6"/><text x="27" y="25" font-size="8" text-anchor="middle">Shape (1, 4)</text>
+          </g>
+          <path d="M 160 33 L 185 33" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <g transform="translate(195, 12)">
+            <rect x="0" y="0" width="70" height="42" fill="#f0fdf4" stroke="#10b981"/><text x="35" y="25" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">Result (3, 4)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Virtual Dimension Stride Stretching: (3, 1) + (1, 4) -> (3, 4)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>A = np.<span class="fn">ones</span>((<span class="num">3</span>, <span class="num">1</span>))     <span class="cm"># 3 rows, 1 col</span>
+B = np.<span class="fn">array</span>([<span class="num">10</span>, <span class="num">20</span>, <span class="num">30</span>, <span class="num">40</span>]) <span class="cm"># 1D array of shape (4,) -> (1, 4)</span>
+C = A + B               <span class="cm"># Broadcasted output shape (3, 4)</span>
+
+<span class="cm"># Feature normalization via broadcasting</span>
+X = np.<span class="fn">random</span>.<span class="fn">rand</span>(<span class="num">100</span>, <span class="num">5</span>)
+X_norm = (X - X.<span class="fn">mean</span>(axis=<span class="num">0</span>)) / X.<span class="fn">std</span>(axis=<span class="num">0</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Zero Memory Cost:</strong> Stretched dimensions are simulated entirely via stride manipulation: the stride for the axis of size 1 is set to 0, causing the pointer to read the same byte repeatedly without memory replication.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Universal Functions (ufuncs) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Universal Functions (ufuncs)</span>
+        <span class="card-tag">SIMD Vectorization</span>
+      </div>
+      <p class="def-text">NumPy ufuncs (e.g. <code>np.sin</code>, <code>np.exp</code>, <code>np.add</code>) execute element-wise mathematical transformations via compiled C kernels. They leverage CPU SIMD instruction sets (AVX-512, NEON) to process multiple data elements per clock cycle.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="16" width="60" height="40" rx="3" fill="#f8fafc" stroke="#3b82f6"/><text x="45" y="32" font-size="8" text-anchor="middle">[x0, x1, x2, x3]</text><text x="45" y="44" font-size="7" fill="#64748b" text-anchor="middle">Packed Floats</text>
+          <path d="M 85 36 L 115 36" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="120" y="16" width="60" height="40" rx="3" fill="#e0f2fe" stroke="#0284c7"/><text x="150" y="32" font-size="8.5" font-weight="bold" fill="#0369a1" text-anchor="middle">SIMD Unit</text><text x="150" y="44" font-size="7.5" fill="#64748b" text-anchor="middle">Parallel FMA</text>
+          <path d="M 190 36 L 220 36" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="225" y="16" width="45" height="40" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="247" y="32" font-size="8" text-anchor="middle">[y0..y3]</text><text x="247" y="44" font-size="7" fill="#059669" text-anchor="middle">1 Cycle</text>
+        </svg>
+        <div class="diagram-caption">SIMD Hardware Vector Register Pipeline</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>x = np.<span class="fn">linspace</span>(-np.pi, np.pi, <span class="num">1000</span>)
+y = np.<span class="fn">sin</span>(x)**<span class="num">2</span> + np.<span class="fn">cos</span>(x)**<span class="num">2</span>  <span class="cm"># Fused element-wise vector op</span>
+
+z = np.<span class="fn">exp</span>(-x**<span class="num">2</span> / <span class="num">2.0</span>)         <span class="cm"># Gaussian kernel computation</span>
+clipped = np.<span class="fn">clip</span>(x, -<span class="num">1.0</span>, <span class="num">1.0</span>)   <span class="cm"># Value clamping</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>In-Place Output Argument:</strong> Many ufuncs accept an <code>out=</code> parameter (e.g., <code>np.exp(x, out=x)</code>). This eliminates temporary array allocations during intensive computational loops.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Aggregations & Reductions -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Aggregations & Reductions</span>
+        <span class="card-tag">Vector Reductions</span>
+      </div>
+      <p class="def-text">Reduction operations collapse one or more dimensions of an array into summary statistics (e.g. <code>sum</code>, <code>mean</code>, <code>std</code>, <code>min</code>, <code>max</code>). Reductions use pairwise summation trees to minimize floating-point round-off errors.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="70" height="42" fill="#eff6ff" stroke="#3b82f6"/><text x="50" y="32" font-size="8" text-anchor="middle">Matrix (4, 3)</text><text x="50" y="44" font-size="7.5" fill="#64748b" text-anchor="middle">12 Values</text>
+          <path d="M 95 28 L 135 20" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/><text x="110" y="17" font-size="7" fill="#0284c7">axis=0</text>
+          <rect x="140" y="10" width="60" height="22" fill="#f0fdf4" stroke="#10b981"/><text x="170" y="24" font-size="7.5" text-anchor="middle">Cols: (3,)</text>
+          <path d="M 95 44 L 135 52" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrow)"/><text x="110" y="58" font-size="7" fill="#8b5cf6">axis=1</text>
+          <rect x="140" y="42" width="60" height="22" fill="#faf5ff" stroke="#8b5cf6"/><text x="170" y="56" font-size="7.5" text-anchor="middle">Rows: (4,)</text>
+        </svg>
+        <div class="diagram-caption">Axis Reduction Trajectory: Row-wise vs Column-wise Collapse</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>data = np.<span class="fn">array</span>([[<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>], [<span class="num">4</span>, <span class="num">5</span>, <span class="num">6</span>]], dtype=np.<span class="type">float64</span>)
+
+total = data.<span class="fn">sum</span>()            <span class="cm"># 21.0 (Scalar reduction across all axes)</span>
+col_means = data.<span class="fn">mean</span>(axis=<span class="num">0</span>)  <span class="cm"># [2.5, 3.5, 4.5] (Collapse rows)</span>
+row_maxes = data.<span class="fn">max</span>(axis=<span class="num">1</span>)   <span class="cm"># [3.0, 6.0] (Collapse columns)</span>
+ptp = np.<span class="fn">ptp</span>(data, axis=<span class="num">0</span>)     <span class="cm"># Peak-to-peak range (max - min)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>NaN Poisoning Hazard:</strong> If an array contains a single <code>np.nan</code>, standard functions like <code>np.mean()</code> return <code>NaN</code>. Use NaN-safe variants like <code>np.nanmean()</code>, <code>np.nansum()</code>, and <code>np.nanstd()</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Axis Semantics & keepdims -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Axis Semantics & keepdims</span>
+        <span class="card-tag">Dimensional Continuity</span>
+      </div>
+      <p class="def-text">The <code>axis</code> parameter defines the direction of reduction: <code>axis=0</code> collapses across rows, while <code>axis=1</code> collapses across columns. Specifying <code>keepdims=True</code> retains collapsed dimensions with length 1, preventing rank collapse and preserving broadcast compatibility.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 15)">
+            <rect x="0" y="0" width="60" height="40" fill="#f8fafc" stroke="#cbd5e1"/><text x="30" y="24" font-size="8" text-anchor="middle">Arr (3, 4)</text>
+          </g>
+          <path d="M 85 28 L 135 20" stroke="#ef4444" stroke-width="1.2" marker-end="url(#arrow)"/><text x="105" y="18" font-size="7" fill="#ef4444">keepdims=False</text>
+          <rect x="140" y="10" width="60" height="20" fill="#fef2f2" stroke="#ef4444"/><text x="170" y="23" font-size="8" text-anchor="middle">Shape (3,)</text>
+          <path d="M 85 44 L 135 52" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/><text x="105" y="58" font-size="7" fill="#10b981">keepdims=True</text>
+          <rect x="140" y="42" width="60" height="20" fill="#f0fdf4" stroke="#10b981"/><text x="170" y="55" font-size="8" text-anchor="middle">Shape (3, 1)</text>
+        </svg>
+        <div class="diagram-caption">Preserving Tensor Rank for Downstream Broadcast Subtraction</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>X = np.<span class="fn">random</span>.<span class="fn">rand</span>(<span class="num">10</span>, <span class="num">4</span>)
+
+<span class="cm"># With keepdims=False, mean has shape (10,), cannot subtract from (10, 4) cleanly</span>
+<span class="cm"># With keepdims=True, mean has shape (10, 1), broadcasts perfectly</span>
+row_mean = X.<span class="fn">mean</span>(axis=<span class="num">1</span>, keepdims=<span class="kw">True</span>)
+X_centered = X - row_mean  <span class="cm"># (10, 4) - (10, 1) -> (10, 4)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Universal Rule:</strong> Always pass <code>keepdims=True</code> when calculating row/column statistics that will be subtracted or divided from the original tensor.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Floating-Point Comparisons -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Floating-Point Comparisons</span>
+        <span class="card-tag">Numerical Precision</span>
+      </div>
+      <p class="def-text">Direct equality comparison (<code>==</code>) fails on floating-point data due to IEEE 754 precision limits and rounding inaccuracies. NumPy provides <code>isclose()</code> and <code>allclose()</code> to evaluate equivalence within absolute and relative tolerance envelopes.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="38" x2="260" y2="38" stroke="#cbd5e1" stroke-width="2"/>
+          <circle cx="140" cy="38" r="4" fill="#3b82f6"/>
+          <text x="140" y="26" font-size="8.5" font-weight="bold" fill="#1e293b" text-anchor="middle">target b</text>
+          <rect x="90" y="32" width="100" height="12" rx="3" fill="#3b82f6" fill-opacity="0.15" stroke="#3b82f6" stroke-dasharray="2 2"/>
+          <text x="140" y="55" font-size="7.5" fill="#64748b" text-anchor="middle">Tolerance Envelope: atol + rtol * |b|</text>
+        </svg>
+        <div class="diagram-caption">Tolerance Boundary Envelope: Absolute vs Relative Error Margins</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>a = <span class="num">0.1</span> + <span class="num">0.2</span>
+b = <span class="num">0.3</span>
+<span class="fn">print</span>(a == b)  <span class="cm"># False! (0.30000000000000004 != 0.3)</span>
+
+<span class="cm"># Safe numerical comparison</span>
+<span class="fn">print</span>(np.<span class="fn">isclose</span>(a, b, rtol=<span class="num">1e-5</span>, atol=<span class="num">1e-8</span>)) <span class="cm"># True</span>
+arr1 = np.<span class="fn">array</span>([<span class="num">1.0</span>, <span class="num">2.0</span>])
+arr2 = np.<span class="fn">array</span>([<span class="num">1.0000001</span>, <span class="num">2.0</span>])
+<span class="fn">print</span>(np.<span class="fn">allclose</span>(arr1, arr2))               <span class="cm"># True</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Formula:</strong> <code>|a - b| &le; (atol + rtol &times; |b|)</code>. For near-zero numbers, <code>rtol</code> becomes ineffective; ensure <code>atol</code> is explicitly configured for vanishing gradients.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Logical Operations & Predicates -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Logical Operations & Predicates</span>
+        <span class="card-tag">Bitwise Evaluation</span>
+      </div>
+      <p class="def-text">NumPy provides element-wise logical ufuncs: <code>logical_and</code>, <code>logical_or</code>, <code>logical_not</code>, and <code>logical_xor</code>. Reductions like <code>all()</code> and <code>any()</code> evaluate existential and universal qualifiers across specified axes.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 18)">
+            <rect x="0" y="0" width="65" height="34" rx="3" fill="#eff6ff" stroke="#3b82f6"/><text x="32" y="16" font-size="8" text-anchor="middle">A: [T, T, F]</text><text x="32" y="27" font-size="8" text-anchor="middle">B: [T, F, F]</text>
+          </g>
+          <path d="M 90 35 L 120 35" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="125" y="18" width="65" height="34" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="157" y="18" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">logical_and</text><text x="157" y="29" font-size="8" text-anchor="middle">[T, F, F]</text>
+          <path d="M 200 35 L 225 35" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="230" y="18" width="40" height="34" rx="3" fill="#faf5ff" stroke="#8b5cf6"/><text x="250" y="24" font-size="8" font-weight="bold" text-anchor="middle">any()</text><text x="250" y="34" font-size="7.5" fill="#7e22ce" text-anchor="middle">True</text>
+        </svg>
+        <div class="diagram-caption">Element-wise Boolean Truth Table Evaluation and Tensor Reduction</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>p = np.<span class="fn">array</span>([<span class="kw">True</span>, <span class="kw">True</span>, <span class="kw">False</span>])
+q = np.<span class="fn">array</span>([<span class="kw">True</span>, <span class="kw">False</span>, <span class="kw">False</span>])
+
+r = np.<span class="fn">logical_xor</span>(p, q)  <span class="cm"># [False, True, False]</span>
+has_nan = np.<span class="fn">isnan</span>(data).<span class="fn">any</span>()  <span class="cm"># Fast check for missingness</span>
+all_finite = np.<span class="fn">isfinite</span>(data).<span class="fn">all</span>()  <span class="cm"># Check for inf / nan</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Short-Circuiting Difference:</strong> Standard Python <code>any()</code> stops at the first truthy element. NumPy <code>.any()</code> processes the entire contiguous C-buffer using SIMD; do not mix them.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Sorting, Argsort & Partitioning -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Sorting, Argsort & Partitioning</span>
+        <span class="card-tag">Ordering Algorithms</span>
+      </div>
+      <p class="def-text"><code>np.sort()</code> returns a sorted copy using dual-pivot quicksort ($O(N \log N)$). <code>np.argsort()</code> returns index permutations that order the array. For top-$K$ selection, <code>argpartition()</code> uses Introselect to find the $K$ smallest values in linear $O(N)$ time.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="20" width="80" height="34" fill="#eff6ff" stroke="#3b82f6"/><text x="55" y="35" font-size="8" text-anchor="middle">[40, 10, 50, 20]</text><text x="55" y="47" font-size="7" fill="#64748b" text-anchor="middle">Raw Values</text>
+          <path d="M 105 37 L 140 37" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="122" y="30" font-size="7.5" fill="#0284c7" text-anchor="middle">argsort</text>
+          <rect x="150" y="20" width="70" height="34" fill="#f0fdf4" stroke="#10b981"/><text x="185" y="35" font-size="8.5" font-weight="bold" fill="#059669" text-anchor="middle">[1, 3, 0, 2]</text><text x="185" y="47" font-size="7" fill="#64748b" text-anchor="middle">Sorted Indices</text>
+        </svg>
+        <div class="diagram-caption">Indirect Sorting: Index Permutation Generation for Structural Alignment</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>vals = np.<span class="fn">array</span>([<span class="num">50</span>, <span class="num">10</span>, <span class="num">40</span>, <span class="num">20</span>, <span class="num">30</span>])
+sorted_arr = np.<span class="fn">sort</span>(vals)           <span class="cm"># [10, 20, 30, 40, 50]</span>
+rank_idx   = np.<span class="fn">argsort</span>(vals)         <span class="cm"># [1, 3, 4, 2, 0]</span>
+
+<span class="cm"># Top-2 smallest elements in O(N) time</span>
+part_idx = np.<span class="fn">argpartition</span>(vals, kth=<span class="num">2</span>)
+top2 = vals[part_idx[:<span class="num">2</span>]]             <span class="cm"># [10, 20] (unordered)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>O(N) Top-K Efficiency:</strong> Avoid running full <code>np.sort()</code> when selecting the top-10 predictions from an LLM vocab layer. <code>np.argpartition()</code> cuts runtime by 90%.</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: Array Stacking & Concatenation -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Array Stacking & Concatenation</span>
+        <span class="card-tag">Tensor Assembly</span>
+      </div>
+      <p class="def-text"><code>concatenate()</code> joins existing arrays along a designated existing axis. <code>stack()</code> constructs a new dimension of rank $N+1$. Convenience routines <code>vstack</code> (row-wise), <code>hstack</code> (column-wise), and <code>dstack</code> (depth-wise) wrap concatenation.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="16" width="45" height="18" fill="#eff6ff" stroke="#3b82f6"/><text x="37" y="28" font-size="8" text-anchor="middle">A: (2,3)</text>
+          <rect x="15" y="38" width="45" height="18" fill="#eff6ff" stroke="#3b82f6"/><text x="37" y="50" font-size="8" text-anchor="middle">B: (2,3)</text>
+          <path d="M 75 36 L 115 36" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="95" y="28" font-size="7.5" fill="#0284c7" text-anchor="middle">stack(axis=0)</text>
+          <rect x="125" y="18" width="70" height="38" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="160" y="35" font-size="8.5" font-weight="bold" fill="#059669" text-anchor="middle">Shape (2, 2, 3)</text><text x="160" y="47" font-size="7" fill="#64748b" text-anchor="middle">New Rank 3</text>
+        </svg>
+        <div class="diagram-caption">Concatenation along Existing Axis vs Stacking into New Axis Dimension</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>u = np.<span class="fn">array</span>([<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>])
+v = np.<span class="fn">array</span>([<span class="num">4</span>, <span class="num">5</span>, <span class="num">6</span>])
+
+cat = np.<span class="fn">concatenate</span>([u, v])       <span class="cm"># Shape (6,)</span>
+stk = np.<span class="fn">stack</span>([u, v], axis=<span class="num">0</span>)      <span class="cm"># Shape (2, 3) - creates new axis</span>
+vstk = np.<span class="fn">vstack</span>([u, v])            <span class="cm"># Vertical stacking -> (2, 3)</span>
+hstk = np.<span class="fn">hstack</span>([u, v])            <span class="cm"># Horizontal -> (6,)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Memory Reallocation Overhead:</strong> Concatenating inside a loop repeatedly allocates new memory buffers, yielding $O(N^2)$ algorithmic complexity. Pre-allocate the complete array with <code>np.empty()</code> and write into slices.</span>
+      </div>
+    </div>
+
+    <!-- BOX 16: Array Splitting & Partitioning -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> Array Splitting & Partitioning</span>
+        <span class="card-tag">Subdivision</span>
+      </div>
+      <p class="def-text"><code>np.split()</code> divides an array into multiple sub-arrays along a specified axis by element counts or explicit index boundaries. <code>array_split()</code> handles non-equal partitions without raising errors, distributing remainder elements to early chunks.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="20" width="80" height="34" fill="#eff6ff" stroke="#3b82f6"/><text x="55" y="40" font-size="8.5" text-anchor="middle">Array (6,)</text>
+          <path d="M 105 37 L 140 37" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="122" y="30" font-size="7.5" fill="#0284c7" text-anchor="middle">split(3)</text>
+          <g transform="translate(150, 20)">
+            <rect x="0" y="0" width="30" height="34" fill="#f0fdf4" stroke="#10b981"/><text x="15" y="21" font-size="7.5" text-anchor="middle">[0,1]</text>
+            <rect x="35" y="0" width="30" height="34" fill="#f0fdf4" stroke="#10b981"/><text x="50" y="21" font-size="7.5" text-anchor="middle">[2,3]</text>
+            <rect x="70" y="0" width="30" height="34" fill="#f0fdf4" stroke="#10b981"/><text x="85" y="21" font-size="7.5" text-anchor="middle">[4,5]</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Sub-Array Boundary Partitioning along Continuous Strided Axes</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>arr = np.<span class="fn">arange</span>(<span class="num">10</span>)
+
+<span class="cm"># Equal split: 10 elements into 2 chunks of 5</span>
+p1, p2 = np.<span class="fn">split</span>(arr, <span class="num">2</span>)
+
+<span class="cm"># Unequal split: array_split handles indivisible lengths</span>
+c1, c2, c3 = np.<span class="fn">array_split</span>(arr, <span class="num">3</span>) <span class="cm"># lengths: 4, 3, 3</span>
+
+<span class="cm"># Explicit index cutoff boundaries</span>
+left, mid, right = np.<span class="fn">split</span>(arr, [<span class="num">3</span>, <span class="num">7</span>]) <span class="cm"># [:3], [3:7], [7:]</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Zero-Copy Sub-Arrays:</strong> Splitting produces strided views rather than deep copies, making train/test validation splits instantaneous in memory.</span>
+      </div>
+    </div>
+
+    <!-- BOX 17: Set Operations & Unique Elements -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Set Operations & Unique Elements</span>
+        <span class="card-tag">Set Algebra</span>
+      </div>
+      <p class="def-text">NumPy implements set-theoretic operations on 1D arrays: <code>unique()</code> extracts sorted distinct values with optional counts and inverse indices. <code>intersect1d</code>, <code>union1d</code>, <code>setdiff1d</code>, and <code>isin</code> execute relational set comparisons.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="38" r="24" fill="#3b82f6" fill-opacity="0.2" stroke="#3b82f6"/>
+          <circle cx="80" cy="38" r="24" fill="#10b981" fill-opacity="0.2" stroke="#10b981"/>
+          <text x="35" y="42" font-size="8" fill="#1e293b">Set A</text>
+          <text x="65" y="42" font-size="7.5" font-weight="bold" fill="#0369a1">A ∩ B</text>
+          <text x="92" y="42" font-size="8" fill="#1e293b">Set B</text>
+          <path d="M 120 38 L 160 38" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="170" y="22" width="90" height="32" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="215" y="37" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">intersect1d(A, B)</text><text x="215" y="48" font-size="7" fill="#64748b" text-anchor="middle">Sorted 1D Output</text>
+        </svg>
+        <div class="diagram-caption">Set Theoretic Venn Intersections and Unique Deduplication</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>labels = np.<span class="fn">array</span>([<span class="num">2</span>, <span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">1</span>, <span class="num">2</span>])
+vals, counts = np.<span class="fn">unique</span>(labels, return_counts=<span class="kw">True</span>)
+<span class="cm"># vals: [1, 2, 3], counts: [2, 3, 1]</span>
+
+a = np.<span class="fn">array</span>([<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>])
+b = np.<span class="fn">array</span>([<span class="num">3</span>, <span class="num">4</span>, <span class="num">5</span>, <span class="num">6</span>])
+common = np.<span class="fn">intersect1d</span>(a, b)  <span class="cm"># [3, 4]</span>
+diff   = np.<span class="fn">setdiff1d</span>(a, b)    <span class="cm"># [1, 2]</span>
+mask   = np.<span class="fn">isin</span>(a, [<span class="num">2</span>, <span class="num">4</span>])     <span class="cm"># [False, True, False, True]</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Inverse Reconstruction:</strong> Passing <code>return_inverse=True</code> to <code>np.unique()</code> returns an integer code array that reconstructs the original input tensor via fancy indexing: <code>vals[inv] == original</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 18: Linear Algebra (np.linalg & BLAS) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> Linear Algebra (np.linalg & BLAS)</span>
+        <span class="card-tag">BLAS / LAPACK</span>
+      </div>
+      <p class="def-text">NumPy delegates linear algebra to optimized C/Fortran libraries (OpenBLAS, Intel MKL, Apple Accelerate). Matrix multiplication is expressed via <code>@</code> (or <code>np.matmul</code>). Advanced solvers compute determinants, eigenvalues, SVD decompositions, and least-squares fits.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="20" width="45" height="34" fill="#eff6ff" stroke="#3b82f6"/><text x="37" y="40" font-size="8" text-anchor="middle">M x K</text>
+          <text x="70" y="40" font-size="12" fill="#0284c7" font-weight="bold">@</text>
+          <rect x="85" y="15" width="40" height="44" fill="#faf5ff" stroke="#8b5cf6"/><text x="105" y="40" font-size="8" text-anchor="middle">K x N</text>
+          <path d="M 135 37 L 165 37" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="175" y="20" width="85" height="34" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="217" y="37" font-size="9" font-weight="bold" fill="#059669" text-anchor="middle">Output (M x N)</text><text x="217" y="47" font-size="7" fill="#64748b" text-anchor="middle">BLAS dgemm</text>
+        </svg>
+        <div class="diagram-caption">Matrix Product Dimensions: Contracting Inner Dimension K via GEMM</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>A = np.<span class="fn">array</span>([[<span class="num">1.</span>, <span class="num">2.</span>], [<span class="num">3.</span>, <span class="num">4.</span>]])
+B = np.<span class="fn">array</span>([[<span class="num">5.</span>, <span class="num">6.</span>], [<span class="num">7.</span>, <span class="num">8.</span>]])
+
+C = A @ B                             <span class="cm"># BLAS dgemm product</span>
+inv_A = np.linalg.<span class="fn">inv</span>(A)               <span class="cm"># Matrix inversion</span>
+det_A = np.linalg.<span class="fn">det</span>(A)               <span class="cm"># Determinant</span>
+eigenvals, eigenvecs = np.linalg.<span class="fn">eig</span>(A) <span class="cm"># Spectral decomposition</span>
+U, S, Vt = np.linalg.<span class="fn">svd</span>(A)           <span class="cm"># Singular Value Decomposition</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Inversion Instability:</strong> Never use <code>np.linalg.inv(A) @ b</code> to solve linear systems $Ax = b$. Always call <code>np.linalg.solve(A, b)</code>, which uses LU decomposition to prevent condition number squaring and numerical breakdown.</span>
+      </div>
+    </div>
+
+    <!-- BOX 19: Fast Fourier Transforms (np.fft) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> Fast Fourier Transforms (np.fft)</span>
+        <span class="card-tag">Frequency Analysis</span>
+      </div>
+      <p class="def-text">The <code>np.fft</code> module computes the Discrete Fourier Transform (DFT) in $O(N \log N)$ complexity via the Cooley-Tukey algorithm. It maps discrete time-domain signals into complex frequency spectra representing phase and sinusoidal amplitude.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 15 45 Q 35 15 55 45 T 95 45" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+          <text x="55" y="60" font-size="7.5" fill="#64748b" text-anchor="middle">Time Domain: x(t)</text>
+          <path d="M 110 38 L 145 38" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="127" y="30" font-size="7.5" fill="#0284c7" text-anchor="middle">FFT</text>
+          <g transform="translate(160, 18)">
+            <line x1="20" y1="35" x2="20" y2="10" stroke="#10b981" stroke-width="3"/>
+            <line x1="50" y1="35" x2="50" y2="20" stroke="#10b981" stroke-width="3"/>
+            <line x1="0" y1="35" x2="90" y2="35" stroke="#cbd5e1" stroke-width="1"/>
+            <text x="45" y="47" font-size="7.5" fill="#059669" text-anchor="middle">Frequency Peaks: |X(f)|</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Continuous Time-Series Signal to Discrete Frequency Spectrum Transformation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>t = np.<span class="fn">linspace</span>(<span class="num">0</span>, <span class="num">1.0</span>, <span class="num">500</span>, endpoint=<span class="kw">False</span>)
+signal = np.<span class="fn">sin</span>(<span class="num">2</span> * np.pi * <span class="num">10</span> * t) + <span class="num">0.5</span> * np.<span class="fn">sin</span>(<span class="num">2</span> * np.pi * <span class="num">25</span> * t)
+
+fft_vals = np.fft.<span class="fn">fft</span>(signal)
+freqs = np.fft.<span class="fn">fftfreq</span>(<span class="fn">len</span>(t), d=<span class="num">1.0</span>/<span class="num">500</span>)
+magnitude = np.<span class="fn">abs</span>(fft_vals)          <span class="cm"># Spectral power</span>
+clean_sig = np.fft.<span class="fn">ifft</span>(fft_vals)      <span class="cm"># Inverse back to time</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Centering Frequencies:</strong> <code>np.fft.fft</code> returns zero frequency at index 0 followed by positive and negative components. Call <code>np.fft.fftshift()</code> to center zero frequency at the middle of the spectrum.</span>
+      </div>
+    </div>
+
+    <!-- BOX 20: Data Transformations & Binning -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">20</span> Data Transformations & Binning</span>
+        <span class="card-tag">Array Manipulation</span>
+      </div>
+      <p class="def-text">NumPy includes structural utilities: <code>clip()</code> for bounding value ranges, <code>tile()</code> and <code>repeat()</code> for periodic pattern replication, <code>roll()</code> for circular buffer shifts, and <code>bincount()</code> for integer frequency counting.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 18)">
+            <rect x="0" y="0" width="30" height="20" fill="#eff6ff" stroke="#3b82f6"/><text x="15" y="14" font-size="8" text-anchor="middle">[1, 2]</text>
+          </g>
+          <path d="M 60 28 L 95 28" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="77" y="20" font-size="7.5" fill="#0284c7" text-anchor="middle">tile(2)</text>
+          <g transform="translate(105, 18)">
+            <rect x="0" y="0" width="60" height="20" fill="#f0fdf4" stroke="#10b981"/><text x="30" y="14" font-size="8" text-anchor="middle">[1, 2, 1, 2]</text>
+          </g>
+          <path d="M 180 28 L 205 28" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="192" y="20" font-size="7" fill="#8b5cf6" text-anchor="middle">roll(1)</text>
+          <g transform="translate(210, 18)">
+            <rect x="0" y="0" width="60" height="20" fill="#faf5ff" stroke="#8b5cf6"/><text x="30" y="14" font-size="8" text-anchor="middle">[2, 1, 2, 1]</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Tiling Periodic Patterns and Circular Stride Rotation Shifts</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>x = np.<span class="fn">array</span>([<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>])
+tiled = np.<span class="fn">tile</span>(x, reps=<span class="num">2</span>)             <span class="cm"># [1, 2, 3, 1, 2, 3]</span>
+repeated = np.<span class="fn">repeat</span>(x, repeats=<span class="num">2</span>)    <span class="cm"># [1, 1, 2, 2, 3, 3]</span>
+shifted = np.<span class="fn">roll</span>(x, shift=<span class="num">1</span>)         <span class="cm"># [3, 1, 2] (Circular)</span>
+
+<span class="cm"># Fast histogram binning on integers</span>
+votes = np.<span class="fn">array</span>([<span class="num">0</span>, <span class="num">1</span>, <span class="num">1</span>, <span class="num">2</span>, <span class="num">1</span>, <span class="num">0</span>])
+counts = np.<span class="fn">bincount</span>(votes)           <span class="cm"># [2, 3, 1]</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Bincount Performance:</strong> <code>np.bincount()</code> is up to 50x faster than <code>np.histogram()</code> for non-negative integer arrays because it maps directly to index increments without interval searches.</span>
+      </div>
+    </div>
+
+    <!-- BOX 21: High-Performance I/O (.npy & .npz) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">21</span> High-Performance I/O (.npy & .npz)</span>
+        <span class="card-tag">Serialization</span>
+      </div>
+      <p class="def-text">NumPy's native <code>.npy</code> binary format stores array data alongside a 10-byte magic header, endianness, shape tuple, and Fortran flag. <code>np.savez_compressed()</code> packages multiple named arrays into a compressed zip archive.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="60" height="38" rx="3" fill="#f8fafc" stroke="#3b82f6"/><text x="45" y="32" font-size="8" font-weight="bold" text-anchor="middle">Magic Header</text><text x="45" y="44" font-size="7" fill="#64748b" text-anchor="middle">Dtype/Shape</text>
+          <rect x="75" y="18" width="120" height="38" rx="3" fill="#eff6ff" stroke="#0284c7"/><text x="135" y="32" font-size="8.5" font-weight="bold" fill="#0369a1" text-anchor="middle">Raw Binary Data Block</text><text x="135" y="44" font-size="7" fill="#64748b" text-anchor="middle">Contiguous C-Memory</text>
+          <rect x="195" y="18" width="65" height="38" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="227" y="32" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">mmap_mode</text><text x="227" y="44" font-size="7" fill="#64748b" text-anchor="middle">Zero-Copy Read</text>
+        </svg>
+        <div class="diagram-caption">Binary NPY Storage Format: Fixed Header + Direct Memory Map Buffer</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>data = np.<span class="fn">random</span>.<span class="fn">rand</span>(<span class="num">1000</span>, <span class="num">50</span>)
+
+<span class="cm"># Save and reload single binary array</span>
+np.<span class="fn">save</span>(<span class="str">'weights.npy'</span>, data)
+loaded = np.<span class="fn">load</span>(<span class="str">'weights.npy'</span>)
+
+<span class="cm"># Memory-mapped access for multi-gigabyte files</span>
+mmap_arr = np.<span class="fn">load</span>(<span class="str">'weights.npy'</span>, mmap_mode=<span class="str">'r'</span>)
+batch = mmap_arr[:<span class="num">10</span>]  <span class="cm"># Reads only first 10 rows from disk!</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Out-of-Core Processing:</strong> Using <code>mmap_mode='r'</code> avoids loading massive datasets into RAM. The OS loads requested pages on demand via virtual memory page faults.</span>
+      </div>
+    </div>
+
+    <!-- BOX 22: Data Types & Type Casting -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">22</span> Data Types & Type Casting</span>
+        <span class="card-tag">Type Systems</span>
+      </div>
+      <p class="def-text">NumPy types map to machine hardware primitives: <code>int8/16/32/64</code>, <code>float16/32/64</code>, <code>complex64/128</code>, and <code>bool_</code>. Conversions via <code>astype()</code> allocate a new buffer; improper casting can trigger silent overflow truncation.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="65" height="34" fill="#eff6ff" stroke="#3b82f6"/><text x="47" y="32" font-size="8.5" font-weight="bold" text-anchor="middle">int64 (8B)</text><text x="47" y="44" font-size="7" fill="#64748b" text-anchor="middle">Range: ~9e18</text>
+          <path d="M 90 35 L 125 35" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="107" y="27" font-size="7.5" fill="#ef4444" text-anchor="middle">astype(int8)</text>
+          <rect x="135" y="18" width="65" height="34" fill="#fef2f2" stroke="#ef4444"/><text x="167" y="32" font-size="8.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">int8 (1B)</text><text x="167" y="44" font-size="7" fill="#64748b" text-anchor="middle">[-128, 127]</text>
+          <rect x="210" y="18" width="55" height="34" fill="#f0fdf4" stroke="#10b981"/><text x="237" y="32" font-size="8.5" font-weight="bold" fill="#059669" text-anchor="middle">float32</text><text x="237" y="44" font-size="7" fill="#64748b" text-anchor="middle">ML Standard</text>
+        </svg>
+        <div class="diagram-caption">Precision Hierarchy: Downcasting Memory Tradeoffs and Overflow Traps</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>x = np.<span class="fn">array</span>([<span class="num">300</span>], dtype=np.<span class="type">int64</span>)
+overflow = x.<span class="fn">astype</span>(np.<span class="type">int8</span>)  <span class="cm"># [44] (Silent modulo wrap-around!)</span>
+
+<span class="cm"># Safe conversion with casting validation</span>
+safe = x.<span class="fn">astype</span>(np.<span class="type">float32</span>, casting=<span class="str">'same_kind'</span>)
+info = np.<span class="fn">finfo</span>(np.<span class="type">float32</span>)
+<span class="fn">print</span>(info.eps)               <span class="cm"># 1.1920929e-07 (Machine epsilon)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Silent Integer Overflow:</strong> NumPy does not raise <code>OverflowError</code> on primitive type wraps. An addition like <code>np.int8(127) + 1</code> wraps silently to <code>-128</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 23: Vectorization vs Python Loops -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">23</span> Vectorization vs Python Loops</span>
+        <span class="card-tag">Performance Architecture</span>
+      </div>
+      <p class="def-text">Vectorization replaces explicit Python iteration with optimized C loops running contiguous memory operations. Python loops suffer from bytecode interpretation, type inspection, and pointer indirection overhead, whereas vectorization processes contiguous data buffers at bare-metal memory speeds.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 14)">
+            <rect x="0" y="0" width="110" height="20" fill="#fef2f2" stroke="#ef4444"/><text x="55" y="14" font-size="8" fill="#b91c1c" text-anchor="middle">Python Loop: ~120 ms</text>
+            <rect x="0" y="24" width="110" height="20" fill="#f0fdf4" stroke="#10b981"/><text x="55" y="38" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">Vectorized C: ~1.1 ms</text>
+          </g>
+          <path d="M 135 34 L 165 34" stroke="#059669" stroke-width="2" marker-end="url(#arrow)"/>
+          <rect x="175" y="16" width="90" height="38" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="220" y="32" font-size="10" font-weight="bold" fill="#059669" text-anchor="middle">~100x Speedup</text><text x="220" y="44" font-size="7" fill="#64748b" text-anchor="middle">SIMD & L1 Cache</text>
+        </svg>
+        <div class="diagram-caption">Throughput Benchmark: Interpreter Loop Overhead vs Continuous C SIMD Kernel</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># SLOW: Python loop with boxed objects</span>
+res = [<span class="fn">float</span>(i)**<span class="num">2</span> <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1_000_000</span>)]
+
+<span class="cm"># FAST: Compiled vectorized buffer kernel</span>
+arr = np.<span class="fn">arange</span>(<span class="num">1_000_000</span>, dtype=np.<span class="type">float64</span>)
+res_vec = arr ** <span class="num">2</span>  <span class="cm"># Direct C-level SIMD loop</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>np.vectorize() Falsehood:</strong> <code>np.vectorize()</code> is a syntax convenience wrapper that internally runs an interpreted Python loop. It offers zero SIMD acceleration.</span>
+      </div>
+    </div>
+
+    <!-- BOX 24: Memory Strides & Zero-Copy Views -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">24</span> Memory Strides & Zero-Copy Views</span>
+        <span class="card-tag">Strided Buffers</span>
+      </div>
+      <p class="def-text">An array's <code>strides</code> attribute is a tuple specifying byte offsets needed to step one unit along each axis. Slicing, transposing (<code>.T</code>), and reshaping alter stride metadata without modifying or copying the underlying data buffer.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="70" height="36" fill="#eff6ff" stroke="#3b82f6"/><text x="50" y="32" font-size="8" text-anchor="middle">Shape: (3, 4)</text><text x="50" y="44" font-size="7" fill="#64748b" text-anchor="middle">Strides: (32, 8)</text>
+          <path d="M 95 36 L 135 36" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="115" y="28" font-size="7.5" fill="#0284c7" text-anchor="middle">.T</text>
+          <rect x="145" y="18" width="70" height="36" fill="#f0fdf4" stroke="#10b981"/><text x="180" y="32" font-size="8.5" font-weight="bold" fill="#059669" text-anchor="middle">Shape: (4, 3)</text><text x="180" y="44" font-size="7" fill="#64748b" text-anchor="middle">Strides: (8, 32)</text>
+        </svg>
+        <div class="diagram-caption">Transpose Operation: Inverting Stride Tuple without Data Movement</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>a = np.<span class="fn">zeros</span>((<span class="num">3</span>, <span class="num">4</span>), dtype=np.<span class="type">float64</span>)
+<span class="fn">print</span>(a.strides)  <span class="cm"># (32, 8) -> 32 bytes per row, 8 bytes per col</span>
+
+t = a.T
+<span class="fn">print</span>(t.strides)  <span class="cm"># (8, 32) -> Swapped strides, same buffer!</span>
+<span class="fn">print</span>(np.<span class="fn">shares_memory</span>(a, t))  <span class="cm"># True! (100% zero-copy)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Buffer Introspection:</strong> Verify whether two array variables share identical memory using <code>np.shares_memory(arr1, arr2)</code> or inspect <code>arr.base</code>.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

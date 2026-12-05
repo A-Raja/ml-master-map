@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-48: Vector Databases & High-Dimensional Search Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #8b5cf6;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #7c3aed;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f3e8ff;
+      --tag-color: #6b21a8;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #7e22ce, #9333ea, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #c4b5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #faf5ff;
+      color: #9333ea;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e9d5ff;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #7e22ce;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #7c3aed !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-48: Vector Databases & High-Dimensional Search</h1>
+      <div class="sheet-subtitle">Phase 6: Modern AI & LLMs • Geometric Indexing • HNSW Skip-List Graphs • IVF-PQ Quantization • Distance Metrics • Modern Architectures</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 6: Modern AI</span>
+      <span class="badge badge-code">Ref: CS-48</span>
+      <span class="badge badge-boxes">6 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 6 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 1: Vector Embedding Foundations -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Vector Embedding Foundations</span>
+        <span class="card-tag">Embedding Space</span>
+      </div>
+      <p class="def-text">
+        <strong>Dense vector embeddings</strong> map unstructured entities (text, code, images) into a continuous vector space $\mathbb{R}^D$ ($D \in [384, 1536, 3072]$).
+        Under the <em>manifold hypothesis</em>, real semantic concepts lie on lower-dimensional non-linear sub-manifolds within $\mathbb{R}^D$.
+        Storage footprints per vector: Float32 ($4D$ bytes), Float16 ($2D$ bytes), Int8 ($D$ bytes), and 1-bit binary quantization ($D/8$ bytes).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- 3D coordinate axes -->
+          <line x1="25" y1="52" x2="25" y2="10" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="25" y1="52" x2="80" y2="52" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="25" y1="52" x2="60" y2="35" stroke="#94a3b8" stroke-width="1.2"/>
+
+          <!-- Semantic Cluster 1: Finance -->
+          <ellipse cx="120" cy="22" rx="30" ry="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="1" stroke-dasharray="2,2"/>
+          <circle cx="115" cy="20" r="2.5" fill="#1d4ed8"/>
+          <circle cx="128" cy="18" r="2.5" fill="#1d4ed8"/>
+          <circle cx="122" cy="26" r="2.5" fill="#1d4ed8"/>
+          <text x="120" y="10" font-size="7" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Finance ("alpha", "equity")</text>
+
+          <!-- Semantic Cluster 2: Technology -->
+          <ellipse cx="215" cy="42" rx="32" ry="14" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="2,2"/>
+          <circle cx="205" cy="40" r="2.5" fill="#7e22ce"/>
+          <circle cx="225" cy="38" r="2.5" fill="#7e22ce"/>
+          <circle cx="218" cy="46" r="2.5" fill="#7e22ce"/>
+          <text x="215" y="58" font-size="7" font-weight="bold" fill="#7e22ce" text-anchor="middle">Tech ("GPU", "kernel")</text>
+
+          <!-- Distance Vector arrow -->
+          <line x1="135" y1="28" x2="195" y2="38" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="3,2"/>
+          <text x="165" y="30" font-size="6.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">Semantic Distance</text>
+        </svg>
+        <div class="diagram-caption">High-Dimensional Semantic Manifold Clustering in $\mathbb{R}^D$</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cm"># Memory footprint across precision modes for 1M vectors (D=1536)</span>
+n_vecs, dim = <span class="num">1_000_000</span>, <span class="num">1536</span>
+fp32_gb = (n_vecs * dim * <span class="num">4</span>) / (<span class="num">1024</span>**<span class="num">3</span>)  <span class="cm"># 5.72 GB raw vectors</span>
+int8_gb = (n_vecs * dim * <span class="num">1</span>) / (<span class="num">1024</span>**<span class="num">3</span>)  <span class="cm"># 1.43 GB (4x compression)</span>
+bin_gb  = (n_vecs * dim / <span class="num">8</span>) / (<span class="num">1024</span>**<span class="num">3</span>)  <span class="cm"># 0.18 GB (32x compression)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Curse of Dimensionality:</strong> As dimension $D \to \infty$, the distance to the nearest neighbor approaches the distance to the farthest point ($(\text{dist}_{max} - \text{dist}_{min})/\text{dist}_{min} \to 0$), rendering brute-force geometric partitioning ineffective without indexing graphs.</span>
+      </div>
+    </div>
+
+    <!-- BOX 2: Distance Metrics & Geometric Equivalence -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Distance Metrics</span>
+        <span class="card-tag">Metric Geometry</span>
+      </div>
+      <p class="def-text">
+        Vector databases evaluate proximity via geometric metrics:
+        <strong>Cosine Similarity</strong> measures angular orientation independent of length: $\cos(\theta) = \frac{\mathbf{u} \cdot \mathbf{v}}{\|\mathbf{u}\|_2 \|\mathbf{v}\|_2}$.
+        <strong>Euclidean ($L_2$)</strong> measures spatial straight-line distance: $\|\mathbf{u} - \mathbf{v}\|_2$.
+        <strong>Dot Product (Inner Product)</strong> computes $\sum u_i v_i$.
+        <em>Mathematical Equivalence:</em> When vectors are unit-normalized ($\|\mathbf{u}\| = \|\mathbf{v}\| = 1$), Dot Product equals Cosine, and $L_2^2 = 2 - 2(\mathbf{u} \cdot \mathbf{v})$.
+      </p>
+      <div class="formula-box">
+        $$\cos(\theta) = \frac{\mathbf{u} \cdot \mathbf{v}}{\|\mathbf{u}\|_2 \|\mathbf{v}\|_2}, \quad \|\mathbf{u} - \mathbf{v}\|_2 = \sqrt{\sum_{i=1}^D (u_i - v_i)^2}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Origin -->
+          <circle cx="40" cy="50" r="3" fill="#1e293b"/>
+          <text x="35" y="60" font-size="7" font-weight="bold">O</text>
+
+          <!-- Vector u -->
+          <line x1="40" y1="50" x2="140" y2="15" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="145" y="15" font-size="8" font-weight="bold" fill="#2563eb">$\mathbf{u}$</text>
+
+          <!-- Vector v -->
+          <line x1="40" y1="50" x2="160" y2="45" stroke="#8b5cf6" stroke-width="1.8" marker-end="url(#arrow-purple)"/>
+          <text x="168" y="47" font-size="8" font-weight="bold" fill="#7e22ce">$\mathbf{v}$</text>
+
+          <!-- Angle theta arc -->
+          <path d="M 70 39 A 35 35 0 0 1 78 48" fill="none" stroke="#d97706" stroke-width="1.2"/>
+          <text x="82" y="42" font-size="7" font-weight="bold" fill="#b45309">$\theta$ (Cosine)</text>
+
+          <!-- Euclidean distance line between tips -->
+          <line x1="140" y1="15" x2="160" y2="45" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="3,2"/>
+          <text x="165" y="28" font-size="7" font-weight="bold" fill="#b91c1c">Euclidean $L_2$</text>
+
+          <!-- Unit Circle Boundary -->
+          <path d="M 120 10 A 100 100 0 0 1 145 50" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2,2"/>
+          <text x="215" y="20" font-size="6.5" fill="#64748b">Normalized $\|\mathbf{u}\|_2 = 1$</text>
+        </svg>
+        <div class="diagram-caption">Geometric Relationship: Angle $\theta$ vs Euclidean Chord vs Dot Product</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="kw">def</span> <span class="fn">normalize</span>(v):
+    <span class="kw">return</span> v / np.linalg.<span class="fn">norm</span>(v, axis=-<span class="num">1</span>, keepdims=<span class="kw">True</span>)
+
+<span class="cm"># Unit-normalized vectors make Dot Product equivalent to Cosine</span>
+u_norm, v_norm = <span class="fn">normalize</span>(u), <span class="fn">normalize</span>(v)
+cos_sim = np.<span class="fn">dot</span>(u_norm, v_norm)
+l2_dist = np.<span class="fn">sqrt</span>(<span class="num">2.0</span> - <span class="num">2.0</span> * cos_sim)  <span class="cm"># Analytical identity</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Unnormalized Dot Product Bug:</strong> Using Dot Product on raw embeddings biases search towards long documents because high magnitude $\|\mathbf{v}\|$ inflates dot products regardless of angle. Always unit-normalize!</span>
+      </div>
+    </div>
+
+    <!-- BOX 3: HNSW Graph Indexing -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> HNSW Graph Indexing</span>
+        <span class="card-tag">Proximity Graph</span>
+      </div>
+      <p class="def-text">
+        <strong>Hierarchical Navigable Small World (HNSW)</strong> constructs a multi-layer graph based on the skip-list principle.
+        Nodes are assigned probabilistic layers: $l = \lfloor -\ln(\text{uniform}) \cdot m_L \rfloor$.
+        Top coarse layers have sparse nodes with long-range highway edges.
+        Greedy routing starts at the top entry point, navigates to the local closest node, steps down one layer, and repeats until terminating at dense Layer 0.
+        Search complexity is $\mathcal{O}(\log N)$.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Layer 2: Sparse Highway -->
+          <rect x="15" y="8" width="250" height="12" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="25" y="17" font-size="6.5" font-weight="bold" fill="#1d4ed8">Layer 2 (Highway)</text>
+          <circle cx="100" cy="14" r="3" fill="#1d4ed8"/>
+          <line x1="100" y1="14" x2="200" y2="14" stroke="#1d4ed8" stroke-width="1.2"/>
+          <circle cx="200" cy="14" r="3" fill="#1d4ed8"/>
+
+          <!-- Step down arrow -->
+          <path d="M 200 17 L 200 27" stroke="#8b5cf6" stroke-width="1.2" stroke-dasharray="2,2" marker-end="url(#arrow-purple)"/>
+
+          <!-- Layer 1: Medium Density -->
+          <rect x="15" y="27" width="250" height="12" rx="2" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1"/>
+          <text x="25" y="36" font-size="6.5" font-weight="bold" fill="#7e22ce">Layer 1 (Sub-regional)</text>
+          <circle cx="80" cy="33" r="3" fill="#7e22ce"/>
+          <circle cx="140" cy="33" r="3" fill="#7e22ce"/>
+          <circle cx="200" cy="33" r="3" fill="#7e22ce"/>
+          <line x1="80" y1="33" x2="140" y2="33" stroke="#7e22ce" stroke-width="1"/>
+          <line x1="140" y1="33" x2="200" y2="33" stroke="#7e22ce" stroke-width="1"/>
+
+          <!-- Step down arrow -->
+          <path d="M 140 36 L 140 46" stroke="#10b981" stroke-width="1.2" stroke-dasharray="2,2" marker-end="url(#arrow-emerald)"/>
+
+          <!-- Layer 0: Ground Level (All Nodes) -->
+          <rect x="15" y="46" width="250" height="12" rx="2" fill="#f0fdf4" stroke="#10b981" stroke-width="1"/>
+          <text x="25" y="55" font-size="6.5" font-weight="bold" fill="#047857">Layer 0 (All Data Points)</text>
+          <circle cx="50" cy="52" r="2.5" fill="#047857"/>
+          <circle cx="80" cy="52" r="2.5" fill="#047857"/>
+          <circle cx="110" cy="52" r="2.5" fill="#047857"/>
+          <circle cx="140" cy="52" r="2.5" fill="#047857"/>
+          <circle cx="170" cy="52" r="2.5" fill="#047857"/>
+          <circle cx="200" cy="52" r="2.5" fill="#047857"/>
+          <circle cx="230" cy="52" r="2.5" fill="#047857"/>
+          <line x1="110" y1="52" x2="140" y2="52" stroke="#047857" stroke-width="1.2"/>
+        </svg>
+        <div class="diagram-caption">HNSW Hierarchical Multi-Layer Proximity Graph Traversal</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> hnswlib
+
+dim, num_elements = <span class="num">1536</span>, <span class="num">100_000</span>
+p = hnswlib.<span class="fn">Index</span>(space=<span class="str">'cosine'</span>, dim=dim)
+
+<span class="cm"># M: max outgoing edges per node; ef_construction: build exploration</span>
+p.init_index(max_elements=num_elements, ef_construction=<span class="num">200</span>, M=<span class="num">32</span>)
+p.add_items(embeddings)
+
+<span class="cm"># ef: query-time candidate queue size (recall vs speed tradeoff)</span>
+p.set_ef(<span class="num">64</span>)
+labels, distances = p.knn_query(query_vector, k=<span class="num">10</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tuning Rule:</strong> Increasing $M$ ($32 \to 64$) improves graph connectivity and recall on clustered datasets but increases RAM usage linearly. Tuning `efSearch` ($32 \to 128$) increases query recall without requiring index rebuild.</span>
+      </div>
+    </div>
+
+    <!-- BOX 4: IVF-PQ Quantization Indexing -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> IVF-PQ Quantization Index</span>
+        <span class="card-tag">Compression</span>
+      </div>
+      <p class="def-text">
+        <strong>Inverted File Product Quantization (IVF-PQ)</strong> combines Voronoi space partitioning with vector slicing for multi-gigabyte scale:
+        <strong>IVF</strong> clusters vectors into $nlist$ Voronoi centroids, probing only the $nprobe$ closest cells at query time.
+        <strong>Product Quantization (PQ)</strong> splits each $D$-dim vector into $m$ sub-vectors, quantizing each to its nearest codebook centroid ($k^* = 256$, encoded in 1 byte).
+        A 1536-dim Float32 vector (6144 bytes) is compressed to 64 bytes ($96\times$ compression!).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Full Vector D=1536 -->
+          <rect x="15" y="8" width="120" height="20" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="75" y="21" font-size="7.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Vector $\mathbf{x} \in \mathbb{R}^{1536}$ (6144B)</text>
+
+          <!-- Split into m=8 sub-vectors -->
+          <path d="M 75 28 L 75 36" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+          <!-- 4 Subvector blocks shown -->
+          <g transform="translate(15, 38)">
+            <rect x="0" y="0" width="28" height="18" fill="#faf5ff" stroke="#8b5cf6"/>
+            <text x="14" y="12" font-size="6.5" font-weight="bold" text-anchor="middle">sub_1</text>
+            <rect x="30" y="0" width="28" height="18" fill="#faf5ff" stroke="#8b5cf6"/>
+            <text x="44" y="12" font-size="6.5" font-weight="bold" text-anchor="middle">sub_2</text>
+            <rect x="60" y="0" width="28" height="18" fill="#faf5ff" stroke="#8b5cf6"/>
+            <text x="74" y="12" font-size="6.5" font-weight="bold" text-anchor="middle">sub_3</text>
+            <rect x="90" y="0" width="28" height="18" fill="#faf5ff" stroke="#8b5cf6"/>
+            <text x="104" y="12" font-size="6.5" font-weight="bold" text-anchor="middle">sub_m</text>
+          </g>
+
+          <!-- Compressed Byte Codes -->
+          <path d="M 140 18 L 160 18" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="165" y="8" width="105" height="48" rx="3" fill="#f0fdf4" stroke="#10b981" stroke-width="1"/>
+          <text x="217" y="21" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Quantized Codebook</text>
+          <text x="217" y="32" font-size="6.5" fill="#047857" text-anchor="middle">Byte Code: [42, 19, 204, ...]</text>
+          <text x="217" y="44" font-size="7.5" font-weight="bold" fill="#15803d" text-anchor="middle">64 Bytes per Vector!</text>
+        </svg>
+        <div class="diagram-caption">Product Quantization: Sub-Vector Slicing $\to$ Byte Code Assignment</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> faiss
+
+d = <span class="num">1536</span>
+nlist = <span class="num">4096</span>   <span class="cm"># Voronoi coarse centroids</span>
+m = <span class="num">64</span>          <span class="cm"># Number of sub-vector slices (64 bytes/vector)</span>
+bits = <span class="num">8</span>        <span class="cm"># 256 sub-centroids per slice (1 byte)</span>
+
+quantizer = faiss.IndexFlatIP(d)
+index = faiss.IndexIVFPQ(quantizer, d, nlist, m, bits)
+index.train(train_vectors)    <span class="cm"># Fits k-means codebooks</span>
+index.add(database_vectors)
+index.nprobe = <span class="num">32</span>             <span class="cm"># Number of Voronoi cells explored</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Recall Penalty:</strong> Product quantization is lossy. While memory drops $16\times$ to $96\times$, 1-recall@1 typically falls by 5–15%. Use IVF-PQ for $10\text{M}+$ vectors when RAM is bounded, and HNSW when maximum recall is required.</span>
+      </div>
+    </div>
+
+    <!-- BOX 5: Vector Database Architectures Comparison -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Database Architectures</span>
+        <span class="card-tag">System Comparison</span>
+      </div>
+      <p class="def-text">
+        Production vector databases employ distinct architectural paradigms:
+        <strong>Milvus</strong> features disaggregated cloud-native storage-and-compute with dedicated coordinator, query, index, and data nodes backed by S3/MinIO and Pulsar.
+        <strong>Qdrant</strong> is a Rust-native engine with custom in-memory payload indexing and HNSW segments.
+        <strong>Pinecone</strong> is serverless SaaS with auto-sharding.
+        <strong>Chroma</strong> is an embedded database (DuckDB/SQLite + ClickHouse/HNSWlib) for rapid developer iteration.
+      </p>
+      <table class="compact-table">
+        <thead>
+          <tr>
+            <th>Engine</th>
+            <th>Language</th>
+            <th>Primary Index</th>
+            <th>Filtering Model</th>
+            <th>Target Scale</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Milvus</strong></td>
+            <td>Go / C++</td>
+            <td>HNSW, IVF-PQ, Knowhere</td>
+            <td>Iterated Graph Filter</td>
+            <td>100M – 10B+</td>
+          </tr>
+          <tr>
+            <td><strong>Qdrant</strong></td>
+            <td>Rust</td>
+            <td>Custom HNSW + Payload Index</td>
+            <td>Single-Stage Filter</td>
+            <td>1M – 500M</td>
+          </tr>
+          <tr>
+            <td><strong>Pinecone</strong></td>
+            <td>Rust / C++</td>
+            <td>Proprietary Graph / IVF</td>
+            <td>Metadata Pre-Index</td>
+            <td>Managed SaaS</td>
+          </tr>
+          <tr>
+            <td><strong>Chroma</strong></td>
+            <td>Python / C++</td>
+            <td>hnswlib + SQLite/DuckDB</td>
+            <td>Post / In-Memory Filter</td>
+            <td>&lt; 5M (Local)</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Gateway -->
+          <rect x="10" y="20" width="55" height="24" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="37" y="34" font-size="7.5" font-weight="bold" text-anchor="middle">API / Proxy</text>
+
+          <path d="M 65 32 L 90 32" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+          <!-- Coordinator -->
+          <rect x="95" y="10" width="70" height="20" rx="2" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="130" y="22" font-size="7" font-weight="bold" text-anchor="middle">Query Coordinator</text>
+
+          <!-- Workers -->
+          <rect x="95" y="36" width="70" height="20" rx="2" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="130" y="48" font-size="7" font-weight="bold" text-anchor="middle">Stateless Workers</text>
+
+          <path d="M 165 32 L 195 32" stroke="#10b981" stroke-width="1.2" marker-end="url(#arrow-emerald)"/>
+
+          <!-- Shared Storage -->
+          <rect x="200" y="15" width="70" height="34" rx="3" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="235" y="30" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Shared Storage</text>
+          <text x="235" y="40" font-size="6.5" fill="#047857" text-anchor="middle">(S3 / Pulsar Log)</text>
+        </svg>
+        <div class="diagram-caption">Disaggregated Storage-Compute Vector Engine Topology (Milvus Pattern)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> qdrant_client <span class="kw">import</span> QdrantClient
+<span class="kw">from</span> qdrant_client.models <span class="kw">import</span> Distance, VectorParams
+
+client = QdrantClient(url=<span class="str">"http://localhost:6333"</span>)
+client.create_collection(
+    collection_name=<span class="str">"research_papers"</span>,
+    vectors_config=VectorParams(size=<span class="num">1536</span>, distance=Distance.COSINE)
+)</code></pre>
+      </div>
+    </div>
+
+    <!-- BOX 6: Filtered Vector Search -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Filtered Vector Search</span>
+        <span class="card-tag">Query Execution</span>
+      </div>
+      <p class="def-text">
+        Vector search frequently pairs semantic similarity with scalar metadata filters (`category == 'finance' AND year >= 2023`).
+        Three paradigms exist:
+        <strong>Post-Filtering</strong>: standard ANN search returns Top-$K$, then filters metadata (fails if $< K$ candidates match);
+        <strong>Pre-Filtering</strong>: filters IDs first, then performs ANN on subset (can cause HNSW graph disconnection);
+        <strong>Single-Stage / Iterated Graph Filtering</strong>: traverses the HNSW graph while evaluating payload conditions dynamically at each hop.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Post Filter Branch -->
+          <rect x="10" y="8" width="75" height="20" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="47" y="20" font-size="7" font-weight="bold" text-anchor="middle">ANN Top-K First</text>
+          <path d="M 85 18 L 105 18" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="110" y="8" width="60" height="20" rx="2" fill="#fef2f2" stroke="#ef4444"/>
+          <text x="140" y="20" font-size="6.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">Filter Outliers</text>
+
+          <!-- Single Stage Filter -->
+          <rect x="10" y="36" width="160" height="22" rx="2" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="90" y="49" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Single-Stage Iterated Graph Filter</text>
+
+          <path d="M 170 47 L 195 47" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+
+          <!-- Result -->
+          <rect x="200" y="16" width="70" height="36" rx="3" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="235" y="30" font-size="7.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">Guaranteed</text>
+          <text x="235" y="42" font-size="7" font-weight="bold" fill="#6b21a8" text-anchor="middle">Exact Top-K</text>
+        </svg>
+        <div class="diagram-caption">Post-Filtering Degradation vs Single-Stage Graph Traversal</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> qdrant_client.models <span class="kw">import</span> Filter, FieldCondition, MatchValue, Range
+
+<span class="cm"># Single-stage payload filtering integrated into HNSW graph traversal</span>
+results = client.search(
+    collection_name=<span class="str">"research_papers"</span>,
+    query_vector=query_emb,
+    query_filter=Filter(
+        must=[
+            FieldCondition(key=<span class="str">"status"</span>, match=MatchValue(value=<span class="str">"published"</span>)),
+            FieldCondition(key=<span class="str">"year"</span>, range=Range(gte=<span class="num">2023</span>))
+        ]
+    ),
+    limit=<span class="num">5</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Post-Filtering Empty Return:</strong> If a metadata condition matches only 1% of the corpus, standard post-filtering requesting $K=10$ will almost certainly retrieve zero matching documents in the initial candidate pool. Use single-stage graph engines (Qdrant, Milvus).</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

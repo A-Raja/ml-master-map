@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-39: Embeddings & Representation Learning Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Surfaces & Backgrounds - 100% Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #6366f1;
+      
+      /* Typography */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #4f46e5;
+      
+      /* Code & Syntax */
+      --code-bg: #f4f4f5;
+      
+      /* Tags & Badges */
+      --tag-bg: #eef2ff;
+      --tag-color: #4338ca;
+      
+      /* Callouts */
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed, #db2777);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #a78bfa;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #eef2ff;
+      color: #4f46e5;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #c7d2fe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #4338ca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000000 !important;
+        color: #000000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000000 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000000 !important; }
+      .def-text { color: #334155 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #4f46e5 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#4f46e5" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-rose" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#db2777" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-39: Embeddings & Representation Learning Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 5: Deep Learning • Tokenization Pipelines • Distributional Semantics • Word2Vec • Negative Sampling • GloVe & FastText • Dense Embedding Layers</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 5: Deep Learning</span>
+      <span class="badge badge-code">Ref: CS-39</span>
+      <span class="badge badge-boxes">6 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+    <!-- Box 01 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Text Tokenization & Subword Segmentation (BPE & WordPiece)</span>
+        <span class="card-tag">NLP Preprocessing</span>
+      </div>
+      <p class="def-text">Tokenization converts raw natural language strings into discrete numerical token sequences. Early word-level tokenizers suffered from catastrophic Out-of-Vocabulary (OOV) errors on rare words, while character-level tokenization produced overly long sequences devoid of semantic composition. Modern NLP utilizes <strong>Subword Tokenization</strong>. <strong>Byte-Pair Encoding (BPE)</strong> (Sennrich et al. 2016) starts with individual characters and iteratively merges the most frequent adjacent symbol pairs. <strong>WordPiece</strong> (Schuster & Nakajima; BERT) maximizes language model likelihood of merges relative to component unigram frequencies. <strong>SentencePiece</strong> treats raw text as a byte stream, eliminating language-dependent whitespace assumptions.</p>
+      <div class="formula-box">
+        $$\text{WordPiece Score: } \text{Score}(u, v) = \frac{\text{count}(uv)}{\text{count}(u) \times \text{count}(v)} = \frac{P(uv)}{P(u)P(v)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="22" height="20" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="26" y="28" font-size="7.5" text-anchor="middle">l</text>
+          <rect x="40" y="15" width="22" height="20" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="51" y="28" font-size="7.5" text-anchor="middle">o</text>
+          <rect x="65" y="15" width="22" height="20" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="76" y="28" font-size="7.5" text-anchor="middle">w</text>
+          <path d="M 92 25 L 120 25" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="125" y="15" width="45" height="20" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="147" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">low</text>
+          <rect x="175" y="15" width="45" height="20" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="197" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">est</text>
+          <path d="M 170 48 L 240 48" stroke="#db2777" stroke-width="1.3" marker-end="url(#arrow-rose)"/>
+          <text x="100" y="52" font-size="7.5" fill="#475569">Iterative Pair Merge</text>
+          <text x="210" y="58" font-size="7.5" fill="#db2777" font-weight="bold">lowest -> ['low', 'est']</text>
+        </svg>
+        <div class="diagram-caption">Byte-Pair Encoding Subword Merge Tree</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>from</span> tokenizers <span class=<span class="str">"kw"</span>>import</span> Tokenizer
+<span class=<span class="str">"kw"</span>>from</span> tokenizers.models <span class=<span class="str">"kw"</span>>import</span> BPE
+<span class=<span class="str">"kw"</span>>from</span> tokenizers.trainers <span class=<span class="str">"kw"</span>>import</span> BpeTrainer
+
+tokenizer = Tokenizer(BPE(unk_token=<span class="str">"<unk>"</span>))
+trainer = BpeTrainer(special_tokens=[<span class="str">"<unk>"</span>, <span class="str">"<s>"</span>, <span class="str">"</s>"</span>, <span class="str">"<pad>"</span>])
+<span class="cm"># Train tokenizer over corpus to generate subword merge rules</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Special Token Ordering:</strong> Special tokens (`<unk>`, `<pad>`, `[CLS]`, `[SEP]`) must be pre-reserved during vocabulary creation. Adding tokens after training requires expanding model embedding matrix dimensions.</span>
+      </div>
+    </div>
+
+    <!-- Box 02 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Distributional Hypothesis & Statistical Co-occurrence</span>
+        <span class="card-tag">Vector Semantics</span>
+      </div>
+      <p class="def-text">The conceptual foundation of distributional semantics was stated by J.R. Firth (1957): <em>'You shall know a word by the company it keeps.'</em> Words appearing in similar contexts share semantic meaning. Early vector representations construct a Word-Context Co-occurrence Matrix $C \in \mathbb{R}^{V \times V}$. Because raw frequencies over-emphasize uninformative function words ('the', 'is'), <strong>Positive Pointwise Mutual Information (PPMI)</strong> normalizes co-occurrences by their independent marginal probabilities: $\text{PPMI}(w, c) = \max\left(0, \log_2 \frac{P(w, c)}{P(w)P(c)}\right)$. Truncated SVD reduces this sparse matrix to dense semantic embeddings.</p>
+      <div class="formula-box">
+        $$\text{PMI}(w, c) = \log_2 \frac{P(w, c)}{P(w)P(c)} = \log_2 \frac{C_{w,c} \cdot N}{\sum_j C_{w,j} \sum_i C_{i,c}}, \quad \text{PPMI}(w, c) = \max(0, \text{PMI}(w, c))$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="12" width="70" height="40" fill="#f8fafc" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="50" y="24" font-size="7.5" text-anchor="middle" font-weight="bold">Sparse Matrix</text>
+          <text x="50" y="36" font-size="6.5" fill="#64748b" text-anchor="middle">C ∈ R^(V x V)</text>
+          <text x="50" y="46" font-size="6.5" fill="#64748b" text-anchor="middle">Raw Co-occurrence</text>
+          <path d="M 90 32 L 130 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="110" y="24" font-size="7" fill="#4f46e5" text-anchor="middle">PPMI + SVD</text>
+          <rect x="135" y="15" width="125" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="197" y="28" font-size="8" text-anchor="middle" font-weight="bold">Dense Space R^(V x D)</text>
+          <text x="197" y="42" font-size="7" fill="#047857" text-anchor="middle">Compact Low-Rank Vectors (D=300)</text>
+        </svg>
+        <div class="diagram-caption">High-Dimensional Sparse Co-occurrence to Dense Embeddings</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> numpy <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>np</span>
+
+<span class="cm"># Analytical PPMI computation from co-occurrence matrix C</span>
+<span class=<span class="str">"kw"</span>>def</span> compute_ppmi(C):
+    col_totals = C.sum(axis=<span class=<span class="str">"num"</span>>0</span>)
+    row_totals = C.sum(axis=<span class=<span class="str">"num"</span>>1</span>)
+    total = C.sum()
+    expected = <span class=<span class="str">"fn"</span>>np</span>.outer(row_totals, col_totals) / total
+    pmi = <span class=<span class="str">"fn"</span>>np</span>.log2((C * total) / (expected + <span class=<span class="str">"num"</span>>1e-15</span>))
+    <span class=<span class="str">"kw"</span>>return</span> <span class=<span class="str">"fn"</span>>np</span>.maximum(<span class=<span class="str">"num"</span>>0</span>, pmi)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Rare Word Bias Remedy:</strong> Raw PMI exhibits bias toward rare words: if a rare word appears once with context $c$, the denominator is tiny, driving PMI artificially high. Raising context marginals to the $0.75$ power dampens this bias.</span>
+      </div>
+    </div>
+
+    <!-- Box 03 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Word2Vec: Continuous Bag-of-Words (CBOW) & Skip-Gram</span>
+        <span class="card-tag">Distributed Representation</span>
+      </div>
+      <p class="def-text">Mikolov et al. (2013) formulated word representation learning as self-supervised classification over local sliding context windows: <strong>CBOW (Continuous Bag-of-Words)</strong> predicts the center target word $w_t$ from the average of surrounding context tokens: $\bar{\mathbf{v}} = \frac{1}{2C}\sum_{j 
+e 0} \mathbf{v}_{t+j}$. It trains quickly and smooths over distributional noise. <strong>Skip-Gram</strong> predicts surrounding context words given only the center word $w_t$, excelling at representing rare words. Both capture linear semantic geometry: $\vec{v}_{\text{King}} - \vec{v}_{\text{Man}} + \vec{v}_{\text{Woman}} \approx \vec{v}_{\text{Queen}}$.</p>
+      <div class="formula-box">
+        $$\text{CBOW: } P(w_t \mid \text{context}) = \frac{\exp(\mathbf{u}_{w_t}^T \bar{\mathbf{v}})}{\sum_w \exp(\mathbf{u}_w^T \bar{\mathbf{v}})}, \quad \text{Skip-Gram: } \arg\max_\theta \sum_{t=1}^T \sum_{-C \le j \le C, j 
+e 0} \log P(w_{t+j} \mid w_t)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="10" width="45" height="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="37" y="22" font-size="6.5" text-anchor="middle">Context w_(t-1)</text>
+          <rect x="15" y="36" width="45" height="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="37" y="48" font-size="6.5" text-anchor="middle">Context w_(t+1)</text>
+          <path d="M 60 19 L 90 28" stroke="#3b82f6" stroke-width="1"/>
+          <path d="M 60 45 L 90 35" stroke="#3b82f6" stroke-width="1"/>
+          <circle cx="95" cy="32" r="7" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1"/>
+          <text x="95" y="35" font-size="7" text-anchor="middle">Σ</text>
+          <path d="M 103 32 L 130 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="135" y="20" width="40" height="24" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="155" y="35" font-size="7" text-anchor="middle" font-weight="bold">Target w_t</text>
+          <text x="225" y="26" font-size="8" fill="#3b82f6" font-weight="bold">CBOW: Ctx -> Word</text>
+          <text x="225" y="44" font-size="7.5" fill="#7c3aed">Skip-Gram: Word -> Ctx</text>
+        </svg>
+        <div class="diagram-caption">CBOW Context Aggregation vs Skip-Gram Inverse Prediction</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+<span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class=<span class="str">"kw"</span>>class</span> SkipGramModel(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, vocab_size, embed_dim):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.in_embed = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Embedding</span>(vocab_size, embed_dim)
+        <span class=<span class="str">"fn"</span>>self</span>.out_embed = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Embedding</span>(vocab_size, embed_dim)
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, target, context):
+        v = <span class=<span class="str">"fn"</span>>self</span>.in_embed(target)      <span class="cm"># [B, D]</span>
+        u = <span class=<span class="str">"fn"</span>>self</span>.out_embed(context)    <span class="cm"># [B, D]</span>
+        <span class=<span class="str">"kw"</span>>return</span> (v * u).sum(dim=<span class=<span class="str">"num"</span>>1</span>)      <span class="cm"># dot product alignment</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Dual Embedding Matrices:</strong> Word2Vec models maintain two weight matrices: input embeddings $W_{in}$ and output embeddings $W_{out}$. Production systems typically use $W_{in}$ or average $W_{in} + W_{out}$.</span>
+      </div>
+    </div>
+
+    <!-- Box 04 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Negative Sampling (SGNS) & Hierarchical Softmax</span>
+        <span class="card-tag">Efficient Softmax</span>
+      </div>
+      <p class="def-text">Evaluating full softmax over vocabulary sizes $V \sim 10^5-10^7$ requires millions of exponentiations per token, making training computationally prohibitive ($O(V)$). <strong>Negative Sampling (SGNS)</strong> reformulates multi-class prediction into binary logistic regression: maximizing the dot product of true co-occurring pairs $(w_c, w_o)$ while minimizing the dot product of $K$ randomly sampled noise words ($w_k \sim P_n(w)$). Complexity collapses to $O(K)$ where $K \in [5, 20]$. <strong>Hierarchical Softmax</strong> routes words through a binary Huffman tree with $O(\log_2 V)$ complexity.</p>
+      <div class="formula-box">
+        $$\mathcal{L}_{\text{SGNS}} = \log \sigma(\mathbf{u}_o^T \mathbf{v}_c) + \sum_{k=1}^K \mathbb{E}_{w_k \sim P_n(w)} \left[ \log \sigma(-\mathbf{u}_{w_k}^T \mathbf{v}_c) \right], \quad P_n(w) \propto U(w)^{3/4}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="75" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="52" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">Positive Pair (w, c)</text>
+          <text x="52" y="42" font-size="7" fill="#047857" text-anchor="middle">Maximize: log σ(uᵀv)</text>
+          <text x="105" y="36" font-size="11" font-weight="bold">+</text>
+          <rect x="120" y="15" width="85" height="35" rx="3" fill="#fee2e2" stroke="#ef4444" stroke-width="1.3"/>
+          <text x="162" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">K Negative Pairs</text>
+          <text x="162" y="42" font-size="7" fill="#b91c1c" text-anchor="middle">Minimize: log σ(-u_kᵀv)</text>
+          <text x="245" y="35" font-size="7.5" fill="#64748b">O(K) Cost</text>
+        </svg>
+        <div class="diagram-caption">Binary Logistic Partitioning via Negative Noise Sampling</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># PyTorch Vectorized Negative Sampling Loss</span>
+pos_loss = -<span class=<span class="str">"fn"</span>>torch</span>.log(<span class=<span class="str">"fn"</span>>torch</span>.sigmoid((v * u_pos).sum(dim=<span class=<span class="str">"num"</span>>1</span>)) + <span class=<span class="str">"num"</span>>1e-10</span>)
+<span class="cm"># neg_u: [B, K, D], v: [B, 1, D]</span>
+neg_loss = -<span class=<span class="str">"fn"</span>>torch</span>.log(<span class=<span class="str">"fn"</span>>torch</span>.sigmoid(-(v.unsqueeze(<span class=<span class="str">"num"</span>>1</span>) * u_neg).sum(dim=-<span class=<span class="str">"num"</span>>1</span>)) + <span class=<span class="str">"num"</span>>1e-10</span>).sum(dim=<span class=<span class="str">"num"</span>>1</span>)
+total_loss = (pos_loss + neg_loss).mean()</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>3/4 Power Smoothing:</strong> Sampling negative words from the raw unigram distribution $U(w)$ over-samples stop words. The empirical $U(w)^{3/4}$ power dampens common words and boosts rare word sampling probability by over $30\times$.</span>
+      </div>
+    </div>
+
+    <!-- Box 05 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> GloVe (Global Vectors) & FastText Character N-Grams</span>
+        <span class="card-tag">Global & Subword Embeddings</span>
+      </div>
+      <p class="def-text">Addressing the respective limitations of window-based local models and pure matrix factorizations: <strong>GloVe</strong> (Pennington et al. 2014) trains directly on global co-occurrence matrix counts $X_{ij}$ by fitting a log-bilinear model: $\mathbf{w}_i^T \tilde{\mathbf{w}}_j + b_i + \tilde{b}_j = \log X_{ij}$, using weighting function $f(X_{ij})$ to prevent stop-word domination. <strong>FastText</strong> (Bojanowski et al. 2017) enriches word vectors by representing each word as a bag of character $n$-grams (e.g. `&lt;wh`, `whe`, `her`, `ere`, `re&gt;` for 'where'), computing word vectors as the sum of their subword $n$-grams.</p>
+      <div class="formula-box">
+        $$\text{GloVe: } J = \sum_{i,j=1}^V f(X_{ij}) \left( \mathbf{w}_i^T \tilde{\mathbf{w}}_j + b_i + \tilde{b}_j - \log X_{ij} \right)^2, \quad \text{FastText: } \mathbf{v}_w = \sum_{g \in \mathcal{G}_w} \mathbf{z}_g$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="85" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="57" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">GloVe Objective</text>
+          <text x="57" y="42" font-size="7" fill="#64748b" text-anchor="middle">w_iᵀ w_j ≈ log(X_ij)</text>
+          <path d="M 105 32 L 135 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="140" y="15" width="125" height="35" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="202" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">FastText Subwords</text>
+          <text x="202" y="42" font-size="7" fill="#7c3aed" text-anchor="middle">v('apple') = Σ z_('app', 'ppl'..)</text>
+        </svg>
+        <div class="diagram-caption">Global Matrix Regression (GloVe) vs Character N-Gram Summation (FastText)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Loading and querying FastText in gensim</span>
+<span class=<span class="str">"kw"</span>>import</span> gensim.downloader <span class=<span class="str">"kw"</span>>as</span> api
+
+fasttext_model = api.load(<span class="str">"fasttext-wiki-news-subwords-<span class="</span>num<span class="str">">300</span>"</span>)
+<span class="cm"># Vector for unseen out-of-vocabulary word synthesized via subword n-grams</span>
+oov_vector = fasttext_model[<span class="str">"unprecedentedly"</span>]</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>OOV Robustness:</strong> Standard Word2Vec and GloVe raise a KeyError on unseen out-of-vocabulary words. FastText resolves this completely by synthesizing embeddings from shared character $n$-grams.</span>
+      </div>
+    </div>
+
+    <!-- Box 06 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> PyTorch Embedding Layer & Table Lookup Mechanics</span>
+        <span class="card-tag">Embedding Engineering</span>
+      </div>
+      <p class="def-text">In PyTorch, `torch.nn.Embedding(num_embeddings, embedding_dim)` is conceptually an affine layer without bias ($W \in \mathbb{R}^{V \times D}$), but operationally implemented as an efficient $O(1)$ indexed memory row-gather lookup table, bypassing wasteful sparse one-hot matrix multiplication. During backpropagation, gradients accumulate into the specific rows accessed during the forward pass. Features include: `padding_idx` (automatically zeroing activations and gradients for sequence pad tokens), `max_norm` (clamping embedding vector lengths to unit hyperspheres), and freezing weights for transfer learning.</p>
+      <div class="formula-box">
+        $$\text{Lookup: } \mathbf{e}_i = \text{Embedding}(i) \equiv \mathbf{e}_i = \mathbf{1}_i^T W \in \mathbb{R}^D, \quad \frac{\partial \mathcal{L}}{\partial W_{i,:}} = \sum_{t \text{ where } token=i} \frac{\partial \mathcal{L}}{\partial \mathbf{e}_t}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="15" width="55" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="47" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">Token IDs</text>
+          <text x="47" y="42" font-size="7" fill="#64748b" text-anchor="middle">[101, 2054, 102]</text>
+          <path d="M 80 32 L 115 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="120" y="12" width="50" height="40" fill="#f8fafc" stroke="#7c3aed" stroke-width="1.2"/>
+          <line x1="120" y1="22" x2="170" y2="22" stroke="#cbd5e1"/>
+          <line x1="120" y1="32" x2="170" y2="32" stroke="#a78bfa" stroke-width="2"/>
+          <line x1="120" y1="42" x2="170" y2="42" stroke="#cbd5e1"/>
+          <text x="145" y="30" font-size="7" fill="#7c3aed" text-anchor="middle">Row Gather</text>
+          <path d="M 175 32 L 205 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="210" y="15" width="55" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="237" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">Dense Tensor</text>
+          <text x="237" y="42" font-size="7" fill="#047857" text-anchor="middle">[B, T, D_dim]</text>
+        </svg>
+        <div class="diagram-caption">Token Index Direct Memory Row-Gather Lookup Flow</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+<span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class="cm"># Embedding table: 30,000 vocab, 768 dimensions, pad_idx=0</span>
+embed = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Embedding</span>(num_embeddings=<span class=<span class="str">"num"</span>>30000</span>, embedding_dim=<span class=<span class="str">"num"</span>>768</span>, padding_idx=<span class=<span class="str">"num"</span>>0</span>)
+
+token_ids = <span class=<span class="str">"fn"</span>>torch</span>.tensor([[<span class=<span class="str">"num"</span>>101</span>, <span class=<span class="str">"num"</span>>2054</span>, <span class=<span class="str">"num"</span>>2003</span>, <span class=<span class="str">"num"</span>>102</span>, <span class=<span class="str">"num"</span>>0</span>]]) <span class="cm"># [B=1, T=5]</span>
+vectors = embed(token_ids)  <span class="cm"># Shape: [1, 5, 768]</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Duplicate Index Gradient Accumulation:</strong> When a token appears multiple times in a mini-batch, its corresponding embedding row receives accumulated gradients from all occurrences (`W.grad[idx] += sum(grads)`). PyTorch handles this via atomic CUDA operations.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

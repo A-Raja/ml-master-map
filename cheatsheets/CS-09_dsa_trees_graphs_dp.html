@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-09: DSA — Trees, Graphs, Dynamic Programming & Recursion Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #8b5cf6;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #7c3aed;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f3e8ff;
+      --tag-color: #6b21a8;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #7e22ce, #9333ea, #4f46e5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #c4b5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #faf5ff;
+      color: #9333ea;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e9d5ff;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #7e22ce;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #7c3aed !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-09: DSA — Trees, Graphs, DP & Recursion</h1>
+      <div class="sheet-subtitle">Phase 1: Programming & CS Foundations • BSTs • Tries • Graph Algorithms • DFS/BFS • Shortest Path • DP Paradigms • Backtracking</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 1: CS Foundations</span>
+      <span class="badge badge-code">Ref: CS-09</span>
+      <span class="badge badge-boxes">19 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 19 Boxes -->
+  <div class="grid-container">
+    <!-- BOX 01: Binary Tree Anatomy & Invariants -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Binary Tree Anatomy & Invariants</span>
+        <span class="card-tag">Hierarchical Data</span>
+      </div>
+      <p class="def-text">A <strong>Binary Tree</strong> is a non-linear hierarchical data structure where each node has at most two children (left and right). <strong>Depth</strong> is the number of edges from the root to a node; <strong>Height</strong> is the longest path from a node to a leaf. A binary tree is <strong>Height-Balanced</strong> (AVL invariant) if for every node, $|h_L - h_R| \le 1$, ensuring $O(\log N)$ operations.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="140" cy="18" r="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+  <text x="140" y="22" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Root (1)</text>
+  <line x1="130" y1="26" x2="85" y2="44" stroke="#64748b" stroke-width="1.2"/>
+  <line x1="150" y1="26" x2="195" y2="44" stroke="#64748b" stroke-width="1.2"/>
+  <circle cx="85" cy="50" r="12" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="85" y="54" font-size="8" font-weight="bold" fill="#334155" text-anchor="middle">Left (2)</text>
+  <circle cx="195" cy="50" r="12" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="195" y="54" font-size="8" font-weight="bold" fill="#334155" text-anchor="middle">Right (3)</text>
+  <line x1="75" y1="58" x2="55" y2="68" stroke="#cbd5e1" stroke-width="1.2"/>
+  <line x1="95" y1="58" x2="115" y2="68" stroke="#cbd5e1" stroke-width="1.2"/>
+  <circle cx="55" cy="70" r="6" fill="#ecfdf5" stroke="#10b981"/>
+  <circle cx="115" cy="70" r="6" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="235" y="68" font-size="7.5" fill="#047857">Leaf Nodes</text>
+</svg>
+        <div class="diagram-caption">Binary Tree Node Hierarchy & Subtree Partitions</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">TreeNode</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, val=<span class="num">0</span>, left=<span class="kw">None</span>, right=<span class="kw">None</span>):
+        self.val = val
+        self.left = left
+        self.right = right
+
+<span class="cm"># Tree diameter: longest path between any two nodes</span>
+<span class="kw">def</span> <span class="fn">diameter_of_binary_tree</span>(root: <span class="type">TreeNode</span>) -&gt; <span class="type">int</span>:
+    max_d = <span class="num">0</span>
+    <span class="kw">def</span> <span class="fn">height</span>(node):
+        <span class="kw">nonlocal</span> max_d
+        <span class="kw">if not</span> node: <span class="kw">return</span> <span class="num">0</span>
+        lh, rh = <span class="fn">height</span>(node.left), <span class="fn">height</span>(node.right)
+        max_d = <span class="fn">max</span>(max_d, lh + rh)
+        <span class="kw">return</span> <span class="num">1</span> + <span class="fn">max</span>(lh, rh)
+    <span class="fn">height</span>(root)
+    <span class="kw">return</span> max_d</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Skewed Degeneracy Trap:</strong> An unbalanced binary tree degenerates into a singly linked list with $O(N)$ height, destroying logarithmic lookup guarantees. Self-balancing trees (AVL, Red-Black) maintain $O(\log N)$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Tree Traversals (DFS & BFS) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Tree Traversals (DFS & BFS)</span>
+        <span class="card-tag">Traversal Paradigms</span>
+      </div>
+      <p class="def-text">Tree traversals systematically visit every node once ($O(N)$ time). <strong>Preorder (NLR)</strong> visits Node &rarr; Left &rarr; Right (serialization/cloning). <strong>Inorder (LNR)</strong> visits Left &rarr; Node &rarr; Right (yields sorted sequence in BSTs). <strong>Postorder (LRN)</strong> visits Left &rarr; Right &rarr; Node (bottom-up deletion/diameter). <strong>Level-order (BFS)</strong> explores breadth level-by-level via queue.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="60" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="45" y="32" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">Preorder</text>
+  <text x="45" y="47" font-size="8" fill="#2563eb" text-anchor="middle">N &rarr; L &rarr; R</text>
+  <rect x="80" y="15" width="60" height="45" rx="4" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="110" y="32" font-size="8" font-weight="bold" fill="#065f46" text-anchor="middle">Inorder</text>
+  <text x="110" y="47" font-size="8" fill="#047857" text-anchor="middle">L &rarr; N &rarr; R</text>
+  <rect x="145" y="15" width="60" height="45" rx="4" fill="#fffbeb" stroke="#f59e0b"/>
+  <text x="175" y="32" font-size="8" font-weight="bold" fill="#92400e" text-anchor="middle">Postorder</text>
+  <text x="175" y="47" font-size="8" fill="#b45309" text-anchor="middle">L &rarr; R &rarr; N</text>
+  <rect x="210" y="15" width="60" height="45" rx="4" fill="#faf5ff" stroke="#8b5cf6"/>
+  <text x="240" y="32" font-size="8" font-weight="bold" fill="#6b21a8" text-anchor="middle">Level-Order</text>
+  <text x="240" y="47" font-size="8" fill="#7c3aed" text-anchor="middle">BFS Queue</text>
+</svg>
+        <div class="diagram-caption">Order of Node Execution Across Traversal Types</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> collections <span class="kw">import</span> deque
+
+<span class="cm"># BFS Level-order traversal</span>
+<span class="kw">def</span> <span class="fn">level_order</span>(root: <span class="type">TreeNode</span>) -&gt; <span class="type">list</span>[<span class="type">list</span>[<span class="type">int</span>]]:
+    <span class="kw">if not</span> root: <span class="kw">return</span> []
+    res, q = [], <span class="fn">deque</span>([root])
+    <span class="kw">while</span> q:
+        level = []
+        <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="fn">len</span>(q)):
+            node = q.<span class="fn">popleft</span>()
+            level.<span class="fn">append</span>(node.val)
+            <span class="kw">if</span> node.left: q.<span class="fn">append</span>(node.left)
+            <span class="kw">if</span> node.right: q.<span class="fn">append</span>(node.right)
+        res.<span class="fn">append</span>(level)
+    <span class="kw">return</span> res</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Iterative Inorder with Stack:</strong> To traverse iteratively without recursion, push all left children to a stack until None, pop to process, then pivot to <code>node.right</code>. Memory is bounded by tree height $O(H)$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Binary Search Tree (BST) Mechanics -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Binary Search Tree (BST) Mechanics</span>
+        <span class="card-tag">Ordered Keys</span>
+      </div>
+      <p class="def-text">A <strong>Binary Search Tree</strong> enforces the invariant: $\forall x \in \text{LeftSubtree}, x.\text{val} &lt; \text{node}.\text{val} &lt; \forall y \in \text{RightSubtree}$. Search, insertion, and deletion run in $O(H)$ time ($O(\log N)$ average). Deleting a node with two children replaces it with its <strong>In-Order Successor</strong> (smallest value in right subtree) or <strong>In-Order Predecessor</strong>.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="140" cy="18" r="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+  <text x="140" y="22" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">50</text>
+  <line x1="130" y1="26" x2="80" y2="44" stroke="#64748b" stroke-width="1.2"/>
+  <line x1="150" y1="26" x2="200" y2="44" stroke="#64748b" stroke-width="1.2"/>
+  <circle cx="80" cy="50" r="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="80" y="54" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">30 (&lt;50)</text>
+  <circle cx="200" cy="50" r="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="200" y="54" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">70 (&gt;50)</text>
+</svg>
+        <div class="diagram-caption">Binary Search Tree Left-Right Order Invariant</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Validate BST via range propagation (-inf, +inf)</span>
+<span class="kw">def</span> <span class="fn">is_valid_bst</span>(root: <span class="type">TreeNode</span>) -&gt; <span class="type">bool</span>:
+    <span class="kw">def</span> <span class="fn">validate</span>(node, low, high):
+        <span class="kw">if not</span> node: <span class="kw">return True</span>
+        <span class="kw">if not</span> (low &lt; node.val &lt; high):
+            <span class="kw">return False</span>
+        <span class="kw">return</span> (<span class="fn">validate</span>(node.left, low, node.val) <span class="kw">and</span>
+                <span class="fn">validate</span>(node.right, node.val, high))
+    <span class="kw">return</span> <span class="fn">validate</span>(root, <span class="fn">float</span>(<span class="str">'-inf'</span>), <span class="fn">float</span>(<span class="str">'inf'</span>))</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Local Check is Insufficient:</strong> Simply verifying <code>node.left.val &lt; node.val &lt; node.right.val</code> locally is flawed! An invalid node deep in the left subtree could violate the root's global upper bound. Always pass bounds down.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Tree Interview Patterns & LCA -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Tree Interview Patterns & LCA</span>
+        <span class="card-tag">Tree Algorithms</span>
+      </div>
+      <p class="def-text">Common tree patterns resolve complex topological questions recursively. The <strong>Lowest Common Ancestor (LCA)</strong> of nodes $p$ and $q$ is the deepest node that has both as descendants. In a BST, LCA is identified in $O(\log N)$ time at the first node where $p$ and $q$ split to opposite subtrees. Other patterns: Path Sum, Tree Serialization/Deserialization, and Symmetric Inversion.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="140" cy="18" r="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="140" y="22" font-size="8.5" font-weight="bold" fill="#1e3a8a" text-anchor="middle">LCA</text>
+  <line x1="130" y1="26" x2="80" y2="44" stroke="#3b82f6" stroke-width="1.5"/>
+  <line x1="150" y1="26" x2="200" y2="44" stroke="#10b981" stroke-width="1.5"/>
+  <circle cx="80" cy="50" r="12" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="80" y="54" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Node p</text>
+  <circle cx="200" cy="50" r="12" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="200" y="54" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Node q</text>
+</svg>
+        <div class="diagram-caption">Lowest Common Ancestor Subtree Split Divergence</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># LCA in General Binary Tree: O(N) Time, O(H) Space</span>
+<span class="kw">def</span> <span class="fn">lowest_common_ancestor</span>(root, p, q):
+    <span class="kw">if not</span> root <span class="kw">or</span> root == p <span class="kw">or</span> root == q:
+        <span class="kw">return</span> root
+    left = <span class="fn">lowest_common_ancestor</span>(root.left, p, q)
+    right = <span class="fn">lowest_common_ancestor</span>(root.right, p, q)
+    <span class="kw">if</span> left <span class="kw">and</span> right: <span class="kw">return</span> root  <span class="cm"># Split point</span>
+    <span class="kw">return</span> left <span class="kw">if</span> left <span class="kw">else</span> right</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>BST LCA Shortcut:</strong> In a BST: if both $p, q &lt; \text{root}$, step left; if both $p, q &gt; \text{root}$, step right; otherwise, the current root IS the LCA! Runs in $O(\log N)$ time.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Trie (Prefix Tree) Architecture -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Trie (Prefix Tree) Architecture</span>
+        <span class="card-tag">String Search</span>
+      </div>
+      <p class="def-text">A <strong>Trie</strong> is a multi-way search tree optimized for prefix retrieval and dictionary lookups. Each node represents a character; paths down the tree spell out words. Each node contains a map of child nodes (<code>children = {}</code>) and a terminal boolean flag (<code>is_end = False</code>). Search, insertion, and prefix matching execute in strict $O(L)$ time where $L$ is word length.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="140" cy="14" r="8" fill="#f8fafc" stroke="#64748b"/>
+  <line x1="140" y1="22" x2="140" y2="34" stroke="#3b82f6" stroke-width="1.5"/>
+  <circle cx="140" cy="40" r="9" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="140" y="43" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">'a'</text>
+  <line x1="135" y1="48" x2="110" y2="58" stroke="#3b82f6" stroke-width="1.5"/>
+  <circle cx="105" cy="64" r="9" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="105" y="67" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">'p'</text>
+  <line x1="145" y1="48" x2="170" y2="58" stroke="#3b82f6" stroke-width="1.5"/>
+  <circle cx="175" cy="64" r="9" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="175" y="67" font-size="8" font-weight="bold" fill="#065f46" text-anchor="middle">'t'</text>
+  <text x="235" y="66" font-size="7.5" fill="#065f46">"apt" is_end</text>
+</svg>
+        <div class="diagram-caption">Trie Prefix Tree Character Branching</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">TrieNode</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.children = {}
+        self.is_end = <span class="kw">False</span>
+
+<span class="kw">class</span> <span class="type">Trie</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self): self.root = <span class="type">TrieNode</span>()
+    <span class="kw">def</span> <span class="fn">insert</span>(self, word: <span class="type">str</span>):
+        curr = self.root
+        <span class="kw">for</span> ch <span class="kw">in</span> word:
+            curr = curr.children.<span class="fn">setdefault</span>(ch, <span class="type">TrieNode</span>())
+        curr.is_end = <span class="kw">True</span>
+    <span class="kw">def</span> <span class="fn">starts_with</span>(self, prefix: <span class="type">str</span>) -&gt; <span class="type">bool</span>:
+        curr = self.root
+        <span class="kw">for</span> ch <span class="kw">in</span> prefix:
+            <span class="kw">if</span> ch <span class="kw">not in</span> curr.children: <span class="kw">return False</span>
+            curr = curr.children[ch]
+        <span class="kw">return True</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Independent of Dataset Size:</strong> Trie search time depends strictly on the target word length $L$, completely independent of how many millions of words ($N$) exist in the dictionary.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Two-Heap Streaming Patterns -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Two-Heap Streaming Patterns</span>
+        <span class="card-tag">Streaming Medians</span>
+      </div>
+      <p class="def-text">The <strong>Two-Heap</strong> pattern pairs a <strong>Max-Heap</strong> (storing the lower half of numbers) with a <strong>Min-Heap</strong> (storing the upper half). By maintaining the size invariant $0 \le |\text{MaxHeap}| - |\text{MinHeap}| \le 1$ and the ordering invariant $\max(\text{Lower}) \le \min(\text{Upper})$, the continuous median of a dynamic stream is readable in $O(1)$ time, with $O(\log N)$ insertions.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="105" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="67" y="32" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Max-Heap (Lower 50%)</text>
+  <text x="67" y="47" font-size="8" fill="#2563eb" text-anchor="middle">Root = Max of Low</text>
+  <circle cx="140" cy="37" r="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="140" y="41" font-size="8" font-weight="bold" fill="#92400e" text-anchor="middle">Med</text>
+  <rect x="160" y="15" width="105" height="45" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="212" y="32" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Min-Heap (Upper 50%)</text>
+  <text x="212" y="47" font-size="8" fill="#047857" text-anchor="middle">Root = Min of High</text>
+</svg>
+        <div class="diagram-caption">Balanced Two-Heap Running Median Architecture</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> heapq
+
+<span class="kw">class</span> <span class="type">MedianFinder</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.small, self.large = [], []  <span class="cm"># max-heap (negated), min-heap</span>
+    <span class="kw">def</span> <span class="fn">add_num</span>(self, num: <span class="type">int</span>):
+        heapq.<span class="fn">heappush</span>(self.small, -num)
+        <span class="kw">if</span> self.small <span class="kw">and</span> self.large <span class="kw">and</span> (-self.small[<span class="num">0</span>] &gt; self.large[<span class="num">0</span>]):
+            heapq.<span class="fn">heappush</span>(self.large, -heapq.<span class="fn">heappop</span>(self.small))
+        <span class="kw">if</span> <span class="fn">len</span>(self.small) &gt; <span class="fn">len</span>(self.large) + <span class="num">1</span>:
+            heapq.<span class="fn">heappush</span>(self.large, -heapq.<span class="fn">heappop</span>(self.small))
+        <span class="kw">elif</span> <span class="fn">len</span>(self.large) &gt; <span class="fn">len</span>(self.small):
+            heapq.<span class="fn">heappush</span>(self.small, -heapq.<span class="fn">heappop</span>(self.large))
+    <span class="kw">def</span> <span class="fn">find_median</span>(self) -&gt; <span class="type">float</span>:
+        <span class="kw">if</span> <span class="fn">len</span>(self.small) &gt; <span class="fn">len</span>(self.large): <span class="kw">return</span> -self.small[<span class="num">0</span>]
+        <span class="kw">return</span> (-self.small[<span class="num">0</span>] + self.large[<span class="num">0</span>]) / <span class="num">2.0</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Rebalance Size Invariant:</strong> By convention, allocate the extra element to <code>small</code> when total count is odd. The median is immediately accessible at <code>-small[0]</code> in $O(1)$ time.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Graph Representations & Tradeoffs -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Graph Representations & Tradeoffs</span>
+        <span class="card-tag">Graph Models</span>
+      </div>
+      <p class="def-text">Graphs $G = (V, E)$ consist of vertices and edges. <strong>Adjacency List</strong> stores outgoing neighbors per vertex in hash maps or arrays ($O(V + E)$ space), optimal for sparse real-world graphs. <strong>Adjacency Matrix</strong> uses a $V \times V$ 2D boolean grid ($O(V^2)$ space), optimal for dense graphs and $O(1)$ edge existence checks. <strong>Edge List</strong> stores triples $(u, v, w)$ for Kruskal's MST.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="115" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="72" y="32" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Adjacency List</text>
+  <text x="72" y="47" font-size="8" fill="#2563eb" text-anchor="middle">O(V + E) Space (Sparse)</text>
+  <rect x="150" y="15" width="115" height="45" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="207" y="32" font-size="8.5" font-weight="bold" fill="#334155" text-anchor="middle">Adjacency Matrix</text>
+  <text x="207" y="47" font-size="8" fill="#64748b" text-anchor="middle">O(V²) Space (Dense)</text>
+</svg>
+        <div class="diagram-caption">Sparse Adjacency List vs Dense Matrix Memory Bounds</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> collections <span class="kw">import</span> defaultdict
+
+<span class="cm"># Building directed adjacency list graph from edge triples</span>
+edges = [(<span class="str">'A'</span>, <span class="str">'B'</span>, <span class="num">5</span>), (<span class="str">'B'</span>, <span class="str">'C'</span>, <span class="num">2</span>), (<span class="str">'A'</span>, <span class="str">'C'</span>, <span class="num">9</span>)]
+graph = <span class="fn">defaultdict</span>(<span class="type">list</span>)
+<span class="kw">for</span> u, v, w <span class="kw">in</span> edges:
+    graph[u].<span class="fn">append</span>((v, w))
+<span class="cm"># Neighbors of 'A': [('B', 5), ('C', 9)]</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Matrix Memory Overhead:</strong> For $V = 10^5$ vertices, an adjacency matrix allocates $(10^5)^2 = 10^{10}$ entries (~10 GB), triggering an immediate Out-Of-Memory (OOM) crash. Always use adjacency lists for sparse graphs.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Depth-First Search (DFS) & Cycle Detection -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Depth-First Search (DFS) & Cycle Detection</span>
+        <span class="card-tag">Graph Traversal</span>
+      </div>
+      <p class="def-text"><strong>Depth-First Search</strong> plunges deep along branches until dead-ends are reached, backtracking via recursive call stacks or explicit stacks in $O(V + E)$ time. In directed graphs, cycle detection requires <strong>Three-Color State Marking</strong>: <code>0 = Unvisited</code>, <code>1 = Visiting (current stack path)</code>, and <code>2 = Visited (fully explored)</code>. Encountering a node in state 1 confirms a directed back-edge cycle.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="40" cy="37" r="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+  <text x="40" y="41" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">u (1)</text>
+  <path d="M 54 37 L 95 37" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <circle cx="110" cy="37" r="14" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="110" y="41" font-size="8.5" font-weight="bold" fill="#1e3a8a" text-anchor="middle">v (1)</text>
+  <path d="M 124 37 L 165 37" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <circle cx="180" cy="37" r="14" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="180" y="41" font-size="8.5" font-weight="bold" fill="#1e3a8a" text-anchor="middle">w (1)</text>
+  <path d="M 175 24 C 150 5, 70 5, 45 24" stroke="#ef4444" stroke-width="2" fill="none" stroke-dasharray="3,2" marker-end="url(#arrow)"/>
+  <text x="110" y="14" font-size="8" font-weight="bold" fill="#b91c1c" text-anchor="middle">Back-Edge &rarr; Cycle Detected!</text>
+</svg>
+        <div class="diagram-caption">Directed Graph Cycle Detection via 3-State Back-Edge</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">has_cycle_directed</span>(graph: <span class="type">dict</span>[<span class="type">int</span>, <span class="type">list</span>[<span class="type">int</span>]]) -&gt; <span class="type">bool</span>:
+    state = {}  <span class="cm"># 0: unvisited, 1: visiting, 2: visited</span>
+    <span class="kw">def</span> <span class="fn">dfs</span>(u):
+        state[u] = <span class="num">1</span>
+        <span class="kw">for</span> v <span class="kw">in</span> graph.<span class="fn">get</span>(u, []):
+            <span class="kw">if</span> state.<span class="fn">get</span>(v, <span class="num">0</span>) == <span class="num">1</span>: <span class="kw">return True</span>  <span class="cm"># Cycle found</span>
+            <span class="kw">if</span> state.<span class="fn">get</span>(v, <span class="num">0</span>) == <span class="num">0</span> <span class="kw">and</span> <span class="fn">dfs</span>(v): <span class="kw">return True</span>
+        state[u] = <span class="num">2</span>
+        <span class="kw">return False</span>
+    <span class="kw">return</span> <span class="fn">any</span>(<span class="fn">dfs</span>(node) <span class="kw">for</span> node <span class="kw">in</span> graph <span class="kw">if</span> state.<span class="fn">get</span>(node, <span class="num">0</span>) == <span class="num">0</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Undirected vs Directed Cycle:</strong> In undirected graphs, encountering an already-visited neighbor is normal if it is the immediate parent. You must pass <code>parent</code> down: <code>if neighbor != parent: return True</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Breadth-First Search (BFS) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Breadth-First Search (BFS)</span>
+        <span class="card-tag">Shortest Paths</span>
+      </div>
+      <p class="def-text"><strong>Breadth-First Search</strong> expands outwards like concentric ripples using a FIFO queue in $O(V + E)$ time. In unweighted graphs, BFS is guaranteed to find the <strong>shortest path</strong> (minimum edge hops) from the source to any reachable vertex. <strong>Multi-Source BFS</strong> initializes the queue with multiple starting nodes simultaneously (e.g. 01 Matrix, Rotting Oranges).</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="50" cy="37" r="14" fill="#3b82f6" stroke="#1d4ed8"/>
+  <text x="50" y="41" font-size="8.5" font-weight="bold" fill="#ffffff" text-anchor="middle">Src (0)</text>
+  <path d="M 64 30 L 100 20" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M 64 44 L 100 54" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <circle cx="115" cy="18" r="12" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="115" y="22" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">Lvl 1</text>
+  <circle cx="115" cy="56" r="12" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="115" y="60" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">Lvl 1</text>
+  <path d="M 127 18 L 175 25" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+  <path d="M 127 56 L 175 49" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+  <circle cx="190" cy="37" r="12" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="190" y="41" font-size="8" font-weight="bold" fill="#065f46" text-anchor="middle">Lvl 2</text>
+  <text x="245" y="40" font-size="7.5" fill="#047857">Wavefront</text>
+</svg>
+        <div class="diagram-caption">Concentric Wavefront Shortest Path Layer Expansion</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> collections <span class="kw">import</span> deque
+
+<span class="kw">def</span> <span class="fn">bfs_shortest_path</span>(graph, start, target):
+    q = <span class="fn">deque</span>([(start, <span class="num">0</span>)])
+    visited = {start}
+    <span class="kw">while</span> q:
+        curr, dist = q.<span class="fn">popleft</span>()
+        <span class="kw">if</span> curr == target: <span class="kw">return</span> dist
+        <span class="kw">for</span> neighbor <span class="kw">in</span> graph.<span class="fn">get</span>(curr, []):
+            <span class="kw">if</span> neighbor <span class="kw">not in</span> visited:
+                visited.<span class="fn">add</span>(neighbor)
+                q.<span class="fn">append</span>((neighbor, dist + <span class="num">1</span>))
+    <span class="kw">return</span> -<span class="num">1</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Mark Visited on Push:</strong> Always mark nodes as <code>visited</code> immediately when pushing them into the queue. Delaying until <code>popleft()</code> causes duplicate queue insertions, producing exponential memory explosion!</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Topological Sort & Kahn's Algorithm -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Topological Sort & Kahn's Algorithm</span>
+        <span class="card-tag">DAG Ordering</span>
+      </div>
+      <p class="def-text">A <strong>Topological Sort</strong> produces a linear ordering of vertices in a Directed Acyclic Graph (DAG) such that for every directed edge $u \to v$, vertex $u$ appears before $v$ (e.g. build systems, course prerequisites). <strong>Kahn's Algorithm</strong> tracks in-degrees, queuing nodes with in-degree 0 and decrementing neighbors. If the result length is less than $V$, a cycle exists.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="35" cy="37" r="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+  <text x="35" y="41" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">CS101 (0)</text>
+  <path d="M 49 37 L 95 37" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <circle cx="110" cy="37" r="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+  <text x="110" y="41" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">CS201 (1&rarr;0)</text>
+  <path d="M 124 37 L 170 37" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <circle cx="185" cy="37" r="14" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+  <text x="185" y="41" font-size="8" font-weight="bold" fill="#065f46" text-anchor="middle">CS301 (2&rarr;0)</text>
+  <text x="140" y="65" font-size="7.5" fill="#64748b" text-anchor="middle">In-degree zero nodes are queued and stripped iteratively</text>
+</svg>
+        <div class="diagram-caption">In-Degree Reduction in Directed Acyclic Graph</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> collections <span class="kw">import</span> deque, defaultdict
+
+<span class="kw">def</span> <span class="fn">topological_sort</span>(num_nodes: <span class="type">int</span>, edges: <span class="type">list</span>[<span class="type">tuple</span>]) -&gt; <span class="type">list</span>[<span class="type">int</span>]:
+    adj = <span class="fn">defaultdict</span>(<span class="type">list</span>)
+    in_degree = [<span class="num">0</span>] * num_nodes
+    <span class="kw">for</span> u, v <span class="kw">in</span> edges:
+        adj[u].<span class="fn">append</span>(v)
+        in_degree[v] += <span class="num">1</span>
+    q = <span class="fn">deque</span>([i <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(num_nodes) <span class="kw">if</span> in_degree[i] == <span class="num">0</span>])
+    order = []
+    <span class="kw">while</span> q:
+        u = q.<span class="fn">popleft</span>()
+        order.<span class="fn">append</span>(u)
+        <span class="kw">for</span> v <span class="kw">in</span> adj[u]:
+            in_degree[v] -= <span class="num">1</span>
+            <span class="kw">if</span> in_degree[v] == <span class="num">0</span>: q.<span class="fn">append</span>(v)
+    <span class="kw">return</span> order <span class="kw">if</span> <span class="fn">len</span>(order) == num_nodes <span class="kw">else</span> []  <span class="cm"># Empty if cycle</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Cycle Detection Property:</strong> If the topological order contains fewer than $V$ nodes, the graph contains at least one directed cycle, proving that no valid linear execution order exists.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Union-Find (Disjoint Set Union) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Union-Find (Disjoint Set Union)</span>
+        <span class="card-tag">Connectivity</span>
+      </div>
+      <p class="def-text"><strong>Disjoint Set Union (DSU)</strong> maintains partitioned subsets across elements. <strong>find(x)</strong> identifies the root representative; <strong>union(x, y)</strong> merges components. By combining <strong>Path Compression</strong> (flattening trees directly to roots during find) and <strong>Union by Rank</strong> (attaching shallower trees to deeper roots), operations run in near $O(1)$ amortized time: $O(M \alpha(N))$ where $\alpha$ is the inverse Ackermann function.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="45" cy="18" r="10" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="45" y="21" font-size="7.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Root</text>
+  <line x1="45" y1="28" x2="45" y2="40" stroke="#64748b"/>
+  <circle cx="45" cy="48" r="8" fill="#f8fafc" stroke="#64748b"/>
+  <line x1="45" y1="56" x2="45" y2="62" stroke="#64748b"/>
+  <circle cx="45" cy="68" r="6" fill="#f8fafc" stroke="#64748b"/>
+  <path d="M 80 37 L 140 37" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+  <text x="110" y="30" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Path Compress</text>
+  <circle cx="180" cy="18" r="10" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="180" y="21" font-size="7.5" font-weight="bold" fill="#065f46" text-anchor="middle">Root</text>
+  <line x1="172" y1="25" x2="160" y2="45" stroke="#10b981"/>
+  <circle cx="155" cy="52" r="8" fill="#ecfdf5" stroke="#10b981"/>
+  <line x1="188" y1="25" x2="200" y2="45" stroke="#10b981"/>
+  <circle cx="205" cy="52" r="8" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="245" y="45" font-size="7.5" fill="#047857">Tree Height &le; 1</text>
+</svg>
+        <div class="diagram-caption">Path Compression Flattening Pointer Chains to Root</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">DSU</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, n: <span class="type">int</span>):
+        self.parent = <span class="fn">list</span>(<span class="fn">range</span>(n))
+        self.rank = [<span class="num">0</span>] * n
+    <span class="kw">def</span> <span class="fn">find</span>(self, x: <span class="type">int</span>) -&gt; <span class="type">int</span>:
+        <span class="kw">if</span> self.parent[x] != x:
+            self.parent[x] = self.<span class="fn">find</span>(self.parent[x])  <span class="cm"># Path compression</span>
+        <span class="kw">return</span> self.parent[x]
+    <span class="kw">def</span> <span class="fn">union</span>(self, x: <span class="type">int</span>, y: <span class="type">int</span>) -&gt; <span class="type">bool</span>:
+        rx, ry = self.<span class="fn">find</span>(x), self.<span class="fn">find</span>(y)
+        <span class="kw">if</span> rx == ry: <span class="kw">return False</span>
+        <span class="kw">if</span> self.rank[rx] &lt; self.rank[ry]: rx, ry = ry, rx
+        self.parent[ry] = rx
+        <span class="kw">if</span> self.rank[rx] == self.rank[ry]: self.rank[rx] += <span class="num">1</span>
+        <span class="kw">return True</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Inverse Ackermann Bound:</strong> For all conceivable values of $N \le 10^{80}$ (atoms in the observable universe), $\alpha(N) \le 4$. DSU operations are practically instantaneous $O(1)$ in production.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Shortest Path Algorithms Benchmark -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Shortest Path Algorithms Benchmark</span>
+        <span class="card-tag">Weighted Paths</span>
+      </div>
+      <p class="def-text">Weighted shortest paths vary by edge weights: <strong>Dijkstra's Algorithm</strong> uses a min-priority queue in $O((V + E) \log V)$ time for strictly non-negative edges; <strong>Bellman-Ford</strong> runs in $O(V \cdot E)$ and correctly handles negative edge weights, detecting negative weight cycles; <strong>Floyd-Warshall</strong> computes all-pairs shortest paths via dynamic programming in $O(V^3)$.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="35" cy="37" r="14" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="35" y="41" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">u (d=4)</text>
+  <path d="M 49 37 L 115 37" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="82" y="30" font-size="8" font-weight="bold" fill="#2563eb" text-anchor="middle">w = 3</text>
+  <circle cx="130" cy="37" r="14" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="130" y="41" font-size="8" font-weight="bold" fill="#065f46" text-anchor="middle">v (d=7)</text>
+  <text x="215" y="32" font-size="8" font-weight="bold" fill="#065f46">Relaxation:</text>
+  <text x="215" y="45" font-size="7.5" fill="#475569">if dist[u] + w &lt; dist[v]:</text>
+  <text x="215" y="56" font-size="7.5" fill="#1e40af">dist[v] = dist[u] + w</text>
+</svg>
+        <div class="diagram-caption">Greedy Edge Relaxation Step in Dijkstra's Algorithm</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> heapq
+
+<span class="kw">def</span> <span class="fn">dijkstra</span>(graph: <span class="type">dict</span>, start: <span class="type">int</span>, n: <span class="type">int</span>) -&gt; <span class="type">dict</span>:
+    dist = {i: <span class="fn">float</span>(<span class="str">'inf'</span>) <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(n)}
+    dist[start] = <span class="num">0</span>
+    pq = [(<span class="num">0</span>, start)]  <span class="cm"># (cost, node)</span>
+    <span class="kw">while</span> pq:
+        d, u = heapq.<span class="fn">heappop</span>(pq)
+        <span class="kw">if</span> d &gt; dist[u]: <span class="kw">continue</span>  <span class="cm"># Skip stale heap entries</span>
+        <span class="kw">for</span> v, weight <span class="kw">in</span> graph.<span class="fn">get</span>(u, []):
+            <span class="kw">if</span> dist[u] + weight &lt; dist[v]:
+                dist[v] = dist[u] + weight
+                heapq.<span class="fn">heappush</span>(pq, (dist[v], v))
+    <span class="kw">return</span> dist</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Dijkstra Negative Edge Failure:</strong> Dijkstra greedily locks in a node's distance once popped from the priority queue. A negative weight edge later in the graph can reduce that distance, violating the greedy invariant. Use Bellman-Ford for negative weights.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Recursion Foundations & Call Stacks -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Recursion Foundations & Call Stacks</span>
+        <span class="card-tag">Execution Models</span>
+      </div>
+      <p class="def-text"><strong>Recursion</strong> solves problems by reducing them into self-similar sub-instances. Every valid recursive algorithm must define at least one <strong>Base Case</strong> that halts unwinding and a <strong>Recursive Step</strong> that converges toward the base case. Each invocation allocates a new activation frame on the thread's call stack to store local variables and return addresses.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="10" width="100" height="16" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="70" y="22" font-size="7.5" font-weight="bold" fill="#1e3a8a" text-anchor="middle">fact(1) &rarr; Base Case: 1</text>
+  <rect x="20" y="27" width="100" height="16" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="70" y="39" font-size="7.5" fill="#1e40af" text-anchor="middle">fact(2) &rarr; 2 * fact(1)</text>
+  <rect x="20" y="44" width="100" height="16" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="70" y="56" font-size="7.5" fill="#1e40af" text-anchor="middle">fact(3) &rarr; 3 * fact(2)</text>
+  <path d="M 130 52 L 175 22" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+  <text x="180" y="40" font-size="8" font-weight="bold" fill="#065f46">Unwinding</text>
+  <text x="180" y="52" font-size="7.5" fill="#047857">1 &rarr; 2 &rarr; 6</text>
+</svg>
+        <div class="diagram-caption">Call Stack Frame Allocation & Value Unwinding</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> sys
+
+<span class="cm"># Python default limit is 1000 frames</span>
+sys.<span class="fn">setrecursionlimit</span>(<span class="num">2000</span>)
+
+<span class="kw">def</span> <span class="fn">factorial</span>(n: <span class="type">int</span>) -&gt; <span class="type">int</span>:
+    <span class="kw">if</span> n &lt;= <span class="num">1</span>: <span class="kw">return</span> <span class="num">1</span>  <span class="cm"># Base case</span>
+    <span class="kw">return</span> n * <span class="fn">factorial</span>(n - <span class="num">1</span>)  <span class="cm"># Recurrence relation</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Absence of Tail-Call Optimization:</strong> Python does NOT implement Tail-Call Optimization (TCO). Writing tail-recursive functions will still exhaust the call stack and crash with <code>RecursionError: maximum recursion depth exceeded</code>. Use iteration instead.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: DP: Top-Down Memoization -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> DP: Top-Down Memoization</span>
+        <span class="card-tag">Dynamic Programming</span>
+      </div>
+      <p class="def-text"><strong>Top-Down Dynamic Programming</strong> preserves the intuitive structure of recursion while eliminating redundant computation by caching the outputs of overlapping subproblems. A state space that would otherwise branch into an exponential $O(2^N)$ recursion tree collapses into a compact Directed Acyclic Graph (DAG) of polynomial states. Python's <code>@functools.lru_cache</code> provides zero-boilerplate memoization.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="50" cy="18" r="10" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="50" y="21" font-size="7.5" fill="#1e40af" text-anchor="middle">fib(4)</text>
+  <line x1="42" y1="26" x2="25" y2="42" stroke="#3b82f6"/>
+  <line x1="58" y1="26" x2="75" y2="42" stroke="#3b82f6"/>
+  <circle cx="20" cy="50" r="10" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="20" y="53" font-size="7.5" fill="#1e40af" text-anchor="middle">fib(3)</text>
+  <circle cx="80" cy="50" r="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+  <text x="80" y="53" font-size="7.5" font-weight="bold" fill="#065f46" text-anchor="middle">fib(2)</text>
+  <path d="M 105 40 L 145 40" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+  <rect x="155" y="18" width="110" height="42" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="210" y="34" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Memo Cache: memo[2] = 1</text>
+  <text x="210" y="48" font-size="7.5" fill="#047857" text-anchor="middle">O(1) Return without branch</text>
+</svg>
+        <div class="diagram-caption">Pruning Redundant Subtree Execution via Memo Cache</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> functools <span class="kw">import</span> lru_cache
+
+<span class="cm"># Coin Change Top-Down Memoization</span>
+<span class="kw">def</span> <span class="fn">coin_change</span>(coins: <span class="type">list</span>[<span class="type">int</span>], amount: <span class="type">int</span>) -&gt; <span class="type">int</span>:
+    @<span class="fn">lru_cache</span>(<span class="kw">None</span>)
+    <span class="kw">def</span> <span class="fn">dp</span>(rem: <span class="type">int</span>) -&gt; <span class="type">int</span>:
+        <span class="kw">if</span> rem == <span class="num">0</span>: <span class="kw">return</span> <span class="num">0</span>
+        <span class="kw">if</span> rem &lt; <span class="num">0</span>: <span class="kw">return float</span>(<span class="str">'inf'</span>)
+        <span class="kw">return</span> <span class="num">1</span> + <span class="fn">min</span>(dp(rem - c) <span class="kw">for</span> c <span class="kw">in</span> coins)
+    res = <span class="fn">dp</span>(amount)
+    <span class="kw">return</span> res <span class="kw">if</span> res != <span class="fn">float</span>(<span class="str">'inf'</span>) <span class="kw">else</span> -<span class="num">1</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Sparse State Space Advantage:</strong> Top-down memoization evaluates only states that are strictly reachable from the initial call, avoiding wasting computation on unreachable coordinates in large multi-dimensional grids.</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: DP: Bottom-Up Tabulation & Compression -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> DP: Bottom-Up Tabulation & Compression</span>
+        <span class="card-tag">Dynamic Programming</span>
+      </div>
+      <p class="def-text"><strong>Bottom-Up Tabulation</strong> iteratively populates a 1D or 2D table in topological dependency order from the base cases up to the target state. Tabulation completely avoids recursion stack overhead. When the state transition for $dp[i][j]$ depends only on the current and previous rows ($dp[i-1]$), space can be compressed from $O(N \times M)$ to $O(M)$ by keeping two rows or alternating rolling arrays.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="25" y="10" width="30" height="24" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="40" y="25" font-size="8" fill="#64748b" text-anchor="middle">i-1,j-1</text>
+  <rect x="60" y="10" width="30" height="24" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="75" y="25" font-size="8" fill="#1e40af" text-anchor="middle">i-1,j</text>
+  <rect x="25" y="38" width="30" height="24" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="40" y="53" font-size="8" fill="#1e40af" text-anchor="middle">i,j-1</text>
+  <rect x="60" y="38" width="30" height="24" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+  <text x="75" y="53" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">dp[i][j]</text>
+  <line x1="75" y1="34" x2="75" y2="38" stroke="#10b981" stroke-width="1.8"/>
+  <line x1="55" y1="50" x2="60" y2="50" stroke="#10b981" stroke-width="1.8"/>
+  <text x="175" y="32" font-size="8.5" font-weight="bold" fill="#065f46">dp[i][j] = dp[i-1][j] + dp[i][j-1]</text>
+  <text x="175" y="48" font-size="7.5" fill="#64748b">Space Compressed: dp[j] += dp[j-1]</text>
+</svg>
+        <div class="diagram-caption">2D Grid Cell Dependency & Rolling Row Compression</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Unique paths in M x N grid with O(N) space</span>
+<span class="kw">def</span> <span class="fn">unique_paths</span>(m: <span class="type">int</span>, n: <span class="type">int</span>) -&gt; <span class="type">int</span>:
+    dp = [<span class="num">1</span>] * n
+    <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1</span>, m):
+        <span class="kw">for</span> j <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1</span>, n):
+            dp[j] += dp[j - <span class="num">1</span>]  <span class="cm"># In-place accumulation</span>
+    <span class="kw">return</span> dp[-<span class="num">1</span>]</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Cache Locality & Speed:</strong> Tabulation exhibits superior memory locality over memoization. Cache prefetchers effortlessly stream contiguous arrays without pointer chasing or hash map lookups.</span>
+      </div>
+    </div>
+
+    <!-- BOX 16: Classical DP Patterns Library -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> Classical DP Patterns Library</span>
+        <span class="card-tag">DP Archetypes</span>
+      </div>
+      <p class="def-text">Dynamic Programming problems map to recurring canonical templates: <strong>0/1 Knapsack</strong> (reverse loop for 1D space), <strong>Unbounded Knapsack</strong> (forward loop for reusable items), <strong>Longest Common Subsequence (LCS)</strong>, <strong>Longest Increasing Subsequence (LIS)</strong> ($O(N \log N)$ via Patience Sorting / Binary Search), and <strong>Edit Distance (Levenshtein)</strong>.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="60" height="45" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="45" y="32" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">0/1 Knapsack</text>
+  <text x="45" y="47" font-size="7.5" fill="#2563eb" text-anchor="middle">Reverse Loop</text>
+  <rect x="80" y="15" width="60" height="45" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="110" y="32" font-size="8" font-weight="bold" fill="#065f46" text-anchor="middle">Unbounded</text>
+  <text x="110" y="47" font-size="7.5" fill="#047857" text-anchor="middle">Forward Loop</text>
+  <rect x="145" y="15" width="60" height="45" rx="3" fill="#fffbeb" stroke="#f59e0b"/>
+  <text x="175" y="32" font-size="8" font-weight="bold" fill="#92400e" text-anchor="middle">LCS</text>
+  <text x="175" y="47" font-size="7.5" fill="#b45309" text-anchor="middle">Match/Skip Grid</text>
+  <rect x="210" y="15" width="60" height="45" rx="3" fill="#faf5ff" stroke="#8b5cf6"/>
+  <text x="240" y="32" font-size="8" font-weight="bold" fill="#6b21a8" text-anchor="middle">LIS</text>
+  <text x="240" y="47" font-size="7.5" fill="#7c3aed" text-anchor="middle">O(N log N)</text>
+</svg>
+        <div class="diagram-caption">Core State Formulations for Canonical DP Problems</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># 0/1 Knapsack with 1D Space: O(N * W) Time, O(W) Space</span>
+<span class="kw">def</span> <span class="fn">knapsack_01</span>(weights: <span class="type">list</span>[<span class="type">int</span>], values: <span class="type">list</span>[<span class="type">int</span>], W: <span class="type">int</span>) -&gt; <span class="type">int</span>:
+    dp = [<span class="num">0</span>] * (W + <span class="num">1</span>)
+    <span class="kw">for</span> w, v <span class="kw">in</span> <span class="fn">zip</span>(weights, values):
+        <span class="cm"># MUST iterate backwards to prevent reusing same item</span>
+        <span class="kw">for</span> cap <span class="kw">in</span> <span class="fn">range</span>(W, w - <span class="num">1</span>, -<span class="num">1</span>):
+            dp[cap] = <span class="fn">max</span>(dp[cap], dp[cap - w] + v)
+    <span class="kw">return</span> dp[W]</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Backward vs Forward Loop:</strong> In 1D Knapsack: iterating capacity <code>W &rarr; w</code> (backward) ensures each item is chosen at most once (0/1 Knapsack). Iterating <code>w &rarr; W</code> (forward) solves Unbounded Knapsack (infinite item reuse).</span>
+      </div>
+    </div>
+
+    <!-- BOX 17: Backtracking & State-Space Pruning -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Backtracking & State-Space Pruning</span>
+        <span class="card-tag">Search Space</span>
+      </div>
+      <p class="def-text"><strong>Backtracking</strong> systematically explores a combinatorial state-space tree using depth-first search. The universal paradigm executes: <strong>Choose candidate &rarr; Recurse/Explore &rarr; Un-choose (backtrack)</strong> to restore shared state. Pruning branches early via feasibility constraints prevents exploring subtrees doomed to fail (e.g. N-Queens, Sudoku, Subsets with duplicates).</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="140" cy="15" r="9" fill="#f8fafc" stroke="#64748b"/>
+  <line x1="133" y1="22" x2="80" y2="38" stroke="#3b82f6"/>
+  <line x1="147" y1="22" x2="200" y2="38" stroke="#ef4444" stroke-dasharray="3,2"/>
+  <circle cx="80" cy="46" r="9" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="80" y="49" font-size="7.5" fill="#1e40af" text-anchor="middle">Valid</text>
+  <circle cx="200" cy="46" r="9" fill="#fef2f2" stroke="#ef4444"/>
+  <text x="200" y="49" font-size="7.5" fill="#991b1b" text-anchor="middle">Invalid</text>
+  <line x1="190" y1="56" x2="210" y2="68" stroke="#ef4444" stroke-width="1.8"/>
+  <line x1="210" y1="56" x2="190" y2="68" stroke="#ef4444" stroke-width="1.8"/>
+  <text x="245" y="62" font-size="7.5" font-weight="bold" fill="#b91c1c">Pruned</text>
+</svg>
+        <div class="diagram-caption">State Space Search Tree with Early Constraint Pruning</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Subsets with duplicates (avoiding duplicate branches)</span>
+<span class="kw">def</span> <span class="fn">subsets_with_dup</span>(nums: <span class="type">list</span>[<span class="type">int</span>]) -&gt; <span class="type">list</span>[<span class="type">list</span>[<span class="type">int</span>]]:
+    nums.<span class="fn">sort</span>()
+    res, path = [], []
+    <span class="kw">def</span> <span class="fn">backtrack</span>(start: <span class="type">int</span>):
+        res.<span class="fn">append</span>(path.<span class="fn">copy</span>())
+        <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(start, <span class="fn">len</span>(nums)):
+            <span class="kw">if</span> i &gt; start <span class="kw">and</span> nums[i] == nums[i - <span class="num">1</span>]:
+                <span class="kw">continue</span>  <span class="cm"># Prune duplicate siblings</span>
+            path.<span class="fn">append</span>(nums[i])    <span class="cm"># Choose</span>
+            <span class="fn">backtrack</span>(i + <span class="num">1</span>)        <span class="cm"># Explore</span>
+            path.<span class="fn">pop</span>()              <span class="cm"># Un-choose</span>
+    <span class="fn">backtrack</span>(<span class="num">0</span>)
+    <span class="kw">return</span> res</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Copy Path on Result Append:</strong> Writing <code>res.append(path)</code> stores a reference to the shared mutable list, which empties out when backtracking completes! Always append an explicit copy: <code>res.append(path.copy())</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 18: Greedy Algorithms & Exchange Arguments -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> Greedy Algorithms & Exchange Arguments</span>
+        <span class="card-tag">Greedy Choice</span>
+      </div>
+      <p class="def-text">A <strong>Greedy Algorithm</strong> constructs a global solution by making the locally optimal choice at each step without ever reconsidering. Greedy works only when the problem exhibits the <strong>Greedy Choice Property</strong> (locally optimal choices yield a globally optimal solution) and <strong>Optimal Substructure</strong>. Formal correctness is proven via the <strong>Exchange Argument</strong>.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="14" width="70" height="18" rx="2" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="50" y="26" font-size="7.5" font-weight="bold" fill="#065f46" text-anchor="middle">Task A [0, 3] (Picked)</text>
+  <rect x="70" y="38" width="80" height="18" rx="2" fill="#fef2f2" stroke="#ef4444" stroke-dasharray="2,2"/>
+  <text x="110" y="50" font-size="7.5" fill="#991b1b" text-anchor="middle">Task B [2, 6] (Overlap)</text>
+  <rect x="95" y="14" width="75" height="18" rx="2" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="132" y="26" font-size="7.5" font-weight="bold" fill="#065f46" text-anchor="middle">Task C [4, 7] (Picked)</text>
+  <path d="M 180 37 L 215 37" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+  <text x="245" y="35" font-size="8" font-weight="bold" fill="#065f46">Earliest</text>
+  <text x="245" y="46" font-size="7.5" fill="#047857">Finish Time</text>
+</svg>
+        <div class="diagram-caption">Interval Scheduling via Earliest Finish Time Selection</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Non-overlapping intervals: sort by end time</span>
+<span class="kw">def</span> <span class="fn">erase_overlap_intervals</span>(intervals: <span class="type">list</span>[<span class="type">list</span>[<span class="type">int</span>]]) -&gt; <span class="type">int</span>:
+    <span class="kw">if not</span> intervals: <span class="kw">return</span> <span class="num">0</span>
+    intervals.<span class="fn">sort</span>(key=<span class="kw">lambda</span> x: x[<span class="num">1</span>])  <span class="cm"># Earliest finish time</span>
+    count, prev_end = <span class="num">0</span>, intervals[<span class="num">0</span>][<span class="num">1</span>]
+    <span class="kw">for</span> start, end <span class="kw">in</span> intervals[<span class="num">1</span>:]:
+        <span class="kw">if</span> start &lt; prev_end:
+            count += <span class="num">1</span>  <span class="cm"># Must remove overlapping interval</span>
+        <span class="kw">else</span>:
+            prev_end = end
+    <span class="kw">return</span> count</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Greedy Fails on Knapsack 0/1:</strong> Greedy by value-to-weight ratio solves Fractional Knapsack perfectly, but fails completely on 0/1 Knapsack because leaving fractional empty space voids the greedy property. 0/1 Knapsack requires DP.</span>
+      </div>
+    </div>
+
+    <!-- BOX 19: Algorithmic Complexity & Scale Guide -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> Algorithmic Complexity & Scale Guide</span>
+        <span class="card-tag">Interview Playbook</span>
+      </div>
+      <p class="def-text">In programming interviews and real-world system design, the magnitude of the input constraint $N$ dictates the feasible algorithmic complexity. Assuming standard runtime budgets allow roughly $10^7$ to $10^8$ operations per second, match problem size $N$ directly to its required Big-O complexity class.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="10" width="55" height="30" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="42" y="24" font-size="8" font-weight="bold" fill="#065f46" text-anchor="middle">N &le; 10</text>
+  <text x="42" y="35" font-size="7.5" fill="#047857" text-anchor="middle">O(N!) Perm</text>
+  <rect x="75" y="10" width="55" height="30" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="102" y="24" font-size="8" font-weight="bold" fill="#065f46" text-anchor="middle">N &le; 20</text>
+  <text x="102" y="35" font-size="7.5" fill="#047857" text-anchor="middle">O(2ᴺ) Subset</text>
+  <rect x="135" y="10" width="60" height="30" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="165" y="24" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">N &le; 1,000</text>
+  <text x="165" y="35" font-size="7.5" fill="#2563eb" text-anchor="middle">O(N²) DP/Grid</text>
+  <rect x="200" y="10" width="65" height="30" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="232" y="24" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">N &le; 100,000</text>
+  <text x="232" y="35" font-size="7.5" fill="#2563eb" text-anchor="middle">O(N log N) Sort</text>
+  <rect x="75" y="46" width="130" height="26" rx="3" fill="#fef3c7" stroke="#d97706"/>
+  <text x="140" y="62" font-size="8.5" font-weight="bold" fill="#92400e" text-anchor="middle">N &ge; 1,000,000 &rarr; O(N) or O(log N)</text>
+</svg>
+        <div class="diagram-caption">Maximum Feasible Problem Complexity by Input Size N</div>
+      </div>
+      <div style="background:var(--code-bg); border:1px solid #e4e4e7; border-radius:6px; padding:6px; overflow-x:auto;">
+        <table class="compact-table">
+  <thead>
+    <tr><th>Constraint N</th><th>Target Big-O</th><th>Typical Algorithms</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>N &le; 12</td><td>O(N!)</td><td>Permutations, TSP brute-force</td></tr>
+    <tr><td>N &le; 22</td><td>O(2ᴺ)</td><td>Subsets, Backtracking, Meet-in-middle</td></tr>
+    <tr><td>N &le; 500</td><td>O(N³)</td><td>Floyd-Warshall, Matrix multiplication</td></tr>
+    <tr><td>N &le; 5,000</td><td>O(N²)</td><td>2D DP, Nested loops, All pairs</td></tr>
+    <tr><td>N &le; 200,000</td><td>O(N log N)</td><td>Sorting, Heaps, Binary search, Divide &amp; conquer</td></tr>
+    <tr><td>N &le; 10,000,000</td><td>O(N) / O(1)</td><td>Two pointers, Hash table, Sliding window, Math</td></tr>
+  </tbody>
+</table>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>The Interview Complexity Inversion:</strong> Always look at $N$ in the problem description first! If $N = 10^5$, immediately reject any $O(N^2)$ ideas and brainstorm sorting, binary search, two pointers, or prefix hash maps.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-50: Multi-Agent Systems &amp; Coordination Topologies Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #8b5cf6;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #7c3aed;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f3e8ff;
+      --tag-color: #6b21a8;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #7e22ce, #9333ea, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #c4b5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #faf5ff;
+      color: #9333ea;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e9d5ff;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #7e22ce;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #7c3aed !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-50: Multi-Agent Systems &amp; Coordination Topologies</h1>
+      <div class="sheet-subtitle">Phase 6: Modern AI &amp; LLMs • Orchestration Topologies • Consensus &amp; Debate • Communication Protocols • Shared Blackboard State • Fault Tolerance</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 6: Modern AI</span>
+      <span class="badge badge-code">Ref: CS-50</span>
+      <span class="badge badge-boxes">5 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 5 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 1: Multi-Agent Coordination Topologies -->
+    <div class="card col-span-2">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Multi-Agent Coordination Topologies</span>
+        <span class="card-tag">Architecture</span>
+      </div>
+      <p class="def-text">
+        Multi-agent architectures structure interactions across specialized autonomous LLMs:
+        <strong>Hierarchical (Supervisor-Worker)</strong> routes sub-tasks to specialized domain workers (Researcher, Coder, Critic) via an orchestrator node.
+        <strong>Sequential Pipeline</strong> passes structured intermediate artifacts linearly ($A \to B \to C$).
+        <strong>Peer-to-Peer Network Mesh</strong> features collaborative agents negotiating over shared message buses without a single point of failure.
+        <strong>Blackboard Architecture</strong> coordinates agents through an append-only shared knowledge board.
+      </p>
+      <table class="compact-table">
+        <thead>
+          <tr>
+            <th>Topology</th>
+            <th>Coordination Model</th>
+            <th>Latency Profile</th>
+            <th>Fault Resilience</th>
+            <th>Primary Use Case</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Hierarchical</strong></td>
+            <td>Central Orchestrator Dispatch</td>
+            <td>Medium (Supervisor overhead)</td>
+            <td>Single point of failure at supervisor</td>
+            <td>Complex exploratory tasks &amp; code generation</td>
+          </tr>
+          <tr>
+            <td><strong>Sequential</strong></td>
+            <td>Assembly Line Artifact Passing</td>
+            <td>Low (Deterministic pipeline)</td>
+            <td>Brittle (Single worker failure blocks chain)</td>
+            <td>ETL, doc ingestion, static transformations</td>
+          </tr>
+          <tr>
+            <td><strong>Peer Mesh</strong></td>
+            <td>Decentralized Pub/Sub Bus</td>
+            <td>High (Emergent negotiation rounds)</td>
+            <td>High (Survives individual node failures)</td>
+            <td>Collaborative design, cross-domain verification</td>
+          </tr>
+          <tr>
+            <td><strong>Debate / Roundtable</strong></td>
+            <td>Structured Adversarial Rounds</td>
+            <td>High ($N \times T$ model invocations)</td>
+            <td>Very High (Synthesized consensus)</td>
+            <td>Hallucination reduction, critical policy audit</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 580 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Pattern 1: Hierarchical -->
+          <g transform="translate(10, 5)">
+            <rect x="0" y="0" width="160" height="65" rx="3" fill="#ffffff" stroke="#e2e8f0"/>
+            <text x="80" y="12" font-size="7.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Hierarchical Supervisor</text>
+            <rect x="55" y="18" width="50" height="15" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+            <text x="80" y="29" font-size="7" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Supervisor</text>
+            
+            <path d="M 65 33 L 35 45" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <path d="M 80 33 L 80 45" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <path d="M 95 33 L 125 45" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+            <rect x="15" y="46" width="38" height="14" rx="2" fill="#faf5ff" stroke="#8b5cf6"/>
+            <text x="34" y="56" font-size="6" text-anchor="middle">Worker A</text>
+            <rect x="61" y="46" width="38" height="14" rx="2" fill="#faf5ff" stroke="#8b5cf6"/>
+            <text x="80" y="56" font-size="6" text-anchor="middle">Worker B</text>
+            <rect x="107" y="46" width="38" height="14" rx="2" fill="#faf5ff" stroke="#8b5cf6"/>
+            <text x="126" y="56" font-size="6" text-anchor="middle">Worker C</text>
+          </g>
+
+          <!-- Pattern 2: Sequential Pipeline -->
+          <g transform="translate(190, 5)">
+            <rect x="0" y="0" width="180" height="65" rx="3" fill="#ffffff" stroke="#e2e8f0"/>
+            <text x="90" y="12" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Sequential Pipeline</text>
+            
+            <rect x="10" y="28" width="40" height="18" rx="2" fill="#f0fdf4" stroke="#10b981"/>
+            <text x="30" y="40" font-size="6.5" font-weight="bold" text-anchor="middle">Extract</text>
+            
+            <path d="M 50 37 L 68 37" stroke="#10b981" stroke-width="1.2" marker-end="url(#arrow-emerald)"/>
+            
+            <rect x="70" y="28" width="40" height="18" rx="2" fill="#f0fdf4" stroke="#10b981"/>
+            <text x="90" y="40" font-size="6.5" font-weight="bold" text-anchor="middle">Transform</text>
+
+            <path d="M 110 37 L 128 37" stroke="#10b981" stroke-width="1.2" marker-end="url(#arrow-emerald)"/>
+
+            <rect x="130" y="28" width="40" height="18" rx="2" fill="#f0fdf4" stroke="#10b981"/>
+            <text x="150" y="40" font-size="6.5" font-weight="bold" text-anchor="middle">Validate</text>
+          </g>
+
+          <!-- Pattern 3: Decentralized Mesh -->
+          <g transform="translate(390, 5)">
+            <rect x="0" y="0" width="180" height="65" rx="3" fill="#ffffff" stroke="#e2e8f0"/>
+            <text x="90" y="12" font-size="7.5" font-weight="bold" fill="#7e22ce" text-anchor="middle">Peer-to-Peer Mesh</text>
+
+            <circle cx="50" cy="36" r="14" fill="#faf5ff" stroke="#8b5cf6"/>
+            <text x="50" y="39" font-size="6.5" font-weight="bold" text-anchor="middle">Peer 1</text>
+
+            <circle cx="130" cy="36" r="14" fill="#faf5ff" stroke="#8b5cf6"/>
+            <text x="130" y="39" font-size="6.5" font-weight="bold" text-anchor="middle">Peer 2</text>
+
+            <circle cx="90" cy="52" r="10" fill="#fffbeb" stroke="#d97706"/>
+            <text x="90" y="55" font-size="5.5" font-weight="bold" text-anchor="middle">Peer 3</text>
+
+            <line x1="64" y1="36" x2="116" y2="36" stroke="#8b5cf6" stroke-width="1.2"/>
+            <line x1="60" y1="44" x2="80" y2="50" stroke="#d97706" stroke-width="1.2"/>
+            <line x1="120" y1="44" x2="100" y2="50" stroke="#d97706" stroke-width="1.2"/>
+          </g>
+        </svg>
+        <div class="diagram-caption">Topological Paradigms: Hierarchical Supervisor vs Sequential Assembly vs Peer Mesh</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># LangGraph Hierarchical Supervisor Architecture</span>
+<span class="kw">from</span> langgraph.graph <span class="kw">import</span> StateGraph, END
+<span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel
+<span class="kw">from</span> typing <span class="kw">import</span> Literal
+
+<span class="kw">class</span> <span class="type">SupervisorOutput</span>(BaseModel):
+    next_node: Literal[<span class="str">"researcher"</span>, <span class="str">"code_writer"</span>, <span class="str">"qa_tester"</span>, <span class="str">"FINISH"</span>]
+    instruction: <span class="type">str</span>
+
+<span class="kw">def</span> <span class="fn">supervisor_node</span>(state):
+    prompt = f<span class="str">"Task: {state['task']}
+History: {state['messages'][-3:]}
+Assign next step:"</span>
+    response = supervisor_llm.with_structured_output(SupervisorOutput).<span class="fn">invoke</span>(prompt)
+    <span class="kw">return</span> {<span class="str">"next_node"</span>: response.next_node, <span class="str">"current_instruction"</span>: response.instruction}
+
+builder = StateGraph(MultiAgentTeamState)
+builder.add_node(<span class="str">"supervisor"</span>, supervisor_node)
+builder.add_conditional_edges(<span class="str">"supervisor"</span>, <span class="kw">lambda</span> s: s[<span class="str">"next_node"</span>], {
+    <span class="str">"researcher"</span>: <span class="str">"research_node"</span>, <span class="str">"code_writer"</span>: <span class="str">"coder_node"</span>, 
+    <span class="str">"qa_tester"</span>: <span class="str">"qa_node"</span>, <span class="str">"FINISH"</span>: END
+})</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Pattern Selection:</strong> Use <em>Hierarchical</em> when tasks require dynamic sub-goal delegation; use <em>Sequential</em> for rigid multi-step pipelines (ETL/code generation); use <em>Mesh/Debate</em> for verifying factual accuracy.</span>
+      </div>
+    </div>
+
+    <!-- BOX 2: Consensus Protocols & Multi-Agent Debate -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Consensus &amp; Multi-Agent Debate</span>
+        <span class="card-tag">Consensus</span>
+      </div>
+      <p class="def-text">
+        <strong>Multi-Agent Debate (MAD)</strong> counteracts individual model hallucinations through structured argumentation (Liang et al., 2023).
+        Under <strong>Condorcet's Jury Theorem</strong>, if diverse agents possess independent accuracy $p > 0.5$, majority voting drives error rates to zero as group size grows:
+      </p>
+      <div class="formula-box">
+        $$P(\text{Majority Correct}) = \sum_{k=\lceil N/2 \rceil}^N \binom{N}{k} p^k (1-p)^{N-k}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Debater 1 -->
+          <rect x="10" y="8" width="55" height="20" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="37" y="21" font-size="7" font-weight="bold" text-anchor="middle">Agent Alpha</text>
+          
+          <!-- Debater 2 -->
+          <rect x="10" y="36" width="55" height="20" rx="2" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="37" y="49" font-size="7" font-weight="bold" text-anchor="middle">Agent Beta</text>
+
+          <!-- Cross debate arrows -->
+          <path d="M 65 18 L 105 32" stroke="#3b82f6" stroke-width="1.2"/>
+          <path d="M 65 46 L 105 32" stroke="#8b5cf6" stroke-width="1.2"/>
+
+          <!-- Cross-Examination Hub -->
+          <circle cx="120" cy="32" r="14" fill="#fffbeb" stroke="#d97706"/>
+          <text x="120" y="31" font-size="6" font-weight="bold" fill="#b45309" text-anchor="middle">Round 2</text>
+          <text x="120" y="39" font-size="5.5" fill="#b45309" text-anchor="middle">Critique</text>
+
+          <path d="M 134 32 L 175 32" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+
+          <!-- Judge Synthesizer -->
+          <rect x="180" y="16" width="90" height="34" rx="3" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="225" y="29" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Judge Synthesizer</text>
+          <text x="225" y="41" font-size="6" fill="#047857" text-anchor="middle">Consensus Resolution</text>
+        </svg>
+        <div class="diagram-caption">Multi-Agent Debate: Multi-Persona Proposal $\to$ Cross-Critique $\to$ Judge</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">run_debate_round</span>(agents, judge, query, rounds=<span class="num">2</span>):
+    history = {a.name: a.<span class="fn">propose</span>(query) <span class="kw">for</span> a <span class="kw">in</span> agents}
+    <span class="kw">for</span> r <span class="kw">in</span> <span class="fn">range</span>(rounds):
+        new_round = {}
+        <span class="kw">for</span> a <span class="kw">in</span> agents:
+            critique_prompt = f<span class="str">"Problem: {query}
+Peer arguments: {history}
+Critique peers and refine stance:"</span>
+            new_round[a.name] = a.<span class="fn">invoke</span>(critique_prompt)
+        history = new_round
+    <span class="cm"># Judge synthesizes evidence and resolves disagreements</span>
+    <span class="kw">return</span> judge.<span class="fn">invoke</span>(f<span class="str">"Synthesize consensus from arguments:
+{history}"</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Sycophancy Trap:</strong> Without strict adversarial system prompts, language models tend to agree with competing agents even when the competitor presents false claims. Explicitly forbid premature consensus.</span>
+      </div>
+    </div>
+
+    <!-- BOX 3: Inter-Agent Communication & Protocols -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Inter-Agent Protocols</span>
+        <span class="card-tag">Communication</span>
+      </div>
+      <p class="def-text">
+        Robust multi-agent collaboration requires formal envelope contracts. Standard envelopes specify:
+        <strong>Sender &amp; Recipient IDs</strong>, <strong>Performative Type</strong> (<code>request</code>, <code>inform</code>, <code>propose</code>, <code>reject</code>), 
+        <strong>Trace Context</strong> for distributed tracking, and <strong>Payload Reference</strong>.
+        Passing data by <em>Reference URI</em> (e.g. <code>artifact://bucket/file.json</code>) prevents quadratic token context explosion across turns.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Envelope Container -->
+          <rect x="15" y="6" width="250" height="52" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          
+          <!-- Header Bar -->
+          <rect x="15" y="6" width="250" height="15" fill="#f1f5f9"/>
+          <text x="25" y="17" font-size="7" font-weight="bold" fill="#334155">MESSAGE ENVELOPE (FIPA-ACL / JSON-RPC Standard)</text>
+
+          <!-- Metadata Grid -->
+          <text x="25" y="32" font-size="6.5" fill="#64748b">from: <tspan font-weight="bold" fill="#1e293b">"auditor_agent"</tspan></text>
+          <text x="135" y="32" font-size="6.5" fill="#64748b">to: <tspan font-weight="bold" fill="#1e293b">"implementer_01"</tspan></text>
+          <text x="25" y="44" font-size="6.5" fill="#64748b">type: <tspan font-weight="bold" fill="#b91c1c">"defect_reported"</tspan></text>
+          <text x="135" y="44" font-size="6.5" fill="#64748b">trace_id: <tspan font-weight="bold" fill="#1e293b">"tr-8994a"</tspan></text>
+          <text x="25" y="54" font-size="6.5" fill="#64748b">payload_ref: <tspan font-weight="bold" fill="#047857">"artifact://audit/report.md"</tspan></text>
+        </svg>
+        <div class="diagram-caption">Structured Agent Message Envelope Passing by Reference</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel, Field
+<span class="kw">from</span> typing <span class="kw">import</span> Literal, Optional, Dict, Any
+<span class="kw">import</span> uuid
+
+<span class="kw">class</span> <span class="type">AgentEnvelope</span>(BaseModel):
+    message_id: <span class="type">str</span> = Field(default_factory=<span class="kw">lambda</span>: <span class="fn">str</span>(uuid.<span class="fn">uuid4</span>()))
+    sender: <span class="type">str</span>
+    recipient: <span class="type">str</span>
+    intent: Literal[<span class="str">"request"</span>, <span class="str">"inform"</span>, <span class="str">"propose"</span>, <span class="str">"reject"</span>, <span class="str">"handshake"</span>]
+    artifact_uri: Optional[<span class="type">str</span>] = <span class="kw">None</span>   <span class="cm"># URI pointer eliminates token bloat</span>
+    metadata: Dict[<span class="type">str</span>, Any] = Field(default_factory=<span class="fn">dict</span>)
+    trace_id: <span class="type">str</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Token Economy:</strong> Passing 5,000-word documents verbatim between 6 agents burns 30,000 prompt tokens per round. Pass persistent artifact URIs so agents fetch only the sections they analyze.</span>
+      </div>
+    </div>
+
+    <!-- BOX 4: Shared State & Blackboard Synchronization -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Shared State &amp; Memory</span>
+        <span class="card-tag">State Management</span>
+      </div>
+      <p class="def-text">
+        In complex teams, agents must not overwrite each other's progress.
+        <strong>Blackboard State Systems</strong> use a centralized repository where agents post hypotheses, partial code, and test results.
+        Concurrent writes are regulated via <strong>State Reducers</strong> (e.g. LangGraph's <code>Annotated[list, operator.add]</code>) and optimistic concurrency version stamps to avoid silent state clobbering.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Central Blackboard -->
+          <rect x="90" y="8" width="100" height="48" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="140" y="22" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Shared Blackboard</text>
+          <text x="140" y="34" font-size="6.5" fill="#1e40af" text-anchor="middle">Versioned State (v3)</text>
+          <text x="140" y="46" font-size="6" font-weight="bold" fill="#15803d" text-anchor="middle">Reducer Merge Function</text>
+
+          <!-- Agent 1 Read/Write -->
+          <rect x="10" y="16" width="55" height="32" rx="2" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="37" y="30" font-size="6.5" font-weight="bold" text-anchor="middle">Researcher</text>
+          <path d="M 65 26 L 88 26" stroke="#8b5cf6" stroke-width="1.2" marker-end="url(#arrow-purple)"/>
+
+          <!-- Agent 2 Read/Write -->
+          <rect x="215" y="16" width="55" height="32" rx="2" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="242" y="30" font-size="6.5" font-weight="bold" text-anchor="middle">Auditor</text>
+          <path d="M 215 38 L 192 38" stroke="#8b5cf6" stroke-width="1.2" marker-end="url(#arrow-purple)"/>
+        </svg>
+        <div class="diagram-caption">Centralized Blackboard State Architecture with Versioned Merge Locks</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> operator
+<span class="kw">from</span> typing <span class="kw">import</span> Annotated, TypedDict, Dict, Any
+
+<span class="kw">def</span> <span class="fn">merge_dictionaries</span>(existing: Dict[<span class="type">str</span>, Any], new_updates: Dict[<span class="type">str</span>, Any]):
+    merged = existing.<span class="fn">copy</span>()
+    merged.<span class="fn">update</span>(new_updates)
+    <span class="kw">return</span> merged
+
+<span class="kw">class</span> <span class="type">TeamState</span>(TypedDict):
+    <span class="cm"># Reducer operator.add safely appends messages without race overwrites</span>
+    messages: Annotated[list, operator.add]
+    artifacts: Annotated[dict, merge_dictionaries]
+    version: <span class="type">int</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Race Condition Trap:</strong> If two agents read State Version 1 and concurrently write updates, naive key replacement causes the second agent to overwrite and erase the first agent's work. Always use append/merge reducers.</span>
+      </div>
+    </div>
+
+    <!-- BOX 5: Failure Modes & Fault Tolerance -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Fault Tolerance &amp; Guardrails</span>
+        <span class="card-tag">Reliability</span>
+      </div>
+      <p class="def-text">
+        Multi-agent systems exhibit emergent systemic failure modes:
+        <strong>Cascading Hallucinations</strong> (one agent fabricates a false premise which downstream workers treat as ground truth);
+        <strong>Deadlock Ping-Pong</strong> (agents trapped in infinite conversational loops without progress); and
+        <strong>Token Exhaustion</strong>.
+        Protections: <strong>Circuit Breaker Watchdogs</strong>, global token budgets, liveness heartbeats, and automated rollbacks.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Ping-Pong Loop -->
+          <circle cx="45" cy="22" r="12" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="45" y="25" font-size="6" font-weight="bold" text-anchor="middle">Agent A</text>
+
+          <circle cx="45" cy="48" r="12" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="45" y="51" font-size="6" font-weight="bold" text-anchor="middle">Agent B</text>
+
+          <path d="M 57 24 C 65 30, 65 40, 57 46" fill="none" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="2,2"/>
+          <path d="M 33 46 C 25 40, 25 30, 33 24" fill="none" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="2,2"/>
+
+          <!-- Circuit Breaker Interception -->
+          <path d="M 70 35 L 105 35" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="110" y="16" width="75" height="38" rx="3" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="147" y="29" font-size="7" font-weight="bold" fill="#b91c1c" text-anchor="middle">Circuit Breaker</text>
+          <text x="147" y="39" font-size="6" fill="#b91c1c" text-anchor="middle">Loop Count &gt; 5</text>
+          <text x="147" y="48" font-size="5.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">TRIPPED</text>
+
+          <!-- Supervisor Fallback -->
+          <path d="M 185 35 L 210 35" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="215" y="16" width="55" height="38" rx="3" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="242" y="29" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Emergency</text>
+          <text x="242" y="39" font-size="6" fill="#047857" text-anchor="middle">Supervisor</text>
+          <text x="242" y="48" font-size="5.5" fill="#047857" text-anchor="middle">Intervention</text>
+        </svg>
+        <div class="diagram-caption">Circuit Breaker Detecting Ping-Pong Loop $\to$ Automated Supervisor Interruption</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">MultiAgentWatchdog</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, max_turns=<span class="num">12</span>, max_budget_usd=<span class="num">3.50</span>):
+        self.turns, self.max_turns = <span class="num">0</span>, max_turns
+        self.spent_usd, self.budget = <span class="num">0.0</span>, max_budget_usd
+        self.message_hashes = <span class="fn">set</span>()
+
+    <span class="kw">def</span> <span class="fn">track_turn</span>(self, agent_name, response_text, cost):
+        self.turns += <span class="num">1</span>
+        self.spent_usd += cost
+        h = <span class="fn">hash</span>((agent_name, response_text.strip()[:<span class="num">100</span>]))
+        <span class="kw">if</span> h <span class="kw">in</span> self.message_hashes:
+            <span class="kw">raise</span> <span class="type">RuntimeError</span>(f<span class="str">"Deadlock detected: Agent {agent_name} repeated previous output verbatim."</span>)
+        self.message_hashes.<span class="fn">add</span>(h)
+        <span class="kw">if</span> self.turns &gt; self.max_turns <span class="kw">or</span> self.spent_usd &gt; self.budget:
+            <span class="kw">raise</span> <span class="type">TimeoutError</span>(<span class="str">"Budget or turn limit tripped circuit breaker."</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Liveness Heartbeats:</strong> Unmonitored subagents executing external commands can freeze indefinitely on deadlocks. Set hard timeout monitors (e.g. 5 minutes) that automatically cancel stalled tasks and alert the orchestrator.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

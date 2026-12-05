@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-15: A/B Testing & Experimentation Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #059669;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #047857;
+      --code-bg: #f4f4f5;
+      --tag-bg: #ecfdf5;
+      --tag-color: #065f46;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #047857, #059669, #10b981);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #6ee7b7;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #ecfdf5;
+      color: #047857;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #a7f3d0;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 12px;
+      color: #065f46;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #059669 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#059669" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#ef4444" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-15: A/B Testing & Experimentation Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 2: Mathematics Engine • Potential Outcomes • Randomization • Power Analysis • CUPED • SRM • Bandits • Causal Inference</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 2: Mathematics</span>
+      <span class="badge badge-code">Ref: CS-15</span>
+      <span class="badge badge-boxes">17 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 17 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Experiment Design Foundations -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Experiment Design Foundations</span>
+        <span class="card-tag">Causal Gold Standard</span>
+      </div>
+      <p class="def-text">Randomized Controlled Trials (RCTs) isolate the Average Treatment Effect (ATE) by randomly assigning subjects to Control ($A$) or Treatment ($B$). Under Rubin's <strong>Potential Outcomes Framework</strong>, randomization balances both observed and unobserved confounders in expectation.</p>
+      <div class="formula-box">
+        $$\text{ATE} = \mathbb{E}[Y_i(1) - Y_i(0)] = \mathbb{E}[Y \mid T=1] - \mathbb{E}[Y \mid T=0] \quad (\text{Since } Y(0), Y(1) \perp T)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="20" width="60" height="35" rx="4" fill="#f1f5f9" stroke="#94a3b8"/>
+          <text x="45" y="38" fill="#334155" font-size="8.5" font-weight="bold" text-anchor="middle">Users (N)</text>
+          
+          <path d="M 75 30 L 125 18" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <path d="M 75 45 L 125 57" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="130" y="6" width="75" height="26" rx="4" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="167" y="22" fill="#047857" font-size="8.5" font-weight="bold" text-anchor="middle">Control A (50%)</text>
+
+          <rect x="130" y="44" width="75" height="26" rx="4" fill="#ecfdf5" stroke="#059669"/>
+          <text x="167" y="60" fill="#065f46" font-size="8.5" font-weight="bold" text-anchor="middle">Treat B (50%)</text>
+
+          <path d="M 205 19 L 240 32" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+          <path d="M 205 57 L 240 44" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+          
+          <circle cx="255" cy="38" r="14" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="255" y="42" fill="#1d4ed8" font-size="8" font-weight="bold" text-anchor="middle">Δ Metric</text>
+        </svg>
+        <div class="diagram-caption">Randomized Hashing Router Diverting Traffic into Variants</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> hashlib
+<span class="cm"># Deterministic user salt hashing for persistent assignment</span>
+<span class="kw">def</span> <span class="fn">assign_variant</span>(user_id: <span class="type">str</span>, salt: <span class="type">str</span> = <span class="str">"exp_2026"</span>) -> <span class="type">str</span>:
+    raw = f"{user_id}:{salt}".<span class="fn">encode</span>(<span class="str">'utf-8'</span>)
+    bucket = <span class="fn">int</span>(hashlib.<span class="fn">md5</span>(raw).<span class="fn">hexdigest</span>(), <span class="num">16</span>) % <span class="num">100</span>
+    <span class="kw">return</span> <span class="str">"treatment"</span> <span class="kw">if</span> bucket < <span class="num">50</span> <span class="kw">else</span> <span class="str">"control"</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Fundamental Problem of Causal Inference:</strong> For any individual unit $i$, we observe only $Y_i(1)$ OR $Y_i(0)$, never both simultaneously. Causal inference is fundamentally a missing data problem.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Randomization Unit -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Randomization Unit & Tradeoffs</span>
+        <span class="card-tag">Unit Selection</span>
+      </div>
+      <p class="def-text">The <strong>randomization unit</strong> defines the granular entity assigned to treatments (e.g. User ID, Session ID, Device ID, or Cluster/Tenant ID). If the unit of randomization differs from the unit of analysis, standard errors must be clustered to prevent deflated variance.</p>
+      <div class="formula-box">
+        $$\text{Design Effect: } \text{DEFF} = 1 + (m - 1)\rho_{\text{ICC}} \quad (\text{Inflates variance by DEFF under cluster correlation})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(10, 10)">
+            <rect width="75" height="50" rx="3" fill="#f8fafc" stroke="#64748b"/>
+            <text x="37" y="20" fill="#334155" font-size="8" font-weight="bold" text-anchor="middle">User-Level</text>
+            <text x="37" y="34" fill="#059669" font-size="7" text-anchor="middle">Consistent UX</text>
+            <text x="37" y="44" fill="#64748b" font-size="6.5" text-anchor="middle">Cookie loss risk</text>
+          </g>
+          <g transform="translate(102, 10)">
+            <rect width="75" height="50" rx="3" fill="#f8fafc" stroke="#64748b"/>
+            <text x="37" y="20" fill="#334155" font-size="8" font-weight="bold" text-anchor="middle">Session-Level</text>
+            <text x="37" y="34" fill="#0284c7" font-size="7" text-anchor="middle">High Sample Size</text>
+            <text x="37" y="44" fill="#ef4444" font-size="6.5" text-anchor="middle">User UX Flips!</text>
+          </g>
+          <g transform="translate(195, 10)">
+            <rect width="75" height="50" rx="3" fill="#f8fafc" stroke="#64748b"/>
+            <text x="37" y="20" fill="#334155" font-size="8" font-weight="bold" text-anchor="middle">Cluster / Geo</text>
+            <text x="37" y="34" fill="#d97706" font-size="7" text-anchor="middle">No Network Spill</text>
+            <text x="37" y="44" fill="#ef4444" font-size="6.5" text-anchor="middle">Low Effective N</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Randomization Hierarchy: User vs Session vs Cluster Randomization</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Clustered standard errors via statsmodels</span>
+<span class="kw">import</span> statsmodels.formula.api <span class="kw">as</span> smf
+model = smf.<span class="fn">ols</span>(<span class="str">'metric ~ treatment'</span>, data=df).<span class="fn">fit</span>(
+    cov_type=<span class="str">'cluster'</span>, cov_kwds={<span class="str">'groups'</span>: df[<span class="str">'user_id'</span>]}
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Session-Level Leakage:</strong> Randomizing by session allows the same user to experience Control on Monday and Treatment on Tuesday, contaminating behavioral outcomes and violating independent assignment.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Metric Hierarchy: Primary, Secondary, Guardrail -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Metric Hierarchy & Guardrails</span>
+        <span class="card-tag">Measurement Design</span>
+      </div>
+      <p class="def-text">Rigorous experimentation defines an unambiguous metric hierarchy: <strong>Overall Evaluation Criterion (OEC)</strong> (primary decision driver), <strong>Secondary Metrics</strong> (funnel step diagnosis), and <strong>Guardrail Metrics</strong> (latency, crashes, page-load speed) that trigger vetoes if degraded.</p>
+      <div class="formula-box">
+        $$\text{Decision Rule: Ship if } \Delta \text{OEC} > 0 \;\; (p < 0.05) \quad \text{AND} \quad \Delta \text{Guardrail} \le \text{Threshold}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="140,8 190,30 90,30" fill="#d1fae5" stroke="#059669" stroke-width="1.5"/>
+          <text x="140" y="24" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">OEC / Primary</text>
+
+          <polygon points="85,34 195,34 220,54 60,54" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="140" y="46" fill="#1d4ed8" font-size="8" font-weight="bold" text-anchor="middle">Secondary / Funnel Metrics</text>
+
+          <rect x="30" y="58" width="220" height="14" rx="2" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="140" y="68" fill="#b91c1c" font-size="7.5" font-weight="bold" text-anchor="middle">Guardrails: Latency, Uninstalls, Error Rate (Hard Veto)</text>
+        </svg>
+        <div class="diagram-caption">Executive Metric Pyramid with Non-Negotiable Guardrail Base</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Automated guardrail veto validation check</span>
+guardrail_p99_latency_ms = <span class="num">340</span>  <span class="cm"># Baseline 280ms</span>
+<span class="kw">if</span> guardrail_p99_latency_ms > <span class="num">300</span>:
+    <span class="kw">raise</span> <span class="type">RuntimeError</span>(<span class="str">"VETO: Guardrail violation. Experiment abort triggered."</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Goodhart's Law:</strong> "When a measure becomes a target, it ceases to be a good measure." If you optimize clicks without guardrails on bounce rate, teams will simply design deceptive clickbait modals.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Minimum Detectable Effect (MDE) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Minimum Detectable Effect (MDE)</span>
+        <span class="card-tag">Sensitivity Sizing</span>
+      </div>
+      <p class="def-text">The <strong>MDE</strong> $\delta$ is the smallest true lift that an experiment design has $1-\beta$ probability of detecting at significance level $\alpha$. MDE is governed by an <strong>inverse-square law</strong> with respect to sample size: detecting a $2\times$ smaller effect demands $4\times$ the traffic.</p>
+      <div class="formula-box">
+        $$\text{MDE} = \delta = (z_{\alpha/2} + z_\beta) \sqrt{\frac{2\sigma^2}{n}} \implies n \propto \frac{1}{\delta^2}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="60" x2="250" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="30" y1="10" x2="30" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <path d="M 35 12 Q 50 48 100 55 T 240 59" fill="none" stroke="#ef4444" stroke-width="2.2"/>
+          <text x="70" y="24" fill="#b91c1c" font-size="8.5" font-weight="bold">n ∝ 1/MDE² Explosion</text>
+          <text x="35" y="70" fill="#334155" font-size="8">Small MDE (0.1%)</text>
+          <text x="240" y="70" fill="#334155" font-size="8" text-anchor="end">Large MDE (5%)</text>
+        </svg>
+        <div class="diagram-caption">Sample Size Explosion as MDE Tightens Toward Zero</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># MDE Sensitivity Analysis across candidate sample sizes</span>
+z_sum = <span class="num">1.96</span> + <span class="num">0.84</span>  <span class="cm"># alpha=0.05, power=0.80</span>
+std_dev = <span class="num">12.5</span>
+n_candidates = np.<span class="fn">array</span>([<span class="num">1_000</span>, <span class="num">5_000</span>, <span class="num">20_000</span>, <span class="num">100_000</span>])
+mde_vals = z_sum * np.<span class="fn">sqrt</span>(<span class="num">2</span> * std_dev**<span class="num">2</span> / n_candidates)
+<span class="cm"># array([1.11, 0.49, 0.25, 0.11])</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Targeting Too Small MDE:</strong> Demanding an MDE that requires 6 months of continuous traffic is a project failure. Experiments must balance technical resolution with corporate decision velocity.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Sample Size & Duration Sizing -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Sample Size & Duration Sizing</span>
+        <span class="card-tag">Power Analysis</span>
+      </div>
+      <p class="def-text">Sample size calculation ensures sufficient statistical power ($1-\beta = 80\%$) to reject $H_0$ at false positive rate $\alpha = 5\%$. Beyond pure statistical sample counts, tests MUST run for full weekly business cycles (minimum 7–14 days) to account for day-of-week seasonality.</p>
+      <div class="formula-box">
+        $$n_{\text{per variant}} = \frac{2(z_{\alpha/2} + z_\beta)^2 \sigma^2}{\delta^2}, \quad \text{Conversion Rate: } n \approx \frac{16 p(1-p)}{\delta^2}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Calendar 7-day cycle -->
+          <rect x="25" y="15" width="30" height="40" rx="3" fill="#f1f5f9" stroke="#cbd5e1"/>
+          <text x="40" y="38" fill="#475569" font-size="8" text-anchor="middle">Mon</text>
+          <rect x="60" y="15" width="30" height="40" rx="3" fill="#f1f5f9" stroke="#cbd5e1"/>
+          <text x="75" y="38" fill="#475569" font-size="8" text-anchor="middle">Tue</text>
+          <rect x="95" y="15" width="30" height="40" rx="3" fill="#f1f5f9" stroke="#cbd5e1"/>
+          <text x="110" y="38" fill="#475569" font-size="8" text-anchor="middle">Wed</text>
+          <rect x="130" y="15" width="30" height="40" rx="3" fill="#f1f5f9" stroke="#cbd5e1"/>
+          <text x="145" y="38" fill="#475569" font-size="8" text-anchor="middle">Thu</text>
+          <rect x="165" y="15" width="30" height="40" rx="3" fill="#f1f5f9" stroke="#cbd5e1"/>
+          <text x="180" y="38" fill="#475569" font-size="8" text-anchor="middle">Fri</text>
+          <rect x="200" y="15" width="30" height="40" rx="3" fill="#fee2e2" stroke="#ef4444"/>
+          <text x="215" y="38" fill="#b91c1c" font-size="8" text-anchor="middle">Sat</text>
+          <rect x="235" y="15" width="30" height="40" rx="3" fill="#fee2e2" stroke="#ef4444"/>
+          <text x="250" y="38" fill="#b91c1c" font-size="8" text-anchor="middle">Sun</text>
+          <text x="140" y="68" fill="#047857" font-size="8" font-weight="bold" text-anchor="middle">Enforce Minimum 14-Day Cycle (Weekday vs Weekend Seasonality)</text>
+        </svg>
+        <div class="diagram-caption">7-Day Seasonality Buffer Across Weekdays & Weekends</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> statsmodels.stats.proportion <span class="kw">import</span> proportion_effectsize
+<span class="kw">from</span> statsmodels.stats.power <span class="kw">import</span> NormalIndPower
+<span class="cm"># Sizing conversion rate: baseline 10% to target 11% (MDE = 1%)</span>
+es = proportion_effectsize(<span class="num">0.10</span>, <span class="num">0.11</span>)
+n_required = NormalIndPower().<span class="fn">solve_power</span>(effect_size=es, alpha=<span class="num">0.05</span>, power=<span class="num">0.80</span>)
+<span class="cm"># n_required ≈ 14,750 users per variant</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Peeking Problem:</strong> Continuously checking p-values and stopping the experiment as soon as $p < 0.05$ inflates the true False Positive Rate from $5\%$ up to $30\%+$. Stick strictly to pre-computed duration or use Sequential Testing!</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Statistical Significance vs Practical Significance -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Statistical vs Practical Significance</span>
+        <span class="card-tag">Business Decision</span>
+      </div>
+      <p class="def-text"><strong>Statistical significance</strong> ($p < 0.05$) asserts that the observed lift is unlikely due to random chance. <strong>Practical significance</strong> evaluates whether the magnitude of the lift justifies implementation and maintenance costs against a Practical Significance Boundary (PSB).</p>
+      <div class="formula-box">
+        $$\text{Ship Decision: } \text{Lower Bound of } 95\% \text{ CI} > \text{PSB} \;\; (\text{Guarantees economic ROI})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="50" y1="5" x2="50" y2="65" stroke="#94a3b8" stroke-width="1.2"/>
+          <text x="50" y="70" fill="#64748b" font-size="8" text-anchor="middle">0 (No effect)</text>
+
+          <line x1="150" y1="5" x2="150" y2="65" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="150" y="70" fill="#b91c1c" font-size="8" font-weight="bold" text-anchor="middle">PSB Threshold</text>
+
+          <!-- CI 1: Stat sig but not practically sig -->
+          <line x1="70" y1="20" x2="120" y2="20" stroke="#f59e0b" stroke-width="2"/>
+          <text x="95" y="16" fill="#b45309" font-size="7.5" font-weight="bold" text-anchor="middle">Stat Sig Only (Do NOT Ship)</text>
+
+          <!-- CI 2: Both Stat & Practically Sig -->
+          <line x1="165" y1="42" x2="235" y2="42" stroke="#10b981" stroke-width="2.2"/>
+          <text x="200" y="38" fill="#047857" font-size="7.5" font-weight="bold" text-anchor="middle">Practically Sig (SHIP!)</text>
+        </svg>
+        <div class="diagram-caption">CI Relative to Zero Line vs Practical Significance Boundary</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Decision validation: CI lower bound exceeds economic cost hurdle</span>
+ci_lower, ci_upper = <span class="num">1.2</span>, <span class="num">2.4</span>  <span class="cm"># 95% CI on Revenue Lift (%)</span>
+economic_hurdle = <span class="num">1.0</span>           <span class="cm"># PSB required to offset server costs</span>
+can_ship = ci_lower > economic_hurdle  <span class="cm"># True: Economically justified</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Report Confidence Intervals, Not Just P-Values:</strong> Executive dashboards should always display effect sizes with full confidence intervals $[L, U]$ so stakeholders can assess the pessimistic downside.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: A/A Testing & System Health Validation -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> A/A Testing & Sanity Validation</span>
+        <span class="card-tag">Platform Health</span>
+      </div>
+      <p class="def-text">An <strong>A/A test</strong> routes identical control experiences to both cohorts. It validates platform health, randomizer integrity, and false positive calibration. Under the true null hypothesis, empirical p-values MUST be uniformly distributed on $[0, 1]$.</p>
+      <div class="formula-box">
+        $$H_0 \text{ true} \implies p \sim \mathcal{U}(0, 1), \quad P(p \le 0.05) \equiv 0.05 \;\; (5\% \text{ False Positive Rate})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="60" x2="240" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="30" y1="15" x2="30" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <!-- Ideal uniform diagonal line -->
+          <line x1="30" y1="60" x2="240" y2="15" stroke="#10b981" stroke-width="2"/>
+          <text x="140" y="32" fill="#047857" font-size="8.5" font-weight="bold">Ideal Uniform A/A (CDF)</text>
+          <!-- Corrupted curved line -->
+          <path d="M 30 60 Q 60 25 240 15" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="85" y="24" fill="#b91c1c" font-size="7.5" font-weight="bold">Corrupted Platform Bias</text>
+        </svg>
+        <div class="diagram-caption">Kolmogorov-Smirnov Uniformity Check of A/A p-Values</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Validate 1000 simulated A/A runs via KS-test against Uniform</span>
+aa_pvals = [stats.<span class="fn">ttest_ind</span>(np.random.<span class="fn">randn</span>(<span class="num">100</span>), np.random.<span class="fn">randn</span>(<span class="num">100</span>)).pvalue <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1000</span>)]
+ks_stat, p_val_uniform = stats.<span class="fn">kstest</span>(aa_pvals, <span class="str">'uniform'</span>)
+<span class="kw">assert</span> p_val_uniform > <span class="num">0.01</span>, <span class="str">"Platform failure: A/A p-values are not uniform!"</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>A/A Significance Spike:</strong> If your experimentation platform rejects $H_0$ in $15\%$ of A/A tests instead of $5\%$, your variance estimator is deflated or user clustering is present. Fix before running real tests!</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Sample Ratio Mismatch (SRM) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Sample Ratio Mismatch (SRM)</span>
+        <span class="card-tag">Integrity Trap</span>
+      </div>
+      <p class="def-text"><strong>Sample Ratio Mismatch</strong> occurs when observed participant counts deviate from the planned allocation ratio (e.g. expected 50:50 split, but observed 52,000 : 48,000). Evaluated via a Chi-square goodness-of-fit test. SRM invalidates all treatment comparisons!</p>
+      <div class="formula-box">
+        $$\chi^2 = \sum_{i \in \{A, B\}} \frac{(O_i - E_i)^2}{E_i} \sim \chi^2(1), \quad p < 0.001 \implies \text{Fatal SRM Alert!}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="25" y="15" width="110" height="40" rx="3" fill="#f1f5f9" stroke="#64748b"/>
+          <text x="80" y="32" fill="#334155" font-size="8.5" font-weight="bold" text-anchor="middle">Expected 50:50</text>
+          <text x="80" y="46" fill="#64748b" font-size="8" text-anchor="middle">50,000 : 50,000</text>
+
+          <path d="M 140 35 L 165 35" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow-red)"/>
+
+          <rect x="170" y="15" width="95" height="40" rx="3" fill="#fee2e2" stroke="#ef4444"/>
+          <text x="217" y="32" fill="#b91c1c" font-size="8.5" font-weight="bold" text-anchor="middle">Observed Split</text>
+          <text x="217" y="46" fill="#ef4444" font-size="8" font-weight="bold" text-anchor="middle">52,100 : 47,900</text>
+        </svg>
+        <div class="diagram-caption">Chi-Square Goodness-of-Fit SRM Detection (p &lt; 0.0001)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Automated SRM Guardrail Validator</span>
+observed_counts = [<span class="num">52100</span>, <span class="num">47900</span>]
+chi2_stat, srm_pval = stats.<span class="fn">chisquare</span>(f_obs=observed_counts)
+<span class="kw">if</span> srm_pval < <span class="num">0.001</span>:
+    <span class="kw">raise</span> <span class="type">ValueError</span>(f<span class="str">"CRITICAL SRM DETECTED: p={srm_pval:.2e}. DO NOT ANALYZE METRICS!"</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Root Causes of SRM:</strong> SRM is usually caused by technical bugs: redirect latency drops slower cellular users, bot filters strip variants unequally, or JavaScript runtime crashes fail to log impressions.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Network Effects & Spillover (SUTVA) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Network Spillover & SUTVA</span>
+        <span class="card-tag">Interference</span>
+      </div>
+      <p class="def-text"><strong>SUTVA</strong> (Stable Unit Treatment Value Assumption) mandates that unit $i$'s outcome is unaffected by treatment assignments of unit $j$. SUTVA breaks down in two-sided marketplaces (Uber/Airbnb shared supply) and social networks. Requires <strong>cluster randomization</strong>.</p>
+      <div class="formula-box">
+        $$\text{SUTVA Violation: } Y_i(t_i, \mathbf{t}_{-i}) 
+eq Y_i(t_i) \implies \text{Bias: } \widehat{\text{ATE}} = \text{ATE} + \text{Spillover Bias}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Social graph nodes -->
+          <circle cx="50" cy="35" r="14" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+          <text x="50" y="39" fill="#047857" font-size="9" font-weight="bold" text-anchor="middle">Treat</text>
+
+          <line x1="64" y1="35" x2="116" y2="35" stroke="#ef4444" stroke-width="2" stroke-dasharray="2,2"/>
+          <text x="90" y="28" fill="#b91c1c" font-size="7" font-weight="bold" text-anchor="middle">Spillover</text>
+
+          <circle cx="130" cy="35" r="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+          <text x="130" y="39" fill="#1d4ed8" font-size="9" font-weight="bold" text-anchor="middle">Ctrl</text>
+
+          <!-- Cluster boundary -->
+          <rect x="175" y="10" width="95" height="55" rx="6" fill="#f8fafc" stroke="#8b5cf6" stroke-width="1.8" stroke-dasharray="3,3"/>
+          <text x="222" y="24" fill="#6b21a8" font-size="8" font-weight="bold" text-anchor="middle">Isolated Cluster</text>
+          <circle cx="205" cy="44" r="8" fill="#ecfdf5" stroke="#059669"/>
+          <circle cx="235" cy="44" r="8" fill="#ecfdf5" stroke="#059669"/>
+        </svg>
+        <div class="diagram-caption">Direct Social Spillover vs Isolated Cluster Randomization</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Cluster randomization by social sub-graph community or DMA</span>
+df[<span class="str">'cluster_id'</span>] = graph_partitioning_algorithm(social_graph)
+cluster_assignment = {cid: np.random.<span class="fn">choice</span>([<span class="str">'A'</span>, <span class="str">'B'</span>]) <span class="kw">for</span> cid <span class="kw">in</span> df[<span class="str">'cluster_id'</span>].<span class="fn">unique</span>()}
+df[<span class="str">'treatment'</span>] = df[<span class="str">'cluster_id'</span>].<span class="fn">map</span>(cluster_assignment)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Ego-Network Randomization:</strong> Assign treatments to ego-clusters: an individual is only assigned to treatment if $\ge 75\%$ of their active peer network is also randomized to treatment.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Switchback Testing -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Switchback Testing</span>
+        <span class="card-tag">Marketplace Design</span>
+      </div>
+      <p class="def-text">In dense two-sided supply markets (e.g. food delivery dispatch, rideshare pricing), treating one driver cannibalizes supply from control drivers. <strong>Switchback testing</strong> alternates algorithms across discrete time windows (e.g. 30-min intervals) with intervening washout buffers.</p>
+      <div class="formula-box">
+        $$\text{Schedule: } \text{Cluster}_j \times \text{TimeWindow}_t \to \{A, B\}, \quad \text{Washout Period: Prevents Carryover}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Timeline blocks -->
+          <rect x="15" y="20" width="60" height="35" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="45" y="40" fill="#047857" font-size="8.5" font-weight="bold" text-anchor="middle">Control (30m)</text>
+
+          <rect x="75" y="20" width="20" height="35" fill="#e2e8f0" stroke="#94a3b8"/>
+          <text x="85" y="40" fill="#64748b" font-size="6.5" text-anchor="middle">Wash</text>
+
+          <rect x="95" y="20" width="60" height="35" fill="#ecfdf5" stroke="#059669"/>
+          <text x="125" y="40" fill="#065f46" font-size="8.5" font-weight="bold" text-anchor="middle">Treat B (30m)</text>
+
+          <rect x="155" y="20" width="20" height="35" fill="#e2e8f0" stroke="#94a3b8"/>
+          <text x="165" y="40" fill="#64748b" font-size="6.5" text-anchor="middle">Wash</text>
+
+          <rect x="175" y="20" width="60" height="35" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="205" y="40" fill="#047857" font-size="8.5" font-weight="bold" text-anchor="middle">Control (30m)</text>
+        </svg>
+        <div class="diagram-caption">Time-Slice Switchback Rotation with Carryover Washout Windows</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Filter out observation rows landing inside washout buffer windows</span>
+df_clean = df[df[<span class="str">'minutes_since_switch'</span>] > <span class="num">10</span>]  <span class="cm"># Discard first 10 min</span>
+model = smf.<span class="fn">ols</span>(<span class="str">'delivery_time ~ treatment + C(time_of_day) + C(geo_region)'</span>, data=df_clean).<span class="fn">fit</span>()</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Carryover Bias:</strong> If dispatch algorithm $B$ creates a massive driver backlog, the subsequent algorithm $A$ will inherit degraded queue times. Washout buffers are essential to discard polluted transition data.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Multi-Armed Bandits (MAB) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Multi-Armed Bandits (MAB)</span>
+        <span class="card-tag">Dynamic Allocation</span>
+      </div>
+      <p class="def-text">Unlike classical A/B tests that maintain static 50:50 splits, <strong>Multi-Armed Bandits</strong> solve the exploration vs exploitation dilemma by dynamically routing traffic towards winning variations during the experiment, minimizing cumulative regret.</p>
+      <div class="formula-box">
+        $$\text{UCB1: } A_t = \arg\max_a \left[ \hat{\mu}_a + \sqrt{\frac{2\ln t}{N_a(t)}} \right], \quad \text{Thompson: } \theta_k \sim \text{Beta}(\alpha_k, \beta_k)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- A/B Static Split -->
+          <g transform="translate(10, 10)">
+            <rect width="115" height="50" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>
+            <text x="57" y="20" fill="#334155" font-size="8" font-weight="bold" text-anchor="middle">Fixed A/B (50 / 50)</text>
+            <rect x="15" y="28" width="40" height="15" fill="#3b82f6"/>
+            <rect x="58" y="28" width="40" height="15" fill="#64748b"/>
+          </g>
+          <!-- MAB Dynamic Allocation -->
+          <g transform="translate(145, 10)">
+            <rect width="125" height="50" rx="3" fill="#ecfdf5" stroke="#059669"/>
+            <text x="62" y="20" fill="#047857" font-size="8" font-weight="bold" text-anchor="middle">MAB Shift (85 / 15)</text>
+            <rect x="15" y="28" width="75" height="15" fill="#10b981"/>
+            <rect x="92" y="28" width="15" height="15" fill="#cbd5e1"/>
+          </g>
+        </svg>
+        <div class="diagram-caption">Fixed Traffic Split vs Adaptive Regret-Minimizing Bandit</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Thompson Sampling online action selection</span>
+samples = [np.random.<span class="fn">beta</span>(arm[<span class="str">'alpha'</span>], arm[<span class="str">'beta'</span>]) <span class="kw">for</span> arm <span class="kw">in</span> arms]
+selected_arm = np.<span class="fn">argmax</span>(samples)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>When NOT to use MAB:</strong> Bandits shrink sample sizes in losing variants, destroying statistical power to diagnose <em>why</em> a variant failed or to test long-term retention. Use A/B for learning, MAB for earning.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: CUPED Variance Reduction -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> CUPED Variance Reduction</span>
+        <span class="card-tag">Optimization</span>
+      </div>
+      <p class="def-text"><strong>CUPED</strong> (Controlled-experiment Using Pre-Experiment Data, Microsoft) uses user covariates measured <em>prior</em> to experiment onset ($X$) to subtract explainable variance from the target metric ($Y$). It reduces metric variance by factor $1 - \rho^2$, dramatically shortening required run times.</p>
+      <div class="formula-box">
+        $$Y_{\text{CUPED}} = Y - \theta (X - \mathbb{E}[X]), \quad \theta = \frac{\text{Cov}(Y, X)}{\text{Var}(X)}, \quad \text{Var}(Y_{\text{CUPED}}) = \text{Var}(Y)(1 - \rho^2)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="140" cy="38" rx="80" ry="25" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="2,2"/>
+          <ellipse cx="140" cy="38" rx="80" ry="10" fill="#d1fae5" stroke="#059669" stroke-width="1.8"/>
+          <line x1="70" y1="38" x2="210" y2="38" stroke="#047857" stroke-width="1.8"/>
+          <text x="140" y="24" fill="#94a3b8" font-size="8">Raw Variance Var(Y)</text>
+          <text x="140" y="48" fill="#047857" font-size="8.5" font-weight="bold" text-anchor="middle">CUPED: Var(Y)(1 - ρ²)</text>
+        </svg>
+        <div class="diagram-caption">Variance Shrinkage by Covariance Adjustment: Free 40%+ Power</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">cuped_transform</span>(y: np.ndarray, x: np.ndarray) -> np.ndarray:
+    theta = np.<span class="fn">cov</span>(y, x)[<span class="num">0</span>, <span class="num">1</span>] / np.<span class="fn">var</span>(x, ddof=<span class="num">1</span>)
+    <span class="kw">return</span> y - theta * (x - np.<span class="fn">mean</span>(x))</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Free Traffic Multiplier:</strong> If pre-experiment metric correlation $\rho = 0.70$, then $1 - \rho^2 = 0.51$. CUPED cuts variance in half, which is mathematically identical to doubling your user traffic for free!</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Causal Inference & Confounding -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Causal DAGs & Confounding</span>
+        <span class="card-tag">Causal Theory</span>
+      </div>
+      <p class="def-text">Correlation does not imply causation. In observational data, a <strong>confounder</strong> $Z$ causes both Treatment $T$ and Outcome $Y$, creating a spurious association. Judea Pearl's <strong>Backdoor Criterion</strong> states we must condition on $Z$ to block non-causal paths.</p>
+      <div class="formula-box">
+        $$P(Y \mid \text{do}(T=t)) = \sum_z P(Y \mid T=t, Z=z) P(Z=z) \quad (\text{do-calculus adjustment})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="140" cy="18" r="14" fill="#fee2e2" stroke="#ef4444" stroke-width="1.8"/>
+          <text x="140" y="22" fill="#b91c1c" font-size="9" font-weight="bold" text-anchor="middle">Z</text>
+
+          <path d="M 130 28 L 75 50" stroke="#ef4444" stroke-width="1.6" marker-end="url(#arrow-red)"/>
+          <path d="M 150 28 L 205 50" stroke="#ef4444" stroke-width="1.6" marker-end="url(#arrow-red)"/>
+
+          <circle cx="65" cy="55" r="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+          <text x="65" y="59" fill="#1d4ed8" font-size="9" font-weight="bold" text-anchor="middle">T</text>
+
+          <circle cx="215" cy="55" r="14" fill="#f0fdf4" stroke="#059669" stroke-width="1.8"/>
+          <text x="215" y="59" fill="#047857" font-size="9" font-weight="bold" text-anchor="middle">Y</text>
+
+          <path d="M 80 55 L 200 55" stroke="#059669" stroke-width="2.2" marker-end="url(#arrow)"/>
+          <text x="140" y="68" fill="#047857" font-size="8.5" font-weight="bold" text-anchor="middle">Causal Path T → Y</text>
+        </svg>
+        <div class="diagram-caption">Backdoor Path T ← Z → Y Spurious Confounding Confounder</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Conditioning on confounder Z via Multivariable Regression</span>
+model = smf.<span class="fn">ols</span>(<span class="str">'y ~ treatment + confounder_z'</span>, data=df).<span class="fn">fit</span>()
+causal_effect = model.params[<span class="str">'treatment'</span>]</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Collider Stratification Bias:</strong> Conditioning on a <strong>collider</strong> $C$ ($T \to C \leftarrow Y$) opens a spurious path between $T$ and $Y$ where none existed! Never blindly control for post-treatment variables.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Propensity Score Matching (PSM) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Propensity Score Matching (PSM)</span>
+        <span class="card-tag">Quasi-Experiment</span>
+      </div>
+      <p class="def-text">When randomized A/B tests are unethical or technically infeasible, <strong>Propensity Score Matching</strong> estimates treatment effects in observational data. The propensity score $e(X) = P(T=1 \mid X)$ compresses high-dimensional confounders into a scalar balancing score.</p>
+      <div class="formula-box">
+        $$e(X) = P(T = 1 \mid X), \quad \text{Conditional Independence: } (Y(1), Y(0)) \perp T \mid e(X)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Overlap region -->
+          <path d="M 30 58 Q 80 15 170 58" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+          <text x="80" y="32" fill="#1d4ed8" font-size="8">Control e(X)</text>
+          <path d="M 100 58 Q 190 15 250 58" fill="none" stroke="#059669" stroke-width="1.8"/>
+          <text x="200" y="32" fill="#047857" font-size="8">Treated e(X)</text>
+          <rect x="100" y="40" width="70" height="18" fill="#fef3c7" stroke="#d97706" opacity="0.8"/>
+          <text x="135" y="52" fill="#b45309" font-size="8" font-weight="bold" text-anchor="middle">Common Support</text>
+        </svg>
+        <div class="diagram-caption">Propensity Score Overlap Region on Common Support</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> LogisticRegression
+<span class="kw">from</span> sklearn.neighbors <span class="kw">import</span> NearestNeighbors
+<span class="cm"># Estimate propensity scores and match 1:1 nearest neighbor</span>
+ps_model = LogisticRegression().<span class="fn">fit</span>(X_confounders, treatment)
+scores = ps_model.<span class="fn">predict_proba</span>(X_confounders)[:, <span class="num">1</span>]</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Unobserved Confounders:</strong> PSM only balances <em>observed</em> variables included in the model. Any unobserved confounder omitted from $X$ will bias the estimated treatment effect.</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: Difference-in-Differences (DiD) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Difference-in-Differences (DiD)</span>
+        <span class="card-tag">Quasi-Experiment</span>
+      </div>
+      <p class="def-text"><strong>Difference-in-Differences</strong> evaluates policy or product launches by comparing the before-and-after change in treated units against the before-and-after change in an untreated control group. Relies strictly on the <strong>Parallel Trends Assumption</strong>.</p>
+      <div class="formula-box">
+        $$\hat{\delta}_{\text{DiD}} = \left(\bar{Y}_{T, \text{post}} - \bar{Y}_{T, \text{pre}}\right) - \left(\bar{Y}_{C, \text{post}} - \bar{Y}_{C, \text{pre}}\right) \equiv \beta_3 \text{ in } Y = \beta_0 + \beta_1 T + \beta_2 \text{Post} + \beta_3 (T \times \text{Post})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="140" y1="5" x2="140" y2="60" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2,2"/>
+          <text x="140" y="70" fill="#64748b" font-size="7.5" font-weight="bold" text-anchor="middle">Intervention Time</text>
+          <!-- Control line -->
+          <line x1="40" y1="52" x2="140" y2="44" stroke="#3b82f6" stroke-width="1.8"/>
+          <line x1="140" y1="44" x2="240" y2="36" stroke="#3b82f6" stroke-width="1.8"/>
+          <text x="245" y="38" fill="#1d4ed8" font-size="8">Control</text>
+          <!-- Treated actual -->
+          <line x1="40" y1="36" x2="140" y2="28" stroke="#059669" stroke-width="2"/>
+          <line x1="140" y1="28" x2="240" y2="10" stroke="#059669" stroke-width="2"/>
+          <!-- Counterfactual dashed -->
+          <line x1="140" y1="28" x2="240" y2="20" stroke="#059669" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="245" y="12" fill="#047857" font-size="8" font-weight="bold">Treat Actual</text>
+          <text x="245" y="24" fill="#059669" font-size="7">Counterfactual</text>
+        </svg>
+        <div class="diagram-caption">DiD Identification: Actual Trajectory vs Parallel Counterfactual</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># 2x2 DiD via Interaction Term Regression</span>
+model = smf.<span class="fn">ols</span>(<span class="str">'metric ~ is_treated * is_post'</span>, data=df).<span class="fn">fit</span>()
+did_ate = model.params[<span class="str">'is_treated:is_post'</span>]</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Violation of Parallel Trends:</strong> If the treatment and control cohorts exhibited divergent trajectories during pre-treatment historical windows, the counterfactual projection is invalid, destroying causal claims.</span>
+      </div>
+    </div>
+
+    <!-- BOX 16: Simpson's Paradox -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> Simpson's Paradox</span>
+        <span class="card-tag">Aggregation Trap</span>
+      </div>
+      <p class="def-text"><strong>Simpson's Paradox</strong> occurs when a statistical trend apparent within individual demographic subgroups entirely reverses direction when the groups are aggregated. It arises from unequal, confounded sample allocation across subgroup strata.</p>
+      <div class="formula-box">
+        $$P(Y=1 \mid A, S_1) > P(Y=1 \mid B, S_1) \;\; \text{and} \;\; P(Y=1 \mid A, S_2) > P(Y=1 \mid B, S_2), \quad \text{yet } P(Y=1 \mid A) < P(Y=1 \mid B)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Subgroup 1 positive -->
+          <line x1="30" y1="42" x2="100" y2="22" stroke="#3b82f6" stroke-width="2"/>
+          <text x="65" y="18" fill="#1d4ed8" font-size="8">Desktop: A &gt; B</text>
+          <!-- Subgroup 2 positive -->
+          <line x1="140" y1="62" x2="210" y2="42" stroke="#3b82f6" stroke-width="2"/>
+          <text x="175" y="38" fill="#1d4ed8" font-size="8">Mobile: A &gt; B</text>
+          <!-- Aggregated reversed line -->
+          <line x1="65" y1="28" x2="175" y2="52" stroke="#ef4444" stroke-width="2.2" stroke-dasharray="3,3"/>
+          <text x="120" y="68" fill="#b91c1c" font-size="8.5" font-weight="bold" text-anchor="middle">Aggregated Paradox: B &gt; A!</text>
+        </svg>
+        <div class="diagram-caption">Positive Within-Subgroup Slopes Aggregate to Negative Overall</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Stratified Cochran-Mantel-Haenszel test controls for subgroup weighting</span>
+<span class="kw">from</span> statsmodels.stats.contingency_tables <span class="kw">import</span> StratifiedTable
+strat_table = StratifiedTable(tables_by_device_segment)
+cmh_odds_ratio = strat_table.oddsratio_pooled</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Resolution:</strong> Always examine stratified conversion rates across key cohorts (Desktop vs Mobile, New vs Existing Users) before declaring an aggregate winner.</span>
+      </div>
+    </div>
+
+    <!-- BOX 17: Experimentation Code & Modern Stack -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Experimentation Production Stack</span>
+        <span class="card-tag">End-to-End Pipeline</span>
+      </div>
+      <p class="def-text">A modern automated experimentation pipeline orchestrates power sizing, deterministic user hashing, real-time SRM alerting, CUPED variance reduction, and multi-hypothesis corrections into an integrated automated decision engine.</p>
+      <div class="formula-box">
+        $$\text{Pipeline: } \text{Power Sizing} \to \text{MD5 Hashing} \to \text{SRM Guardrail} \to \text{CUPED Adjustment} \to \text{Welch t-Test}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="20" width="55" height="35" rx="3" fill="#f0f9ff" stroke="#0284c7"/>
+          <text x="37" y="38" fill="#0369a1" font-size="8" font-weight="bold" text-anchor="middle">1. Sizing</text>
+          <path d="M 65 37 L 78 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <rect x="80" y="20" width="55" height="35" rx="3" fill="#fee2e2" stroke="#ef4444"/>
+          <text x="107" y="38" fill="#b91c1c" font-size="8" font-weight="bold" text-anchor="middle">2. SRM Check</text>
+          <path d="M 135 37 L 148 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <rect x="150" y="20" width="55" height="35" rx="3" fill="#ecfdf5" stroke="#059669"/>
+          <text x="177" y="38" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">3. CUPED</text>
+          <path d="M 205 37 L 218 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <rect x="220" y="20" width="52" height="35" rx="3" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="246" y="38" fill="#6b21a8" font-size="8" font-weight="bold" text-anchor="middle">4. Decision</text>
+        </svg>
+        <div class="diagram-caption">Automated Enterprise Experimentation Verification Pipeline</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">run_experiment_pipeline</span>(df_exp, df_pre):
+    <span class="cm"># 1. SRM Check</span>
+    n_a, n_b = (df_exp[<span class="str">'variant'</span>] == <span class="str">'A'</span>).<span class="fn">sum</span>(), (df_exp[<span class="str">'variant'</span>] == <span class="str">'B'</span>).<span class="fn">sum</span>()
+    _, srm_p = stats.<span class="fn">chisquare</span>([n_a, n_b])
+    <span class="kw">assert</span> srm_p > <span class="num">0.001</span>, <span class="str">"SRM detected!"</span>
+    <span class="cm"># 2. CUPED Adjustment & Welch Test</span>
+    y_cuped = cuped_transform(df_exp[<span class="str">'metric'</span>].values, df_pre[<span class="str">'pre_metric'</span>].values)
+    <span class="kw">return</span> stats.<span class="fn">ttest_ind</span>(y_cuped[df_exp[<span class="str">'variant'</span>]==<span class="str">'B'</span>], y_cuped[df_exp[<span class="str">'variant'</span>]==<span class="str">'A'</span>], equal_var=<span class="kw">False</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>EconML & CausalML:</strong> Modern causal ML libraries (Microsoft EconML, Uber CausalML) leverage Double Machine Learning (DML) to estimate Heterogeneous Treatment Effects (HTE) across customer subsegments.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

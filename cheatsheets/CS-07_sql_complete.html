@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-07: SQL Complete Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #2563eb;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #1d4ed8;
+      --code-bg: #f4f4f5;
+      --tag-bg: #dbeafe;
+      --tag-color: #1e40af;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #1e40af, #2563eb, #0891b2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Cards */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #93c5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #bfdbfe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #1d4ed8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagrams */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+
+    /* Syntax Highlighting */
+    .kw { color: #2563eb; font-weight: 700; }
+    .fn { color: #7c3aed; font-weight: 600; }
+    .str { color: #059669; }
+    .cm { color: #71717a; font-style: italic; }
+    .num { color: #d97706; }
+    .col { color: #0f172a; font-weight: 600; }
+
+    /* Callouts */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #2563eb !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-07: SQL Complete Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 1: Programming & CS Foundations • ANSI SQL • Window Functions • CTEs • Execution Order • Indexing • Analytical Queries</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 1: CS Foundations</span>
+      <span class="badge badge-code">Ref: CS-07</span>
+      <span class="badge badge-boxes">29 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 29 Boxes -->
+  <div class="grid-container">
+    <!-- BOX 01: SELECT & Logical Execution Order -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> SELECT & Logical Execution Order</span>
+        <span class="card-tag">Query Pipeline</span>
+      </div>
+      <p class="def-text">SQL is a <strong>declarative language</strong> where clauses are written lexically in one order, but evaluated logically by the relational query engine in a strict pipeline: <strong>FROM &rarr; ON &rarr; JOIN &rarr; WHERE &rarr; GROUP BY &rarr; HAVING &rarr; SELECT &rarr; DISTINCT &rarr; ORDER BY &rarr; LIMIT</strong>. Column aliases declared in <code>SELECT</code> cannot be referenced in <code>WHERE</code> or <code>GROUP BY</code> because those stages execute earlier in the pipeline.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="5" y="10" width="58" height="28" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="34" y="27" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">1. FROM/JOIN</text>
+  <path d="M 63 24 L 74 24" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="78" y="10" width="54" height="28" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="105" y="27" font-size="9" font-weight="bold" fill="#334155" text-anchor="middle">2. WHERE</text>
+  <path d="M 132 24 L 143 24" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="147" y="10" width="60" height="28" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="177" y="27" font-size="9" font-weight="bold" fill="#334155" text-anchor="middle">3. GROUP BY</text>
+  <path d="M 207 24 L 218 24" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="222" y="10" width="52" height="28" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="248" y="27" font-size="9" font-weight="bold" fill="#334155" text-anchor="middle">4. HAVING</text>
+  <path d="M 248 38 L 248 48 L 34 48 L 34 52" stroke="#64748b" stroke-width="1.2" fill="none" marker-end="url(#arrow-slate)"/>
+  <rect x="5" y="52" width="58" height="28" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="34" y="69" font-size="9" font-weight="bold" fill="#92400e" text-anchor="middle">5. SELECT</text>
+  <path d="M 63 66 L 74 66" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="78" y="52" width="58" height="28" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="107" y="69" font-size="9" font-weight="bold" fill="#334155" text-anchor="middle">6. DISTINCT</text>
+  <path d="M 136 66 L 147 66" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="151" y="52" width="60" height="28" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="181" y="69" font-size="9" font-weight="bold" fill="#334155" text-anchor="middle">7. ORDER BY</text>
+  <path d="M 211 66 L 222 66" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="226" y="52" width="48" height="28" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="250" y="69" font-size="9" font-weight="bold" fill="#065f46" text-anchor="middle">8. LIMIT</text>
+</svg>
+        <div class="diagram-caption">SQL Logical Query Execution Pipeline</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm">-- Execution order: FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY</span>
+<span class="kw">SELECT</span> <span class="col">dept_id</span>, <span class="fn">AVG</span>(<span class="col">salary</span>) <span class="kw">AS</span> avg_sal
+<span class="kw">FROM</span> <span class="col">employees</span>
+<span class="kw">WHERE</span> <span class="col">status</span> = <span class="str">'ACTIVE'</span>
+<span class="kw">GROUP BY</span> <span class="col">dept_id</span>
+<span class="kw">HAVING</span> <span class="fn">AVG</span>(<span class="col">salary</span>) &gt; <span class="num">75000</span>
+<span class="kw">ORDER BY</span> avg_sal <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="num">5</span> <span class="kw">OFFSET</span> <span class="num">0</span>;</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Alias Visibility Trap:</strong> Aliases created in <code>SELECT</code> cannot be used in <code>WHERE</code> clauses because <code>WHERE</code> executes before <code>SELECT</code>. However, PostgreSQL and MySQL permit aliases in <code>ORDER BY</code> and <code>GROUP BY</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: WHERE Clause & Tri-State Logic -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> WHERE Clause & Tri-State Logic</span>
+        <span class="card-tag">Predicate Logic</span>
+      </div>
+      <p class="def-text">Relational SQL operates on <strong>Three-Valued Logic (3VL)</strong> where Boolean predicates evaluate to <code>TRUE</code>, <code>FALSE</code>, or <code>UNKNOWN</code>. Comparisons involving <code>NULL</code> (such as <code>NULL = NULL</code> or <code>val != NULL</code>) always yield <code>UNKNOWN</code>. A <code>WHERE</code> filter keeps rows strictly when the predicate evaluates to <code>TRUE</code>; both <code>FALSE</code> and <code>UNKNOWN</code> rows are filtered out.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="75" height="45" rx="5" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="52" y="34" font-size="11" font-weight="bold" fill="#065f46" text-anchor="middle">TRUE</text>
+  <text x="52" y="48" font-size="9" fill="#047857" text-anchor="middle">Row Preserved</text>
+  
+  <rect x="102" y="15" width="75" height="45" rx="5" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="139" y="34" font-size="11" font-weight="bold" fill="#991b1b" text-anchor="middle">FALSE</text>
+  <text x="139" y="48" font-size="9" fill="#b91c1c" text-anchor="middle">Row Discarded</text>
+  
+  <rect x="190" y="15" width="75" height="45" rx="5" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="227" y="34" font-size="11" font-weight="bold" fill="#92400e" text-anchor="middle">UNKNOWN</text>
+  <text x="227" y="48" font-size="9" fill="#b45309" text-anchor="middle">Row Discarded</text>
+</svg>
+        <div class="diagram-caption">Three-Valued Logic Evaluation in WHERE</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">SELECT</span> * <span class="kw">FROM</span> <span class="col">orders</span>
+<span class="kw">WHERE</span> <span class="col">total_amount</span> <span class="kw">BETWEEN</span> <span class="num">100</span> <span class="kw">AND</span> <span class="num">500</span>
+  <span class="kw">AND</span> <span class="col">status</span> <span class="kw">IN</span> (<span class="str">'PAID'</span>, <span class="str">'SHIPPED'</span>)
+  <span class="kw">AND</span> <span class="col">customer_email</span> <span class="kw">ILIKE</span> <span class="str">'%@corp.com'</span>
+  <span class="kw">AND</span> <span class="col">discount_rate</span> <span class="kw">IS NOT NULL</span>;</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>NOT IN with NULL Trap:</strong> If a subquery returns a single <code>NULL</code>, <code>x NOT IN (subquery)</code> evaluates to <code>UNKNOWN</code> for all rows, returning an empty result set! Always use <code>NOT EXISTS</code> instead.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Aggregations & Vector Collapse -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Aggregations & Vector Collapse</span>
+        <span class="card-tag">Summaries</span>
+      </div>
+      <p class="def-text">Aggregate functions collapse a multiset or column vector into a single scalar metric. Standard functions: <code>COUNT(*)</code>, <code>COUNT(col)</code>, <code>COUNT(DISTINCT col)</code>, <code>SUM()</code>, <code>AVG()</code>, <code>MIN()</code>, <code>MAX()</code>, and string concats (<code>STRING_AGG</code> in Postgres, <code>GROUP_CONCAT</code> in MySQL). All numeric aggregates automatically ignore <code>NULL</code> values except <code>COUNT(*)</code>.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="12" width="75" height="50" rx="4" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <text x="52" y="27" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Input Vector</text>
+  <text x="52" y="40" font-size="8.5" fill="#3b82f6" text-anchor="middle">[10, 20, NULL, 30]</text>
+  <text x="52" y="52" font-size="8" fill="#64748b" text-anchor="middle">4 Total Rows</text>
+  
+  <path d="M 95 37 L 165 37" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="130" y="31" font-size="9" font-weight="bold" fill="#2563eb" text-anchor="middle">AGGREGATE</text>
+  
+  <rect x="175" y="15" width="90" height="44" rx="6" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="220" y="32" font-size="9.5" font-weight="bold" fill="#065f46" text-anchor="middle">COUNT(*) = 4</text>
+  <text x="220" y="45" font-size="9" font-weight="bold" fill="#047857" text-anchor="middle">AVG = 20.0 (sum/3)</text>
+</svg>
+        <div class="diagram-caption">Column Vector to Scalar Metric Collapse</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">SELECT</span>
+  <span class="fn">COUNT</span>(*)                   <span class="kw">AS</span> total_records,
+  <span class="fn">COUNT</span>(<span class="col">bonus</span>)              <span class="kw">AS</span> non_null_bonuses,
+  <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> <span class="col">dept_id</span>)   <span class="kw">AS</span> num_departments,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(<span class="col">salary</span>), <span class="num">2</span>)      <span class="kw">AS</span> mean_salary,
+  <span class="fn">STRING_AGG</span>(<span class="col">name</span>, <span class="str">', '</span>)     <span class="kw">AS</span> staff_names
+<span class="kw">FROM</span> <span class="col">employees</span>;</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>COUNT(*) vs COUNT(col):</strong> <code>COUNT(*)</code> tallies every physical row in the partition. <code>COUNT(col)</code> counts only rows where <code>col IS NOT NULL</code>. Never use <code>COUNT(col)</code> when total row volume is required.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: GROUP BY & HAVING Partitions -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> GROUP BY & HAVING Partitions</span>
+        <span class="card-tag">Bucketing</span>
+      </div>
+      <p class="def-text"><code>GROUP BY</code> partitions dataset rows into distinct equivalence buckets matching unique key expressions. Non-aggregated columns in <code>SELECT</code> must strictly appear in the <code>GROUP BY</code> clause. <code>HAVING</code> filters these summarized buckets based on aggregate criteria, whereas <code>WHERE</code> filters individual source rows prior to aggregation.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="65" height="45" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="47" y="32" font-size="9" font-weight="bold" fill="#334155" text-anchor="middle">Source Rows</text>
+  <text x="47" y="46" font-size="8" fill="#64748b" text-anchor="middle">10,000 items</text>
+  
+  <path d="M 82 37 L 115 37" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  
+  <rect x="120" y="15" width="65" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="152" y="32" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">GROUP BY</text>
+  <text x="152" y="46" font-size="8" fill="#1e40af" text-anchor="middle">12 Buckets</text>
+  
+  <path d="M 187 37 L 210 37" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+  
+  <rect x="215" y="15" width="55" height="45" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="242" y="32" font-size="9" font-weight="bold" fill="#065f46" text-anchor="middle">HAVING</text>
+  <text x="242" y="46" font-size="8" fill="#047857" text-anchor="middle">4 Passed</text>
+</svg>
+        <div class="diagram-caption">Row Partitioning & Post-Aggregation Filter</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">SELECT</span> 
+  <span class="col">dept_id</span>, 
+  <span class="col">job_title</span>,
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> headcount,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(<span class="col">salary</span>), <span class="num">2</span>) <span class="kw">AS</span> avg_sal
+<span class="kw">FROM</span> <span class="col">employees</span>
+<span class="kw">WHERE</span> <span class="col">hire_date</span> &gt;= <span class="str">'2020-01-01'</span>
+<span class="kw">GROUP BY</span> <span class="col">dept_id</span>, <span class="col">job_title</span>
+<span class="kw">HAVING</span> <span class="fn">COUNT</span>(*) &gt;= <span class="num">5</span> <span class="kw">AND</span> <span class="fn">AVG</span>(<span class="col">salary</span>) &gt; <span class="num">80000</span>;</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Early Filtering Best Practice:</strong> Never place static column filters in <code>HAVING</code>! Always filter in <code>WHERE</code> so the database prunes rows before hash table allocation and grouping.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Complete SQL Joins Architecture -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Complete SQL Joins Architecture</span>
+        <span class="card-tag">Relational Algebra</span>
+      </div>
+      <p class="def-text">Joins combine columns from relations via predicates. <strong>INNER JOIN</strong> outputs rows where keys match in both; <strong>LEFT JOIN</strong> preserves all left rows, NULL-padding missing right attributes; <strong>RIGHT JOIN</strong> preserves right; <strong>FULL OUTER</strong> preserves both; <strong>CROSS JOIN</strong> computes Cartesian product ($N \times M$); <strong>SELF JOIN</strong> relates rows within the same table.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <!-- Left Join -->
+  <circle cx="36" cy="35" r="22" fill="#bfdbfe" fill-opacity="0.7" stroke="#2563eb" stroke-width="1.5"/>
+  <circle cx="62" cy="35" r="22" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="49" y="67" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">LEFT JOIN</text>
+  
+  <!-- Inner Join -->
+  <circle cx="125" cy="35" r="22" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <circle cx="151" cy="35" r="22" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <path d="M 138 18 A 22 22 0 0 1 138 52 A 22 22 0 0 1 138 18" fill="#3b82f6" fill-opacity="0.8"/>
+  <text x="138" y="67" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">INNER JOIN</text>
+  
+  <!-- Full Outer Join -->
+  <circle cx="214" cy="35" r="22" fill="#a7f3d0" fill-opacity="0.7" stroke="#10b981" stroke-width="1.5"/>
+  <circle cx="240" cy="35" r="22" fill="#a7f3d0" fill-opacity="0.7" stroke="#10b981" stroke-width="1.5"/>
+  <text x="227" y="67" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">FULL OUTER</text>
+</svg>
+        <div class="diagram-caption">Relational Join Matching Semantics</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">SELECT</span> 
+  e.<span class="col">name</span>, d.<span class="col">dept_name</span>, m.<span class="col">name</span> <span class="kw">AS</span> manager_name
+<span class="kw">FROM</span> <span class="col">employees</span> e
+<span class="kw">LEFT JOIN</span> <span class="col">departments</span> d <span class="kw">ON</span> e.<span class="col">dept_id</span> = d.<span class="col">id</span>
+<span class="kw">LEFT JOIN</span> <span class="col">employees</span> m <span class="kw">ON</span> e.<span class="col">manager_id</span> = m.<span class="col">id</span>;</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Join Fan-Out Multiplier:</strong> Joining on duplicate or non-unique keys triggers multiplicative row expansion (1-to-many &rarr; fan-out), creating duplicated rows and corrupting downstream <code>SUM()</code> calculations.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Subqueries & Correlated Loops -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Subqueries & Correlated Loops</span>
+        <span class="card-tag">Nested Logic</span>
+      </div>
+      <p class="def-text">Subqueries execute within outer queries as scalar expressions, derived inline tables (<code>FROM (SELECT ...)</code>), or predicate filters (<code>WHERE col IN (...)</code>). A <strong>correlated subquery</strong> references outer table columns inside its body, requiring row-by-row logical evaluation unless rewritten as an optimized join by the query planner.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="12" width="105" height="50" rx="5" fill="#f8fafc" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="67" y="28" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">Outer Query Row</text>
+  <text x="67" y="42" font-size="8" fill="#475569" text-anchor="middle">e.dept_id = 10</text>
+  
+  <path d="M 120 30 L 160 30" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M 160 46 L 120 46" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+  
+  <rect x="165" y="12" width="100" height="50" rx="5" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="215" y="28" font-size="9" font-weight="bold" fill="#065f46" text-anchor="middle">Inner Evaluation</text>
+  <text x="215" y="42" font-size="8" fill="#047857" text-anchor="middle">AVG(salary) for dept 10</text>
+</svg>
+        <div class="diagram-caption">Correlated Query Parameter Binding Loop</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm">-- Employees earning above their department average</span>
+<span class="kw">SELECT</span> e.<span class="col">name</span>, e.<span class="col">salary</span>, e.<span class="col">dept_id</span>
+<span class="kw">FROM</span> <span class="col">employees</span> e
+<span class="kw">WHERE</span> e.<span class="col">salary</span> &gt; (
+  <span class="kw">SELECT</span> <span class="fn">AVG</span>(sub.<span class="col">salary</span>)
+  <span class="kw">FROM</span> <span class="col">employees</span> sub
+  <span class="kw">WHERE</span> sub.<span class="col">dept_id</span> = e.<span class="col">dept_id</span>
+);</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>EXISTS Short-Circuiting:</strong> <code>EXISTS</code> halts index traversal immediately upon matching the first row, avoiding scanning the remaining partition. Prefer <code>EXISTS</code> over <code>IN</code> for large tables.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Common Table Expressions (CTEs) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Common Table Expressions (CTEs)</span>
+        <span class="card-tag">Modular Queries</span>
+      </div>
+      <p class="def-text">CTEs (<code>WITH</code> syntax) provide modular, reusable subqueries named within statement scope. <strong>Recursive CTEs</strong> traverse graphs, organizational trees, and hierarchical paths by executing an anchor member once, followed by repeated execution of a recursive member combined via <code>UNION ALL</code> until zero rows are produced.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="10" width="115" height="25" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="72" y="26" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Anchor: Root Level (Lvl 1)</text>
+  
+  <path d="M 72 35 L 72 45" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  
+  <rect x="15" y="46" width="115" height="25" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="72" y="62" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Recursive: Child Reports</text>
+  
+  <path d="M 130 58 C 158 58, 158 18, 133 18" stroke="#8b5cf6" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <text x="165" y="40" font-size="8" font-weight="bold" fill="#7c3aed" text-anchor="middle">Iterate</text>
+  
+  <rect x="195" y="24" width="75" height="34" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+  <text x="232" y="44" font-size="9" font-weight="bold" fill="#1e293b" text-anchor="middle">Final Hierarchy</text>
+</svg>
+        <div class="diagram-caption">Recursive CTE Anchor & Step Traversal</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">WITH RECURSIVE</span> emp_hierarchy <span class="kw">AS</span> (
+  <span class="cm">-- Anchor Member</span>
+  <span class="kw">SELECT</span> <span class="col">id</span>, <span class="col">name</span>, <span class="col">manager_id</span>, <span class="num">1</span> <span class="kw">AS</span> level
+  <span class="kw">FROM</span> <span class="col">employees</span> <span class="kw">WHERE</span> <span class="col">manager_id</span> <span class="kw">IS NULL</span>
+  <span class="kw">UNION ALL</span>
+  <span class="cm">-- Recursive Member</span>
+  <span class="kw">SELECT</span> e.<span class="col">id</span>, e.<span class="col">name</span>, e.<span class="col">manager_id</span>, h.<span class="col">level</span> + <span class="num">1</span>
+  <span class="kw">FROM</span> <span class="col">employees</span> e
+  <span class="kw">JOIN</span> emp_hierarchy h <span class="kw">ON</span> e.<span class="col">manager_id</span> = h.<span class="col">id</span>
+)
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> emp_hierarchy <span class="kw">ORDER BY</span> level, id;</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Recursion Safety Limit:</strong> Circular parent-child relationships cause infinite loops. Modern databases allow guards like <code>WHERE level &lt; 50</code> or <code>CYCLE</code> clauses to prevent infinite recursion.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Window Functions: Ranking & Ties -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Window Functions: Ranking & Ties</span>
+        <span class="card-tag">Analytics</span>
+      </div>
+      <p class="def-text">Window ranking functions evaluate partitions without collapsing rows. <strong>ROW_NUMBER()</strong> produces distinct sequential integers; <strong>RANK()</strong> produces identical ranks for tied values, skipping subsequent numbers; <strong>DENSE_RANK()</strong> awards identical ranks to ties without gaps; <strong>NTILE(k)</strong> breaks partitions into $k$ balanced buckets.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="10" width="48" height="55" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="34" y="24" font-size="8" font-weight="bold" fill="#1e293b" text-anchor="middle">Score</text>
+  <text x="34" y="38" font-size="8" fill="#475569" text-anchor="middle">100</text>
+  <text x="34" y="49" font-size="8" fill="#475569" text-anchor="middle">100</text>
+  <text x="34" y="60" font-size="8" fill="#475569" text-anchor="middle">90</text>
+  
+  <rect x="62" y="10" width="62" height="55" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="93" y="24" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">ROW_NUM</text>
+  <text x="93" y="38" font-size="8" fill="#1e40af" text-anchor="middle">1</text>
+  <text x="93" y="49" font-size="8" fill="#1e40af" text-anchor="middle">2</text>
+  <text x="93" y="60" font-size="8" fill="#1e40af" text-anchor="middle">3</text>
+  
+  <rect x="130" y="10" width="65" height="55" fill="#fffbeb" stroke="#f59e0b"/>
+  <text x="162" y="24" font-size="8" font-weight="bold" fill="#92400e" text-anchor="middle">RANK</text>
+  <text x="162" y="38" font-size="8" fill="#92400e" text-anchor="middle">1 (tie)</text>
+  <text x="162" y="49" font-size="8" fill="#92400e" text-anchor="middle">1 (tie)</text>
+  <text x="162" y="60" font-size="8" fill="#b45309" text-anchor="middle">3 (skips 2)</text>
+  
+  <rect x="200" y="10" width="70" height="55" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="235" y="24" font-size="8" font-weight="bold" fill="#065f46" text-anchor="middle">DENSE_RANK</text>
+  <text x="235" y="38" font-size="8" fill="#065f46" text-anchor="middle">1</text>
+  <text x="235" y="49" font-size="8" fill="#065f46" text-anchor="middle">1</text>
+  <text x="235" y="60" font-size="8" fill="#065f46" text-anchor="middle">2 (no skip)</text>
+</svg>
+        <div class="diagram-caption">Ranking Functions Behavior on Duplicate Scores</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">SELECT</span>
+  <span class="col">dept_id</span>, <span class="col">name</span>, <span class="col">salary</span>,
+  <span class="fn">ROW_NUMBER</span>() <span class="kw">OVER</span> (
+    <span class="kw">PARTITION BY</span> <span class="col">dept_id</span> <span class="kw">ORDER BY</span> <span class="col">salary</span> <span class="kw">DESC</span>
+  ) <span class="kw">AS</span> rn,
+  <span class="fn">DENSE_RANK</span>() <span class="kw">OVER</span> (
+    <span class="kw">PARTITION BY</span> <span class="col">dept_id</span> <span class="kw">ORDER BY</span> <span class="col">salary</span> <span class="kw">DESC</span>
+  ) <span class="kw">AS</span> drk
+<span class="kw">FROM</span> <span class="col">employees</span>;</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Nth Highest Problem:</strong> Always select <code>DENSE_RANK()</code> when solving for the Nth highest salary. <code>RANK()</code> will skip rank N if multiple individuals tie for prior ranks.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Window Functions: Value Navigation -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Window Functions: Value Navigation</span>
+        <span class="card-tag">Inter-Row Access</span>
+      </div>
+      <p class="def-text">Value navigation functions retrieve attribute values across rows within a partition without self-joins. <strong>LAG(col, offset, default)</strong> inspects prior rows; <strong>LEAD()</strong> inspects succeeding rows; <strong>FIRST_VALUE()</strong> and <strong>LAST_VALUE()</strong> extract partition boundaries. These functions are essential for computing period-over-period financial deltas and churn analysis.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="18" width="65" height="36" rx="4" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <text x="47" y="33" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Row i - 1</text>
+  <text x="47" y="46" font-size="8" fill="#2563eb" text-anchor="middle">LAG(val, 1)</text>
+  <path d="M 80 36 L 105 36" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="110" y="14" width="65" height="44" rx="5" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="142" y="32" font-size="9.5" font-weight="bold" fill="#1e3a8a" text-anchor="middle">Current Row i</text>
+  <text x="142" y="46" font-size="8" fill="#1e3a8a" text-anchor="middle">Anchor Value</text>
+  <path d="M 175 36 L 200 36" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+  <rect x="205" y="18" width="65" height="36" rx="4" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.2"/>
+  <text x="237" y="33" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Row i + 1</text>
+  <text x="237" y="46" font-size="8" fill="#059669" text-anchor="middle">LEAD(val, 1)</text>
+</svg>
+        <div class="diagram-caption">Relative Pointer Navigation Across Partition Rows</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">SELECT</span>
+  <span class="col">trade_date</span>, <span class="col">price</span>,
+  <span class="fn">LAG</span>(<span class="col">price</span>, <span class="num">1</span>) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> <span class="col">trade_date</span>) <span class="kw">AS</span> prev_price,
+  <span class="col">price</span> - <span class="fn">LAG</span>(<span class="col">price</span>, <span class="num">1</span>) <span class="kw">OVER</span> (
+    <span class="kw">ORDER BY</span> <span class="col">trade_date</span>
+  ) <span class="kw">AS</span> price_diff
+<span class="kw">FROM</span> <span class="col">daily_quotes</span>;</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>LAST_VALUE Frame Trap:</strong> The default window frame terminates at <code>CURRENT ROW</code>! <code>LAST_VALUE()</code> will merely return the current row value unless you explicitly specify: <code>ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Window Aggregates & Moving Frames -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Window Aggregates & Moving Frames</span>
+        <span class="card-tag">Sliding Frames</span>
+      </div>
+      <p class="def-text">Window aggregation calculates metrics over moving subsets defined by frame clauses. <strong>ROWS</strong> counts exact physical row offsets; <strong>RANGE</strong> evaluates logical value differences along the order dimension. Frame bounds include <code>UNBOUNDED PRECEDING</code>, <code>n PRECEDING</code>, <code>CURRENT ROW</code>, <code>n FOLLOWING</code>, and <code>UNBOUNDED FOLLOWING</code>.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="20" width="260" height="35" rx="4" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <rect x="45" y="16" width="140" height="43" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="3,3"/>
+  <text x="115" y="32" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">ROWS BETWEEN 2 PRECEDING</text>
+  <text x="115" y="46" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">AND CURRENT ROW</text>
+  <circle cx="170" cy="37" r="6" fill="#ef4444"/>
+  <text x="170" y="58" font-size="7.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">Curr</text>
+</svg>
+        <div class="diagram-caption">Sliding Frame Definition over Ordered Sequence</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">SELECT</span>
+  <span class="col">log_date</span>, <span class="col">revenue</span>,
+  <span class="fn">AVG</span>(<span class="col">revenue</span>) <span class="kw">OVER</span> (
+    <span class="kw">ORDER BY</span> <span class="col">log_date</span>
+    <span class="kw">ROWS BETWEEN</span> <span class="num">6</span> <span class="kw">PRECEDING AND CURRENT ROW</span>
+  ) <span class="kw">AS</span> rolling_7d_avg
+<span class="kw">FROM</span> <span class="col">daily_financials</span>;</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Default Frame Trap:</strong> An <code>OVER (ORDER BY col)</code> clause defaults to <code>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code>. If multiple rows share identical ordering keys, they are summed simultaneously rather than one by one!</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: CASE WHEN Conditional Logic -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> CASE WHEN Conditional Logic</span>
+        <span class="card-tag">Branching & Pivots</span>
+      </div>
+      <p class="def-text">The <code>CASE</code> expression delivers conditional branching logic in SQL. <strong>Searched CASE</strong> evaluates arbitrary boolean predicates; <strong>Simple CASE</strong> compares an expression against discrete literals. Evaluation stops at the first matching <code>WHEN</code> branch (short-circuiting). <code>CASE</code> inside aggregate functions enables dynamic pivot matrices.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="20" width="60" height="35" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="45" y="41" font-size="9" font-weight="bold" fill="#1e293b" text-anchor="middle">CASE WHEN</text>
+  <path d="M 75 32 L 125 18" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+  <path d="M 75 42 L 125 56" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="130" y="8" width="135" height="24" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="197" y="24" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">status = 'PAID' &rarr; amount</text>
+  <rect x="130" y="44" width="135" height="24" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+  <text x="197" y="60" font-size="8.5" font-weight="bold" fill="#991b1b" text-anchor="middle">ELSE &rarr; 0 (Default)</text>
+</svg>
+        <div class="diagram-caption">Short-Circuit Conditional Branching Evaluation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm">-- Conditional aggregation (pivoting row metrics)</span>
+<span class="kw">SELECT</span>
+  <span class="col">dept_id</span>,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="col">seniority</span> = <span class="str">'SENIOR'</span> <span class="kw">THEN</span> <span class="num">1</span> <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) <span class="kw">AS</span> num_seniors,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="col">seniority</span> = <span class="str">'JUNIOR'</span> <span class="kw">THEN</span> <span class="num">1</span> <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) <span class="kw">AS</span> num_juniors
+<span class="kw">FROM</span> <span class="col">employees</span>
+<span class="kw">GROUP BY</span> <span class="col">dept_id</span>;</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Omitted ELSE Yields NULL:</strong> If no <code>ELSE</code> is declared and no <code>WHEN</code> conditions match, <code>CASE</code> returns <code>NULL</code>. In <code>SUM()</code>, use <code>ELSE 0</code>; in <code>COUNT()</code>, omitting <code>ELSE</code> conveniently ignores unmatched rows!</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: NULL Handling & Missing Data -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> NULL Handling & Missing Data</span>
+        <span class="card-tag">Data Integrity</span>
+      </div>
+      <p class="def-text"><code>NULL</code> signifies the absence of a value, not zero or empty string. Standard equality <code>x = NULL</code> is invalid and produces <code>UNKNOWN</code>. <strong>COALESCE(a, b, c)</strong> returns the first non-NULL expression from left to right. <strong>NULLIF(a, b)</strong> returns <code>NULL</code> if $a = b$, otherwise returning $a$ (critical for preventing division-by-zero crashes).</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="18" width="55" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="42" y="35" font-size="8.5" fill="#64748b" text-anchor="middle">col_a</text>
+  <text x="42" y="49" font-size="8.5" font-weight="bold" fill="#ef4444" text-anchor="middle">NULL</text>
+  <path d="M 70 38 L 95 38" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="100" y="18" width="55" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="127" y="35" font-size="8.5" fill="#64748b" text-anchor="middle">col_b</text>
+  <text x="127" y="49" font-size="8.5" font-weight="bold" fill="#ef4444" text-anchor="middle">NULL</text>
+  <path d="M 155 38 L 180 38" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="185" y="14" width="80" height="48" rx="5" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+  <text x="225" y="32" font-size="8.5" fill="#047857" text-anchor="middle">COALESCE()</text>
+  <text x="225" y="49" font-size="10" font-weight="bold" fill="#065f46" text-anchor="middle">'Default Val'</text>
+</svg>
+        <div class="diagram-caption">COALESCE Left-to-Right Non-NULL Fallback</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm">-- Safe division & default replacement</span>
+<span class="kw">SELECT</span>
+  <span class="col">account_id</span>,
+  <span class="fn">COALESCE</span>(<span class="col">phone</span>, <span class="col">email</span>, <span class="str">'UNREACHABLE'</span>) <span class="kw">AS</span> contact,
+  <span class="col">total_sales</span> / <span class="fn">NULLIF</span>(<span class="col">total_orders</span>, <span class="num">0</span>) <span class="kw">AS</span> avg_order_val
+<span class="kw">FROM</span> <span class="col">merchant_stats</span>;</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>NULL Arithmetic Propagation:</strong> Any arithmetic operation with <code>NULL</code> yields <code>NULL</code>: <code>100 + NULL &rarr; NULL</code>. Always wrap nullable columns in <code>COALESCE(bonus, 0)</code> before addition.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: String Manipulation Functions -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> String Manipulation Functions</span>
+        <span class="card-tag">String Processing</span>
+      </div>
+      <p class="def-text">SQL provides comprehensive functions for string cleaning, tokenization, and regex matching. Key standards: <strong>CONCAT()</strong>, <strong>SUBSTRING(str FROM pos FOR len)</strong> (1-indexed), <strong>TRIM()</strong>, <strong>UPPER() / LOWER()</strong>, <strong>REPLACE()</strong>, <strong>SPLIT_PART()</strong>, and <strong>REGEXP_REPLACE()</strong>. Concatenating with standard <code>+</code> or <code>||</code> can fail if nulls are present.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="16" width="60" height="42" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="45" y="32" font-size="8" fill="#64748b" text-anchor="middle">Raw String</text>
+  <text x="45" y="47" font-size="8.5" font-weight="bold" fill="#334155" text-anchor="middle">' User_99 '</text>
+  <path d="M 75 37 L 105 37" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="110" y="16" width="60" height="42" rx="4" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="140" y="32" font-size="8" fill="#1e40af" text-anchor="middle">TRIM/LOWER</text>
+  <text x="140" y="47" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">'user_99'</text>
+  <path d="M 170 37 L 200 37" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+  <rect x="205" y="16" width="60" height="42" rx="4" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="235" y="32" font-size="8" fill="#065f46" text-anchor="middle">SPLIT_PART</text>
+  <text x="235" y="47" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">'99'</text>
+</svg>
+        <div class="diagram-caption">Text Tokenization & Normalization Flow</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">SELECT</span>
+  <span class="fn">CONCAT_WS</span>(<span class="str">' '</span>, <span class="col">first_name</span>, <span class="col">last_name</span>) <span class="kw">AS</span> full_name,
+  <span class="fn">LOWER</span>(<span class="fn">TRIM</span>(<span class="col">email</span>))                  <span class="kw">AS</span> clean_email,
+  <span class="fn">SPLIT_PART</span>(<span class="col">email</span>, <span class="str">'@'</span>, <span class="num">2</span>)             <span class="kw">AS</span> domain,
+  <span class="fn">REGEXP_REPLACE</span>(<span class="col">phone</span>, <span class="str">'[^0-9]'</span>, <span class="str">''</span>, <span class="str">'g'</span>) <span class="kw">AS</span> digits_only
+<span class="kw">FROM</span> <span class="col">customers</span>;</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>CONCAT_WS Safety:</strong> Standard <code>CONCAT(a, b)</code> returns NULL if any argument is NULL in MySQL/Oracle. <code>CONCAT_WS(sep, a, b)</code> automatically skips NULL values and inserts delimiters.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Date & Timestamp Operations -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Date & Timestamp Operations</span>
+        <span class="card-tag">Temporal Data</span>
+      </div>
+      <p class="def-text">Temporal calculations require careful manipulation of timestamps, dates, and intervals. <strong>DATE_TRUNC('month', ts)</strong> resets lower temporal units to their period start boundary. <strong>EXTRACT(field FROM ts)</strong> parses integer components. <strong>AGE()</strong> or <strong>DATEDIFF()</strong> calculates intervals between timestamps.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="16" width="80" height="42" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="55" y="32" font-size="8" fill="#64748b" text-anchor="middle">2026-09-16 15:42</text>
+  <text x="55" y="47" font-size="8.5" font-weight="bold" fill="#334155" text-anchor="middle">Raw Timestamp</text>
+  <path d="M 95 37 L 140 37" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="117" y="30" font-size="7.5" font-weight="bold" fill="#2563eb" text-anchor="middle">TRUNC 'month'</text>
+  <rect x="145" y="16" width="120" height="42" rx="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="205" y="32" font-size="8" fill="#1e40af" text-anchor="middle">Period Start Boundary</text>
+  <text x="205" y="47" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">2026-09-01 00:00:00</text>
+</svg>
+        <div class="diagram-caption">DATE_TRUNC Period Boundary Normalization</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm">-- Monthly cohort grouping & interval arithmetic</span>
+<span class="kw">SELECT</span>
+  <span class="fn">DATE_TRUNC</span>(<span class="str">'month'</span>, <span class="col">created_at</span>) <span class="kw">AS</span> signup_month,
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> new_users,
+  <span class="fn">CURRENT_DATE</span> - <span class="kw">INTERVAL</span> <span class="str">'30 days'</span> <span class="kw">AS</span> cutoff_30d
+<span class="kw">FROM</span> <span class="col">users</span>
+<span class="kw">WHERE</span> <span class="col">created_at</span> &gt;= <span class="fn">NOW</span>() - <span class="kw">INTERVAL</span> <span class="str">'1 year'</span>
+<span class="kw">GROUP BY</span> <span class="fn">DATE_TRUNC</span>(<span class="str">'month'</span>, <span class="col">created_at</span>);</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Timezone Conversion Pitfall:</strong> Always convert timestamps to UTC before storing: <code>ts AT TIME ZONE 'UTC'</code>. Grouping by date without specifying timezones causes transactions near midnight to shift across days.</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: Type Casting & SARGability -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Type Casting & SARGability</span>
+        <span class="card-tag">Type System</span>
+      </div>
+      <p class="def-text">Data type conversion uses ANSI <strong>CAST(col AS type)</strong> or dialect shortcuts like Postgres <code>::type</code>. <strong>TRY_CAST()</strong> returns <code>NULL</code> instead of aborting the query upon malformed input. SARGability (Search Argument Ability) dictates that applying functions or explicit casts on indexed columns prevents B-Tree index scans.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="115" height="45" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+  <text x="72" y="32" font-size="8.5" font-weight="bold" fill="#991b1b" text-anchor="middle">Non-SARGable</text>
+  <text x="72" y="47" font-size="8" fill="#b91c1c" text-anchor="middle">WHERE DATE(created) = '..'</text>
+  <text x="72" y="56" font-size="7.5" fill="#ef4444" text-anchor="middle">&rarr; Full Table Scan</text>
+  <rect x="150" y="15" width="115" height="45" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="207" y="32" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">SARGable Index Friendly</text>
+  <text x="207" y="47" font-size="8" fill="#047857" text-anchor="middle">WHERE created &gt;= '..'</text>
+  <text x="207" y="56" font-size="7.5" fill="#10b981" text-anchor="middle">&rarr; Fast Index Range Scan</text>
+</svg>
+        <div class="diagram-caption">SARGable Predicate Optimization Comparison</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm">-- Safe type casting & index-friendly date filter</span>
+<span class="kw">SELECT</span> 
+  <span class="fn">CAST</span>(<span class="col">raw_price</span> <span class="kw">AS</span> <span class="kw">NUMERIC</span>(<span class="num">10</span>,<span class="num">2</span>)) <span class="kw">AS</span> price_num,
+  <span class="col">user_id</span>::<span class="kw">BIGINT</span> <span class="kw">AS</span> uid
+<span class="kw">FROM</span> <span class="col">staged_events</span>
+<span class="kw">WHERE</span> <span class="col">created_at</span> &gt;= <span class="str">'2026-01-01'</span>::<span class="kw">DATE</span>
+  <span class="kw">AND</span> <span class="col">created_at</span> &lt; <span class="str">'2026-02-01'</span>::<span class="kw">DATE</span>;</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Implicit Cast Performance Hit:</strong> Comparing a <code>VARCHAR</code> column against an integer literal causes implicit type coercion, transforming the query into a non-SARGable full table scan!</span>
+      </div>
+    </div>
+
+    <!-- BOX 16: Set Operations (UNION / INTERSECT) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> Set Operations (UNION / INTERSECT)</span>
+        <span class="card-tag">Set Theory</span>
+      </div>
+      <p class="def-text">Set operators combine result sets with matching schemas. <strong>UNION</strong> combines sets and performs expensive sorting/hashing to eliminate duplicates; <strong>UNION ALL</strong> appends sets directly, retaining duplicates with $O(1)$ memory overhead. <strong>INTERSECT</strong> outputs rows common to both; <strong>EXCEPT / MINUS</strong> subtracts right rows from left.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="45" cy="35" r="22" fill="#bfdbfe" fill-opacity="0.6" stroke="#2563eb" stroke-width="1.5"/>
+  <circle cx="75" cy="35" r="22" fill="#bfdbfe" fill-opacity="0.6" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="60" y="67" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">UNION (All distinct)</text>
+  <circle cx="150" cy="35" r="22" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <circle cx="178" cy="35" r="22" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <path d="M 164 19 A 22 22 0 0 1 164 51 A 22 22 0 0 1 164 19" fill="#10b981" fill-opacity="0.8"/>
+  <text x="164" y="67" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">INTERSECT</text>
+  <circle cx="235" cy="35" r="22" fill="#fca5a5" fill-opacity="0.6" stroke="#ef4444" stroke-width="1.5"/>
+  <circle cx="260" cy="35" r="22" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="245" y="67" font-size="8.5" font-weight="bold" fill="#991b1b" text-anchor="middle">EXCEPT (A - B)</text>
+</svg>
+        <div class="diagram-caption">Set Theoretic Union, Intersection and Difference</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm">-- High-performance stream concatenation</span>
+<span class="kw">SELECT</span> <span class="col">id</span>, <span class="col">amount</span>, <span class="str">'ONLINE'</span> <span class="kw">AS</span> channel <span class="kw">FROM</span> <span class="col">web_orders</span>
+<span class="kw">UNION ALL</span>
+<span class="kw">SELECT</span> <span class="col">id</span>, <span class="col">amount</span>, <span class="str">'STORE'</span>  <span class="kw">AS</span> channel <span class="kw">FROM</span> <span class="col">pos_orders</span>
+<span class="kw">ORDER BY</span> <span class="col">id</span>;</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Default to UNION ALL:</strong> Always use <code>UNION ALL</code> unless deduplication is strictly necessary. Plain <code>UNION</code> incurs costly memory sorting and temporary disk spillage to purge duplicate rows.</span>
+      </div>
+    </div>
+
+    <!-- BOX 17: Data Manipulation Language (DML) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Data Manipulation Language (DML)</span>
+        <span class="card-tag">Write Operations</span>
+      </div>
+      <p class="def-text">DML alters data rows within tables: <strong>INSERT INTO ... VALUES / SELECT</strong> adds records; <strong>UPDATE ... SET ... WHERE</strong> mutates existing columns; <strong>DELETE FROM ... WHERE</strong> removes matched rows; <strong>TRUNCATE</strong> deallocates table storage directly. <strong>UPSERT</strong> (<code>ON CONFLICT DO UPDATE</code>) executes atomic idempotence.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="70" height="45" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="50" y="33" font-size="9" font-weight="bold" fill="#065f46" text-anchor="middle">INSERT</text>
+  <text x="50" y="47" font-size="8" fill="#047857" text-anchor="middle">+ New Row</text>
+  <rect x="105" y="15" width="70" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="140" y="33" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">UPDATE</text>
+  <text x="140" y="47" font-size="8" fill="#2563eb" text-anchor="middle">Mutate In-Place</text>
+  <rect x="195" y="15" width="70" height="45" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="230" y="33" font-size="9" font-weight="bold" fill="#991b1b" text-anchor="middle">DELETE</text>
+  <text x="230" y="47" font-size="8" fill="#b91c1c" text-anchor="middle">Purge Matched</text>
+</svg>
+        <div class="diagram-caption">Primary DML State Transition Lifecycle</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm">-- Atomic UPSERT pattern in modern SQL</span>
+<span class="kw">INSERT INTO</span> <span class="col">user_metrics</span> (<span class="col">user_id</span>, <span class="col">login_count</span>, <span class="col">last_login</span>)
+<span class="kw">VALUES</span> (<span class="num">1042</span>, <span class="num">1</span>, <span class="fn">NOW</span>())
+<span class="kw">ON CONFLICT</span> (<span class="col">user_id</span>) <span class="kw">DO UPDATE SET</span>
+  <span class="col">login_count</span> = <span class="col">user_metrics</span>.<span class="col">login_count</span> + <span class="num">1</span>,
+  <span class="col">last_login</span> = <span class="fn">EXCLUDED</span>.<span class="col">last_login</span>;</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>TRUNCATE vs DELETE:</strong> <code>TRUNCATE</code> is a DDL operation that bypasses row deletion triggers and cannot be rolled back in some relational engines. Always test table locks before truncating production tables.</span>
+      </div>
+    </div>
+
+    <!-- BOX 18: Data Definition Language (DDL) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> Data Definition Language (DDL)</span>
+        <span class="card-tag">Schema Architecture</span>
+      </div>
+      <p class="def-text">DDL defines structural schemas, relations, and integrity rules. <strong>CREATE TABLE</strong> establishes data types and constraints (<code>PRIMARY KEY</code>, <code>FOREIGN KEY</code>, <code>UNIQUE</code>, <code>NOT NULL</code>, <code>CHECK</code>). <strong>ALTER TABLE</strong> modifies schemas. <strong>CREATE INDEX</strong> constructs auxiliary search structures (e.g. B-Tree, GIN, Hash) to accelerate lookup predicates.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="12" width="100" height="50" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="65" y="27" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">Parent: orders</text>
+  <text x="65" y="41" font-size="8" fill="#1e40af" text-anchor="middle">PK: id (BIGINT)</text>
+  <text x="65" y="52" font-size="7.5" fill="#3b82f6" text-anchor="middle">status CHECK ('PAID'..)</text>
+  <path d="M 115 37 L 160 37" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="165" y="12" width="100" height="50" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="215" y="27" font-size="9" font-weight="bold" fill="#1e293b" text-anchor="middle">Child: items</text>
+  <text x="215" y="41" font-size="8" fill="#475569" text-anchor="middle">FK: order_id &rarr; orders.id</text>
+  <text x="215" y="52" font-size="7.5" fill="#64748b" text-anchor="middle">ON DELETE CASCADE</text>
+</svg>
+        <div class="diagram-caption">Schema Constraints & Foreign Key Integrity Graph</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">CREATE TABLE</span> <span class="col">accounts</span> (
+  <span class="col">id</span> <span class="kw">BIGSERIAL PRIMARY KEY</span>,
+  <span class="col">email</span> <span class="kw">VARCHAR</span>(<span class="num">255</span>) <span class="kw">NOT NULL UNIQUE</span>,
+  <span class="col">balance</span> <span class="kw">NUMERIC</span>(<span class="num">12</span>,<span class="num">2</span>) <span class="kw">DEFAULT</span> <span class="num">0.00</span> <span class="kw">CHECK</span> (<span class="col">balance</span> &gt;= <span class="num">0</span>),
+  <span class="col">created_at</span> <span class="kw">TIMESTAMPTZ DEFAULT</span> <span class="fn">NOW</span>()
+);
+<span class="kw">CREATE INDEX</span> idx_accounts_email <span class="kw">ON</span> <span class="col">accounts</span>(<span class="col">email</span>);</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Concurrent Indexing:</strong> In production PostgreSQL, always write <code>CREATE INDEX CONCURRENTLY</code> to avoid placing an exclusive table lock that blocks concurrent read/write traffic during construction.</span>
+      </div>
+    </div>
+
+    <!-- BOX 19: Query Execution Plans & EXPLAIN -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> Query Execution Plans & EXPLAIN</span>
+        <span class="card-tag">Performance Tuning</span>
+      </div>
+      <p class="def-text"><strong>EXPLAIN</strong> reveals the relational optimizer's cost-based execution tree. <strong>EXPLAIN ANALYZE</strong> actually executes the query, outputting real elapsed runtimes versus estimated costs. Critical scan primitives: <strong>Seq Scan</strong> (reads all disk blocks), <strong>Index Scan</strong> (traverses B-Tree then visits heap), and <strong>Index Only Scan</strong> (resolves entirely from index pages).</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="115" height="45" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+  <text x="72" y="32" font-size="8.5" font-weight="bold" fill="#991b1b" text-anchor="middle">Seq Scan (Disk I/O)</text>
+  <text x="72" y="47" font-size="8" fill="#b91c1c" text-anchor="middle">O(N) Scans all pages</text>
+  <rect x="150" y="15" width="115" height="45" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="207" y="32" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Index Scan (B-Tree)</text>
+  <text x="207" y="47" font-size="8" fill="#047857" text-anchor="middle">O(log N) Binary walk</text>
+</svg>
+        <div class="diagram-caption">Full Sequential Table Scan vs B-Tree Index Search</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">EXPLAIN</span> (<span class="kw">ANALYZE</span>, <span class="kw">BUFFERS</span>)
+<span class="kw">SELECT</span> <span class="col">id</span>, <span class="col">total_amount</span>
+<span class="kw">FROM</span> <span class="col">orders</span>
+<span class="kw">WHERE</span> <span class="col">customer_id</span> = <span class="num">9842</span> <span class="kw">AND</span> <span class="col">status</span> = <span class="str">'SHIPPED'</span>;</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Index Selectivity Tipping Point:</strong> If a query matches more than ~15-20% of total table rows, the query planner deliberately ignores the index and performs a Sequential Scan to avoid random disk seek thrashing.</span>
+      </div>
+    </div>
+
+    <!-- BOX 20: Interview Pattern: Running Total -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">20</span> Interview Pattern: Running Total</span>
+        <span class="card-tag">FAANG Pattern</span>
+      </div>
+      <p class="def-text">A running total accumulates values chronologically or across ordered entities. Using <code>SUM(col) OVER (ORDER BY date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)</code> maintains an incremental sum in $O(N)$ time, avoiding pathological $O(N^2)$ self-joins. Adding <code>PARTITION BY entity_id</code> resets the accumulation per entity.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="20" width="50" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="40" y="34" font-size="8" fill="#1e40af" text-anchor="middle">Day 1: $100</text>
+  <text x="40" y="47" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">&Sigma; = $100</text>
+  <path d="M 65 37 L 90 37" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="95" y="20" width="50" height="35" rx="3" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="120" y="34" font-size="8" fill="#1e3a8a" text-anchor="middle">Day 2: $50</text>
+  <text x="120" y="47" font-size="8.5" font-weight="bold" fill="#1e3a8a" text-anchor="middle">&Sigma; = $150</text>
+  <path d="M 145 37 L 170 37" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="175" y="20" width="50" height="35" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="200" y="34" font-size="8" fill="#065f46" text-anchor="middle">Day 3: $80</text>
+  <text x="200" y="47" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">&Sigma; = $230</text>
+</svg>
+        <div class="diagram-caption">Chronological Cumulative Sum Accumulation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">SELECT</span>
+  <span class="col">customer_id</span>,
+  <span class="col">order_date</span>,
+  <span class="col">amount</span>,
+  <span class="fn">SUM</span>(<span class="col">amount</span>) <span class="kw">OVER</span> (
+    <span class="kw">PARTITION BY</span> <span class="col">customer_id</span>
+    <span class="kw">ORDER BY</span> <span class="col">order_date</span>
+    <span class="kw">ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</span>
+  ) <span class="kw">AS</span> cumulative_spend
+<span class="kw">FROM</span> <span class="col">orders</span>;</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Explicit ROWS Guard:</strong> Always specify <code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code>. Without it, duplicate dates are lumped together into a single identical total for that date!</span>
+      </div>
+    </div>
+
+    <!-- BOX 21: Interview Pattern: Moving Average -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">21</span> Interview Pattern: Moving Average</span>
+        <span class="card-tag">FAANG Pattern</span>
+      </div>
+      <p class="def-text">Moving averages smooth high-frequency noise in financial and time-series metrics. By constraining the window frame to <code>ROWS BETWEEN 6 PRECEDING AND CURRENT ROW</code>, SQL evaluates a rolling 7-day mean over ordered records. If timestamps contain missing dates, a preliminary date-spine table or CTE is required.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 20 50 L 50 25 L 80 45 L 110 20 L 140 38 L 170 15 L 200 30 L 230 18 L 260 25" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2,2"/>
+  <path d="M 20 48 Q 70 40 120 32 T 260 22" fill="none" stroke="#2563eb" stroke-width="2.2"/>
+  <text x="140" y="60" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Smoothed 7-Day Moving Trend</text>
+</svg>
+        <div class="diagram-caption">Rolling Mean Noise Reduction Trajectory</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">SELECT</span>
+  <span class="col">trade_date</span>,
+  <span class="col">volume</span>,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(<span class="col">volume</span>) <span class="kw">OVER</span> (
+    <span class="kw">ORDER BY</span> <span class="col">trade_date</span>
+    <span class="kw">ROWS BETWEEN</span> <span class="num">6</span> <span class="kw">PRECEDING AND CURRENT ROW</span>
+  ), <span class="num">2</span>) <span class="kw">AS</span> vol_mavg_7d
+<span class="kw">FROM</span> <span class="col">daily_market_data</span>;</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Sparse Date Sequence Trap:</strong> <code>ROWS BETWEEN 6 PRECEDING</code> counts the last 6 rows present in the table, NOT necessarily the last 6 calendar days. If weekends/holidays are missing, join against a date calendar spine.</span>
+      </div>
+    </div>
+
+    <!-- BOX 22: Interview Pattern: Nth Highest Value -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">22</span> Interview Pattern: Nth Highest Value</span>
+        <span class="card-tag">FAANG Pattern</span>
+      </div>
+      <p class="def-text">Finding the $N$-th highest salary or revenue value requires handling ties properly. Simple <code>LIMIT 1 OFFSET N-1</code> fails whenever duplicate values tie for prior positions. Using a CTE with <code>DENSE_RANK() OVER (ORDER BY col DESC)</code> and filtering for <code>WHERE rank = N</code> produces clean, production-grade results.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="10" width="110" height="16" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="75" y="22" font-size="8" fill="#334155" text-anchor="middle">Alice: $120k &rarr; Rank 1</text>
+  <rect x="20" y="27" width="110" height="16" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="75" y="39" font-size="8" fill="#334155" text-anchor="middle">Bob: $120k &rarr; Rank 1 (Tie)</text>
+  <rect x="20" y="44" width="110" height="20" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+  <text x="75" y="58" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Carol: $95k &rarr; Rank 2 (Nth)</text>
+  <path d="M 135 54 L 180 54" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+  <rect x="185" y="34" width="80" height="30" rx="4" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="225" y="52" font-size="9" font-weight="bold" fill="#065f46" text-anchor="middle">DENSE_RANK=2</text>
+</svg>
+        <div class="diagram-caption">DENSE_RANK Tie Invariance for Nth Value</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">WITH</span> ranked_salaries <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> 
+    <span class="col">id</span>, <span class="col">name</span>, <span class="col">salary</span>,
+    <span class="fn">DENSE_RANK</span>() <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> <span class="col">salary</span> <span class="kw">DESC</span>) <span class="kw">AS</span> drk
+  <span class="kw">FROM</span> <span class="col">employees</span>
+)
+<span class="kw">SELECT</span> <span class="col">salary</span> <span class="kw">AS</span> second_highest_salary
+<span class="kw">FROM</span> ranked_salaries
+<span class="kw">WHERE</span> drk = <span class="num">2</span>
+<span class="kw">LIMIT</span> <span class="num">1</span>;</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Handling Less than N Records:</strong> Wrap the query in <code>SELECT (SELECT ...) AS second_highest</code> so the database returns <code>NULL</code> cleanly if fewer than N distinct salaries exist in the table.</span>
+      </div>
+    </div>
+
+    <!-- BOX 23: Interview Pattern: Gaps & Islands -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">23</span> Interview Pattern: Gaps & Islands</span>
+        <span class="card-tag">FAANG Pattern</span>
+      </div>
+      <p class="def-text">The <strong>Gaps and Islands</strong> pattern identifies consecutive contiguous sequences ('islands') and missing discontinuities ('gaps') in serialized sequences (dates, transaction IDs). A universal technique subtracts <code>ROW_NUMBER()</code> from the sequential ID or date: contiguous records produce identical group differences.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="20" width="30" height="30" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="30" y="38" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">1</text>
+  <rect x="50" y="20" width="30" height="30" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="65" y="38" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">2</text>
+  <rect x="85" y="20" width="30" height="30" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="100" y="38" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">3</text>
+  
+  <rect x="120" y="20" width="40" height="30" rx="3" fill="#fef2f2" stroke="#ef4444" stroke-dasharray="3,2"/>
+  <text x="140" y="38" font-size="8" font-weight="bold" fill="#ef4444" text-anchor="middle">GAP</text>
+  
+  <rect x="165" y="20" width="30" height="30" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="180" y="38" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">6</text>
+  <rect x="200" y="20" width="30" height="30" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="215" y="38" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">7</text>
+</svg>
+        <div class="diagram-caption">Sequential Islands and Missing Key Discontinuities</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm">-- Grouping contiguous active login days</span>
+<span class="kw">WITH</span> numbered <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> 
+    <span class="col">user_id</span>, <span class="col">login_date</span>,
+    <span class="col">login_date</span> - (<span class="fn">ROW_NUMBER</span>() <span class="kw">OVER</span> (
+      <span class="kw">PARTITION BY</span> <span class="col">user_id</span> <span class="kw">ORDER BY</span> <span class="col">login_date</span>
+    ) * <span class="kw">INTERVAL</span> <span class="str">'1 day'</span>) <span class="kw">AS</span> island_id
+  <span class="kw">FROM</span> <span class="col">user_logins</span>
+)
+<span class="kw">SELECT</span> 
+  <span class="col">user_id</span>, <span class="fn">MIN</span>(<span class="col">login_date</span>) <span class="kw">AS</span> streak_start,
+  <span class="fn">MAX</span>(<span class="col">login_date</span>) <span class="kw">AS</span> streak_end, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> streak_len
+<span class="kw">FROM</span> numbered
+<span class="kw">GROUP BY</span> <span class="col">user_id</span>, <span class="col">island_id</span>;</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Difference Trick:</strong> If consecutive numbers increment by 1 and row numbers increment by 1, their difference <code>val - row_number</code> remains invariant across an island!</span>
+      </div>
+    </div>
+
+    <!-- BOX 24: Interview Pattern: User Retention -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">24</span> Interview Pattern: User Retention</span>
+        <span class="card-tag">Cohort Analysis</span>
+      </div>
+      <p class="def-text">Cohort retention measures the percentage of users returning to an application after $N$ days from initial signup. The pattern joins a signup cohort against subsequent user activity events on <code>activity_date = signup_date + INTERVAL 'N days'</code>, followed by aggregation grouped by the cohort week/month.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="70" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="50" y="32" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Signup Cohort</text>
+  <text x="50" y="47" font-size="8" fill="#2563eb" text-anchor="middle">Day 0 (100%)</text>
+  <path d="M 85 37 L 115 37" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="120" y="15" width="65" height="45" rx="4" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="152" y="32" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Day 1 Return</text>
+  <text x="152" y="47" font-size="8" fill="#047857" text-anchor="middle">42% Retained</text>
+  <path d="M 185 37 L 210 37" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+  <rect x="215" y="15" width="55" height="45" rx="4" fill="#f8fafc" stroke="#64748b"/>
+  <text x="242" y="32" font-size="8.5" font-weight="bold" fill="#334155" text-anchor="middle">Day 7 Return</text>
+  <text x="242" y="47" font-size="8" fill="#64748b" text-anchor="middle">24% Retained</text>
+</svg>
+        <div class="diagram-caption">User Lifecycle Retention Cohort Matrix</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">WITH</span> signups <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> <span class="col">user_id</span>, <span class="fn">DATE_TRUNC</span>(<span class="str">'day'</span>, <span class="col">created_at</span>) <span class="kw">AS</span> signup_date
+  <span class="kw">FROM</span> <span class="col">users</span>
+)
+<span class="kw">SELECT</span>
+  s.<span class="col">signup_date</span>,
+  <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> s.<span class="col">user_id</span>) <span class="kw">AS</span> cohort_size,
+  <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> a.<span class="col">user_id</span>)::<span class="kw">FLOAT</span> / <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> s.<span class="col">user_id</span>) <span class="kw">AS</span> d1_retention
+<span class="kw">FROM</span> signups s
+<span class="kw">LEFT JOIN</span> <span class="col">user_activity</span> a 
+  <span class="kw">ON</span> s.<span class="col">user_id</span> = a.<span class="col">user_id</span> 
+  <span class="kw">AND</span> <span class="fn">DATE_TRUNC</span>(<span class="str">'day'</span>, a.<span class="col">active_at</span>) = s.<span class="col">signup_date</span> + <span class="kw">INTERVAL</span> <span class="str">'1 day'</span>
+<span class="kw">GROUP BY</span> s.<span class="col">signup_date</span>;</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>LEFT JOIN Necessity:</strong> Must use <code>LEFT JOIN</code> to ensure cohort size in the denominator counts users who never returned on day N.</span>
+      </div>
+    </div>
+
+    <!-- BOX 25: Interview Pattern: Dynamic Pivoting -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">25</span> Interview Pattern: Dynamic Pivoting</span>
+        <span class="card-tag">Data Reshaping</span>
+      </div>
+      <p class="def-text">Pivoting transforms normalized row-oriented records into wide analytical columns. While some dialects offer proprietary <code>PIVOT</code> syntax, the universal ANSI-standard method pairs <strong>CASE WHEN</strong> inside aggregate functions (<code>SUM</code>, <code>MAX</code>) grouped by row entity keys.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="80" height="45" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="55" y="30" font-size="8" fill="#64748b" text-anchor="middle">Long Format</text>
+  <text x="55" y="42" font-size="7.5" fill="#334155" text-anchor="middle">Q1: $10k</text>
+  <text x="55" y="52" font-size="7.5" fill="#334155" text-anchor="middle">Q2: $15k</text>
+  <path d="M 100 37 L 140 37" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="145" y="15" width="120" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="205" y="30" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">Wide Format (Pivoted)</text>
+  <text x="205" y="47" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">[Dept | Q1 | Q2 | Q3]</text>
+</svg>
+        <div class="diagram-caption">Long to Wide Relational Reshaping</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">SELECT</span>
+  <span class="col">product_id</span>,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="col">quarter</span> = <span class="str">'Q1'</span> <span class="kw">THEN</span> <span class="col">sales</span> <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) <span class="kw">AS</span> q1_sales,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="col">quarter</span> = <span class="str">'Q2'</span> <span class="kw">THEN</span> <span class="col">sales</span> <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) <span class="kw">AS</span> q2_sales,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="col">quarter</span> = <span class="str">'Q3'</span> <span class="kw">THEN</span> <span class="col">sales</span> <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) <span class="kw">AS</span> q3_sales
+<span class="kw">FROM</span> <span class="col">quarterly_revenue</span>
+<span class="kw">GROUP BY</span> <span class="col">product_id</span>;</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Portability Advantage:</strong> Conditional aggregation works identically across PostgreSQL, Snowflake, BigQuery, MySQL, SQLite, and Spark SQL without dialect dependencies.</span>
+      </div>
+    </div>
+
+    <!-- BOX 26: Interview Pattern: Deduplication -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">26</span> Interview Pattern: Deduplication</span>
+        <span class="card-tag">Data Hygiene</span>
+      </div>
+      <p class="def-text">Real-world pipelines frequently ingest duplicate event logs. The canonical FAANG deduplication technique partitions records by logical business keys, orders them by ingested timestamp descending, computes <code>ROW_NUMBER()</code>, and filters for <code>rn = 1</code> to retain the latest snapshot.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="10" width="105" height="24" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="67" y="25" font-size="8" font-weight="bold" fill="#065f46" text-anchor="middle">rn = 1: Latest (Keep)</text>
+  <rect x="15" y="38" width="105" height="16" fill="#fef2f2" stroke="#ef4444"/>
+  <text x="67" y="50" font-size="7.5" fill="#991b1b" text-anchor="middle">rn = 2: Stale Duplicate (Drop)</text>
+  <rect x="15" y="56" width="105" height="16" fill="#fef2f2" stroke="#ef4444"/>
+  <text x="67" y="68" font-size="7.5" fill="#991b1b" text-anchor="middle">rn = 3: Stale Duplicate (Drop)</text>
+  <path d="M 125 42 L 175 42" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+  <rect x="180" y="24" width="85" height="35" rx="5" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+  <text x="222" y="44" font-size="9" font-weight="bold" fill="#065f46" text-anchor="middle">Clean Snapshot</text>
+</svg>
+        <div class="diagram-caption">Window-Based Duplicate Identification & Pruning</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">WITH</span> ranked_events <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> *,
+    <span class="fn">ROW_NUMBER</span>() <span class="kw">OVER</span> (
+      <span class="kw">PARTITION BY</span> <span class="col">device_id</span>, <span class="col">event_type</span>
+      <span class="kw">ORDER BY</span> <span class="col">ingested_at</span> <span class="kw">DESC</span>
+    ) <span class="kw">AS</span> rn
+  <span class="kw">FROM</span> <span class="col">telemetry_feed</span>
+)
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> ranked_events <span class="kw">WHERE</span> rn = <span class="num">1</span>;</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>In-Place Deletion Syntax:</strong> To delete duplicates in PostgreSQL: <code>DELETE FROM tbl WHERE id IN (SELECT id FROM (SELECT id, ROW_NUMBER() OVER (...) AS rn FROM tbl) t WHERE rn &gt; 1);</code></span>
+      </div>
+    </div>
+
+    <!-- BOX 27: Interview Pattern: YoY Growth -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">27</span> Interview Pattern: YoY Growth</span>
+        <span class="card-tag">Financial Metrics</span>
+      </div>
+      <p class="def-text">Year-over-Year (YoY) growth measures the relative percentage change between the current period's performance and the identical period in the previous year: $\frac{\text{curr} - \text{prev}}{\text{prev}} \times 100\%$. SQL implements this via <code>LAG(revenue, 1) OVER (PARTITION BY month ORDER BY year)</code>.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="20" width="70" height="36" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="55" y="35" font-size="8" fill="#64748b" text-anchor="middle">2025 Revenue</text>
+  <text x="55" y="48" font-size="9" font-weight="bold" fill="#334155" text-anchor="middle">$1.20M</text>
+  <path d="M 95 38 L 140 38" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="145" y="20" width="70" height="36" rx="4" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="180" y="35" font-size="8" fill="#1e40af" text-anchor="middle">2026 Revenue</text>
+  <text x="180" y="48" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">$1.56M</text>
+  <rect x="225" y="22" width="45" height="32" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="247" y="42" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">+30%</text>
+</svg>
+        <div class="diagram-caption">Annual Comparative Growth Delta Computation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">WITH</span> annual_metrics <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> 
+    <span class="col">year</span>, <span class="col">revenue</span>,
+    <span class="fn">LAG</span>(<span class="col">revenue</span>, <span class="num">1</span>) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> <span class="col">year</span>) <span class="kw">AS</span> prev_year_rev
+  <span class="kw">FROM</span> <span class="col">yearly_revenue</span>
+)
+<span class="kw">SELECT</span> 
+  <span class="col">year</span>, <span class="col">revenue</span>, <span class="col">prev_year_rev</span>,
+  <span class="fn">ROUND</span>((<span class="col">revenue</span> - <span class="col">prev_year_rev</span>) * <span class="num">100.0</span> / <span class="fn">NULLIF</span>(<span class="col">prev_year_rev</span>, <span class="num">0</span>), <span class="num">2</span>) <span class="kw">AS</span> yoy_pct
+<span class="kw">FROM</span> annual_metrics;</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Division by Zero in Growth:</strong> If the prior year's revenue is 0 or NULL, dividing by it crashes the query or yields NULL. Always guard the denominator with <code>NULLIF(prev_year_rev, 0)</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 28: ACID Transactions & Concurrency -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">28</span> ACID Transactions & Concurrency</span>
+        <span class="card-tag">Database Internals</span>
+      </div>
+      <p class="def-text">Transactions guarantee <strong>ACID</strong> guarantees: <strong>Atomicity</strong> (all or nothing), <strong>Consistency</strong> (invariants maintained), <strong>Isolation</strong> (concurrency protection), and <strong>Durability</strong> (committed writes survive crashes). Standard isolation levels: <strong>Read Uncommitted</strong>, <strong>Read Committed</strong>, <strong>Repeatable Read</strong>, and <strong>Serializable</strong>.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="16" width="55" height="40" rx="4" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="37" y="34" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">BEGIN</text>
+  <text x="37" y="47" font-size="7.5" fill="#3b82f6" text-anchor="middle">Transaction</text>
+  <path d="M 68 36 L 98 36" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="102" y="16" width="75" height="40" rx="4" fill="#f8fafc" stroke="#64748b"/>
+  <text x="139" y="34" font-size="8" font-weight="bold" fill="#1e293b" text-anchor="middle">Operations</text>
+  <text x="139" y="47" font-size="7.5" fill="#64748b" text-anchor="middle">Debit / Credit</text>
+  <path d="M 180 30 L 210 20" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+  <path d="M 180 42 L 210 52" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="215" y="8" width="55" height="24" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="242" y="24" font-size="8" font-weight="bold" fill="#065f46" text-anchor="middle">COMMIT</text>
+  <rect x="215" y="42" width="55" height="24" rx="3" fill="#fef2f2" stroke="#ef4444"/>
+  <text x="242" y="58" font-size="8" font-weight="bold" fill="#991b1b" text-anchor="middle">ROLLBACK</text>
+</svg>
+        <div class="diagram-caption">Transactional State Machine & Safe Rollback</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">BEGIN TRANSACTION</span>;
+  <span class="kw">UPDATE</span> <span class="col">accounts</span> <span class="kw">SET</span> <span class="col">balance</span> = <span class="col">balance</span> - <span class="num">500</span> <span class="kw">WHERE</span> <span class="col">id</span> = <span class="num">1</span>;
+  <span class="kw">UPDATE</span> <span class="col">accounts</span> <span class="kw">SET</span> <span class="col">balance</span> = <span class="col">balance</span> + <span class="num">500</span> <span class="kw">WHERE</span> <span class="col">id</span> = <span class="num">2</span>;
+  <span class="cm">-- Savepoint within transaction</span>
+  <span class="kw">SAVEPOINT</span> pre_fee;
+  <span class="kw">UPDATE</span> <span class="col">accounts</span> <span class="kw">SET</span> <span class="col">balance</span> = <span class="col">balance</span> - <span class="num">5</span> <span class="kw">WHERE</span> <span class="col">id</span> = <span class="num">1</span>;
+<span class="kw">COMMIT</span>;</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Phantom Reads vs Dirty Reads:</strong> <strong>Dirty reads</strong> read uncommitted changes. <strong>Non-repeatable reads</strong> see modified values. <strong>Phantom reads</strong> see newly inserted rows matching a range query.</span>
+      </div>
+    </div>
+
+    <!-- BOX 29: Views vs Materialized Views -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">29</span> Views vs Materialized Views</span>
+        <span class="card-tag">Database Objects</span>
+      </div>
+      <p class="def-text">A standard <strong>VIEW</strong> is a saved virtual query that the relational engine expands inline during query compilation. A <strong>MATERIALIZED VIEW</strong> physically persists the calculated dataset to disk like a table, offering blistering read speeds for complex joins. It must be explicitly refreshed to capture base table changes.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="115" height="45" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+  <text x="72" y="32" font-size="8.5" font-weight="bold" fill="#334155" text-anchor="middle">Standard Virtual View</text>
+  <text x="72" y="47" font-size="8" fill="#64748b" text-anchor="middle">Recomputes on every read</text>
+  <rect x="150" y="15" width="115" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="207" y="32" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Materialized View</text>
+  <text x="207" y="47" font-size="8" fill="#1e40af" text-anchor="middle">Cached on physical disk</text>
+</svg>
+        <div class="diagram-caption">Dynamic Query Expansion vs Physical Table Caching</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm">-- Creating and concurrently refreshing materialized cache</span>
+<span class="kw">CREATE MATERIALIZED VIEW</span> mv_monthly_kpis <span class="kw">AS</span>
+<span class="kw">SELECT</span> 
+  <span class="fn">DATE_TRUNC</span>(<span class="str">'month'</span>, <span class="col">order_date</span>) <span class="kw">AS</span> mth,
+  <span class="fn">SUM</span>(<span class="col">amount</span>) <span class="kw">AS</span> gross_rev
+<span class="kw">FROM</span> <span class="col">orders</span>
+<span class="kw">GROUP BY</span> <span class="num">1</span>;
+
+<span class="cm">-- Refresh without locking concurrent reads</span>
+<span class="kw">REFRESH MATERIALIZED VIEW CONCURRENTLY</span> mv_monthly_kpis;</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Unique Index Requirement:</strong> To run <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> in PostgreSQL, the materialized view MUST have at least one unique index defined on its columns!</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

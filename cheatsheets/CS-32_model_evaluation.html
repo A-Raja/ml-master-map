@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-32: Model Evaluation & Performance Metrics Reference Architecture</title>
+  <!-- KaTeX for crisp mathematical formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Base Surface Tokens - 100% Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #059669;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #047857;
+      --code-bg: #f8fafc;
+      --tag-bg: #ecfdf5;
+      --tag-color: #065f46;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #059669, #0d9488, #2563eb);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #059669;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #6ee7b7;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #ecfdf5;
+      color: #047857;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #a7f3d0;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #065f46;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #334155;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #059669; color: #fff; border-color: #059669; }
+
+    /* Syntax Highlighting */
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #64748b; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7c3aed; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; padding: 0 !important; }
+      .sheet-header { border-bottom: 2px solid #000 !important; }
+      .badge-print { display: none !important; }
+      .grid-container { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+      .card { background: #fff !important; border: 1px solid #cbd5e1 !important; color: #000000 !important; break-inside: avoid !important; box-shadow: none !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-32: Model Evaluation & Performance Metrics</h1>
+      <div class="sheet-subtitle">Phase 4: Classical Machine Learning • Confusion Matrix • ROC & PR Curves • Calibration & Brier Score • Regression & Ranking Metrics</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 4: Classical ML</span>
+      <span class="badge badge-code">Ref: CS-32</span>
+      <span class="badge badge-boxes">21 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- 21 Content Cards Grid -->
+  <div class="grid-container">
+
+    <!-- BOX 01: The Confusion Matrix -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> The Confusion Matrix</span>
+        <span class="card-tag">Foundations</span>
+      </div>
+      <p class="def-text">
+        The confusion matrix is the foundational \(2 \times 2\) contingency table partitioning classification predictions against actual ground-truth labels into four disjoint quadrants: <strong>True Positives (TP)</strong>, <strong>False Positives (FP, Type I error)</strong>, <strong>False Negatives (FN, Type II error)</strong>, and <strong>True Negatives (TN)</strong>. Every threshold-dependent metric is derived from these four counts.
+      </p>
+      <div class="formula-box">
+        $$N = TP + FP + FN + TN, \quad P = TP + FN, \quad N_{\text{act}} = FP + TN$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Table Header -->
+          <text x="145" y="10" font-size="8" font-weight="bold" fill="#64748b" text-anchor="middle">Predicted Positive</text>
+          <text x="225" y="10" font-size="8" font-weight="bold" fill="#64748b" text-anchor="middle">Predicted Negative</text>
+          <text x="50" y="27" font-size="8" font-weight="bold" fill="#64748b" text-anchor="end">Actual Pos</text>
+          <text x="50" y="52" font-size="8" font-weight="bold" fill="#64748b" text-anchor="end">Actual Neg</text>
+          <!-- TP Grid Box -->
+          <rect x="105" y="14" width="80" height="23" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="145" y="29" font-size="9" font-weight="bold" fill="#047857" text-anchor="middle">TP (Hit)</text>
+          <!-- FN Grid Box -->
+          <rect x="185" y="14" width="80" height="23" fill="#fef2f2" stroke="#ef4444"/>
+          <text x="225" y="29" font-size="9" font-weight="bold" fill="#b91c1c" text-anchor="middle">FN (Miss, Type II)</text>
+          <!-- FP Grid Box -->
+          <rect x="105" y="37" width="80" height="23" fill="#fef3c7" stroke="#d97706"/>
+          <text x="145" y="52" font-size="9" font-weight="bold" fill="#b45309" text-anchor="middle">FP (False Alarm, Type I)</text>
+          <!-- TN Grid Box -->
+          <rect x="185" y="37" width="80" height="23" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="225" y="52" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">TN (Correct Rejection)</text>
+        </svg>
+        <div class="diagram-caption">2×2 Contingency Matrix with Error Partitioning</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> confusion_matrix<br>cm = confusion_matrix(y_true, y_pred)<br>tn, fp, fn, tp = cm.ravel()<br><span class="fn">print</span>(<span class="str">f"TP: {tp}, FP: {fp}, FN: {fn}, TN: {tn}"</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> In multi-class scenarios (\(K \times K\)), the diagonal represents per-class TP, while off-diagonal elements identify specific misclassification pairs.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Accuracy & Its Pitfalls -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Accuracy & Its Pitfalls</span>
+        <span class="card-tag">Classification</span>
+      </div>
+      <p class="def-text">
+        Accuracy measures the fraction of all predictions that match ground-truth labels. While intuitive on balanced distributions, accuracy suffers from the <strong>base-rate fallacy</strong>: on imbalanced data, predicting the majority class unconditionally yields high accuracy despite failing to detect the minority class.
+      </p>
+      <div class="formula-box">
+        $$\text{Accuracy} = \frac{TP + TN}{TP + TN + FP + FN} = \frac{\text{Correct}}{N}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Total Rectangle -->
+          <rect x="15" y="10" width="250" height="30" rx="3" fill="#e2e8f0" stroke="#cbd5e1"/>
+          <!-- Correct Portion -->
+          <rect x="15" y="10" width="235" height="30" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="130" y="29" font-size="10" font-weight="bold" fill="#047857" text-anchor="middle">Correct: TP + TN (94%)</text>
+          <!-- Incorrect Slice -->
+          <rect x="250" y="10" width="15" height="30" rx="1" fill="#fef2f2" stroke="#ef4444"/>
+          <text x="140" y="55" font-size="8.5" fill="#64748b" text-anchor="middle">Fails when minority class carries high asymmetry</text>
+        </svg>
+        <div class="diagram-caption">Accuracy Calculation Venn Partition & Imbalance Failure</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> accuracy_score<br>acc = accuracy_score(y_true, y_pred)<br><span class="fn">print</span>(<span class="str">f"Accuracy: {acc:.4f}"</span>)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> Accuracy treats false positives and false negatives with identical equal penalty, which is almost never true in real-world engineering systems.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Precision / Positive Predictive Value -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Precision / PPV</span>
+        <span class="card-tag">Classification</span>
+      </div>
+      <p class="def-text">
+        <strong>Precision</strong> (Positive Predictive Value) measures the purity of positive predictions: out of all instances predicted as positive, what proportion was actually positive? Precision is the critical metric whenever false alarms are expensive or disruptive (e.g. spam filtering, content moderation, automated customer contact).
+      </p>
+      <div class="formula-box">
+        $$\text{Precision} = \frac{TP}{TP + FP} = 1 - \text{False Discovery Rate (FDR)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Predicted Positives Pool -->
+          <rect x="20" y="12" width="240" height="26" rx="4" fill="#eff6ff" stroke="#3b82f6"/>
+          <!-- TP portion -->
+          <rect x="20" y="12" width="160" height="26" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="100" y="28" font-size="9" font-weight="bold" fill="#047857" text-anchor="middle">TP (True Hits: 67%)</text>
+          <!-- FP portion -->
+          <rect x="180" y="12" width="80" height="26" rx="4" fill="#fef3c7" stroke="#d97706"/>
+          <text x="220" y="28" font-size="9" font-weight="bold" fill="#b45309" text-anchor="middle">FP (Alarms: 33%)</text>
+          <text x="140" y="52" font-size="8.5" fill="#334155" text-anchor="middle">Precision = TP / (TP + FP) = 67%</text>
+        </svg>
+        <div class="diagram-caption">Predicted Positives Fraction: True Hits vs False Alarms</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> precision_score<br>prec = precision_score(y_true, y_pred, zero_division=<span class="num">0</span>)<br><span class="fn">print</span>(<span class="str">f"Precision: {prec:.4f}"</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> If a model predicts zero positive instances, precision is mathematically undefined (0/0). Always set `zero_division=0` in production Scikit-Learn code.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Recall / Sensitivity -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Recall / Sensitivity</span>
+        <span class="card-tag">Classification</span>
+      </div>
+      <p class="def-text">
+        <strong>Recall</strong> (Sensitivity, True Positive Rate) measures coverage: out of all actual ground-truth positive cases in reality, what proportion did the model successfully identify? Recall is the preeminent metric in safety-critical domains where missed detections (false negatives) carry grave consequences.
+      </p>
+      <div class="formula-box">
+        $$\text{Recall} = \text{TPR} = \frac{TP}{TP + FN} = 1 - \text{False Negative Rate (FNR)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Actual Positives Pool -->
+          <rect x="20" y="12" width="240" height="26" rx="4" fill="#fee2e2" stroke="#ef4444"/>
+          <!-- TP captured -->
+          <rect x="20" y="12" width="190" height="26" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="115" y="28" font-size="9" font-weight="bold" fill="#047857" text-anchor="middle">TP (Captured Positives: 79%)</text>
+          <!-- FN missed -->
+          <rect x="210" y="12" width="50" height="26" rx="4" fill="#fef2f2" stroke="#ef4444"/>
+          <text x="235" y="28" font-size="8.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">FN (21%)</text>
+          <text x="140" y="52" font-size="8.5" fill="#334155" text-anchor="middle">Recall = TP / (TP + FN) = 79%</text>
+        </svg>
+        <div class="diagram-caption">Actual Positives Coverage: Captured vs Missed Cases</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> recall_score<br>rec = recall_score(y_true, y_pred)<br><span class="fn">print</span>(<span class="str">f"Recall: {rec:.4f}"</span>)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> A trivial model that predicts positive for every single observation achieves 100% recall, but with terrible precision.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: F1 Score -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> F1 Score</span>
+        <span class="card-tag">Harmonic Mean</span>
+      </div>
+      <p class="def-text">
+        The <strong>F1 Score</strong> is the harmonic mean of Precision and Recall. The harmonic mean is used rather than the arithmetic mean because it heavily penalizes extreme trade-offs: if either precision or recall collapses towards zero, the harmonic mean plunges to zero, enforcing a balanced compromise between coverage and purity.
+      </p>
+      <div class="formula-box">
+        $$F_1 = 2 \cdot \frac{\text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}} = \frac{2 \cdot TP}{2 \cdot TP + FP + FN}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Comparison Bars -->
+          <text x="20" y="20" font-size="8.5" font-weight="bold" fill="#334155">P=0.9, R=0.1</text>
+          <!-- Arithmetic Bar -->
+          <rect x="95" y="10" width="80" height="14" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="135" y="21" font-size="8" fill="#1e40af" text-anchor="middle">Arithmetic = 0.50</text>
+          <!-- Harmonic Bar -->
+          <rect x="180" y="10" width="30" height="14" rx="2" fill="#fee2e2" stroke="#ef4444"/>
+          <text x="195" y="21" font-size="8" font-weight="bold" fill="#b91c1c" text-anchor="middle">F1 = 0.18</text>
+          <!-- Balanced Case -->
+          <text x="20" y="48" font-size="8.5" font-weight="bold" fill="#334155">P=0.7, R=0.7</text>
+          <rect x="95" y="38" width="80" height="14" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="135" y="49" font-size="8" fill="#1e40af" text-anchor="middle">Arithmetic = 0.70</text>
+          <rect x="180" y="38" width="80" height="14" rx="2" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="220" y="49" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">F1 = 0.70</text>
+        </svg>
+        <div class="diagram-caption">Harmonic vs Arithmetic Mean Under Imbalanced Trade-offs</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> f1_score<br>f1 = f1_score(y_true, y_pred)<br><span class="fn">print</span>(<span class="str">f"F1 Score: {f1:.4f}"</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> In multi-class, compute `average='macro'` for unweighted class mean, or `average='weighted'` to account for class sizes.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: F-beta Score -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> \(F_\beta\) Score</span>
+        <span class="card-tag">Parametric</span>
+      </div>
+      <p class="def-text">
+        The \(F_\beta\) score generalizes F1 by parameterizing the relative importance of Recall versus Precision via coefficient \(\beta\). Setting \(\beta = 2\) weights Recall twice as heavily as Precision (\(F_2\) score, ideal for cancer diagnosis or fraud prevention). Setting \(\beta = 0.5\) weights Precision twice as heavily as Recall (\(F_{0.5}\), ideal for automated customer messaging).
+      </p>
+      <div class="formula-box">
+        $$F_\beta = (1 + \beta^2) \frac{\text{Precision} \cdot \text{Recall}}{(\beta^2 \cdot \text{Precision}) + \text{Recall}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Three Weighting Badges -->
+          <rect x="10" y="10" width="80" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="50" y="24" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">\(F_{0.5}\) (\(\beta=0.5\))</text>
+          <text x="50" y="38" font-size="8" fill="#475569" text-anchor="middle">Precision &gt; Recall</text>
+          <text x="50" y="49" font-size="7" fill="#64748b" text-anchor="middle">Spam / Search</text>
+
+          <rect x="100" y="10" width="80" height="45" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="140" y="24" font-size="9" font-weight="bold" fill="#047857" text-anchor="middle">\(F_1\) (\(\beta=1.0\))</text>
+          <text x="140" y="38" font-size="8" fill="#065f46" text-anchor="middle">Equal Harmonic</text>
+          <text x="140" y="49" font-size="7" fill="#047857" text-anchor="middle">General Benchmark</text>
+
+          <rect x="190" y="10" width="80" height="45" rx="4" fill="#fef2f2" stroke="#ef4444"/>
+          <text x="230" y="24" font-size="9" font-weight="bold" fill="#b91c1c" text-anchor="middle">\(F_2\) (\(\beta=2.0\))</text>
+          <text x="230" y="38" font-size="8" fill="#991b1b" text-anchor="middle">Recall &gt; Precision</text>
+          <text x="230" y="49" font-size="7" fill="#b91c1c" text-anchor="middle">Clinical / Safety</text>
+        </svg>
+        <div class="diagram-caption">F-beta Parameter Spectrum: Precision vs Recall Emphasis</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> fbeta_score<br>f2 = fbeta_score(y_true, y_pred, beta=<span class="num">2.0</span>)<br>f05 = fbeta_score(y_true, y_pred, beta=<span class="num">0.5</span>)<br><span class="fn">print</span>(<span class="str">f"F2: {f2:.4f} | F0.5: {f05:.4f}"</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> \(\beta\) represents how many times more important Recall is compared to Precision. When \(\beta \to \infty\), \(F_\beta \to \text{Recall}\); when \(\beta \to 0\), \(F_\beta \to \text{Precision}\).</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: ROC Curve -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> The ROC Curve</span>
+        <span class="card-tag">Curve Analysis</span>
+      </div>
+      <p class="def-text">
+        The <strong>Receiver Operating Characteristic (ROC)</strong> curve visualizes classifier diagnostic capacity across all possible decision thresholds \(\tau \in [0, 1]\). It plots True Positive Rate (\(TPR = \text{Recall}\)) against False Positive Rate (\(FPR = 1 - \text{Specificity}\)). A non-discriminative random model traces the \(45^\circ\) diagonal, while an ideal model approaches the top-left vertex \((0, 1)\).
+      </p>
+      <div class="formula-box">
+        $$\text{ROC}(\tau) = \left( \text{FPR}(\tau), \text{TPR}(\tau) \right), \quad \text{TPR} = \frac{TP}{P}, \quad \text{FPR} = \frac{FP}{N_{\text{act}}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Coordinate Box -->
+          <rect x="25" y="8" width="180" height="48" fill="#ffffff" stroke="#cbd5e1"/>
+          <!-- Diagonal Random Guess -->
+          <line x1="25" y1="56" x2="205" y2="8" stroke="#94a3b8" stroke-dasharray="2,2"/>
+          <!-- ROC Curve -->
+          <path d="M 25 56 Q 35 14, 205 8" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <!-- Optimal Operating Point -->
+          <circle cx="50" cy="18" r="4" fill="#059669"/>
+          <text x="60" y="24" font-size="7.5" font-weight="bold" fill="#047857">Youden's J: \(\max(TPR - FPR)\)</text>
+          <!-- Labels -->
+          <text x="115" y="63" font-size="7.5" fill="#64748b" text-anchor="middle">False Positive Rate (FPR)</text>
+          <text x="18" y="32" font-size="7.5" fill="#64748b" text-anchor="middle" transform="rotate(-90 18,32)">TPR</text>
+        </svg>
+        <div class="diagram-caption">ROC Coordinate Plane, Random Baseline & Ideal Vertex</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> roc_curve<br>fpr, tpr, thresholds = roc_curve(y_true, y_proba)<br><span class="cm"># Best threshold by Youden's J statistic</span><br>optimal_idx = (tpr - fpr).argmax()<br>best_threshold = thresholds[optimal_idx]</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> The ROC curve is completely invariant to monotonic transformations of predicted probabilities: rank order alone governs its geometric trajectory.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: AUC-ROC -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> AUC-ROC</span>
+        <span class="card-tag">Ranking Metric</span>
+      </div>
+      <p class="def-text">
+        <strong>AUC-ROC</strong> (Area Under ROC Curve) aggregates model discrimination into a single scalar \(\in [0.5, 1.0]\). Statistically, AUC equals the <strong>Wilcoxon-Mann-Whitney statistic</strong>: the exact probability that the model will assign a higher predicted score to a randomly chosen positive instance than to a randomly chosen negative instance.
+      </p>
+      <div class="formula-box">
+        $$\text{AUC} = \int_0^1 \text{TPR}(\text{FPR}) \, d(\text{FPR}) = P\left(\hat{p}(x^+) > \hat{p}(x^-)\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Grid -->
+          <rect x="25" y="8" width="180" height="48" fill="#eff6ff" stroke="#cbd5e1"/>
+          <!-- Shaded AUC -->
+          <path d="M 25 56 Q 35 14, 205 8 L 205 56 Z" fill="#bfdbfe" opacity="0.6"/>
+          <!-- ROC boundary -->
+          <path d="M 25 56 Q 35 14, 205 8" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <text x="115" y="38" font-size="10" font-weight="bold" fill="#1e40af" text-anchor="middle">AUC = 0.91</text>
+          <text x="215" y="24" font-size="7.5" fill="#475569">1.0 = Perfect</text>
+          <text x="215" y="36" font-size="7.5" fill="#475569">0.5 = Random</text>
+        </svg>
+        <div class="diagram-caption">Integral Interpretation: Probability of Correct Relative Ranking</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> roc_auc_score<br>auc = roc_auc_score(y_true, y_proba)<br><span class="fn">print</span>(<span class="str">f"AUC-ROC Score: {auc:.4f}"</span>)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> AUC-ROC can be misleadingly high (&gt;0.90) on severely imbalanced datasets with low positive prevalence, because the massive TN count deflates FPR.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: The Precision-Recall Curve -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> The Precision-Recall (PR) Curve</span>
+        <span class="card-tag">Curve Analysis</span>
+      </div>
+      <p class="def-text">
+        The <strong>Precision-Recall curve</strong> plots Precision against Recall across all thresholds. Unlike ROC, PR curves do not utilize \(TN\) in either axis, making them resistant to large negative class inflation. The baseline for a random classifier on the PR curve is not 0.5, but a horizontal line at the <strong>positive class prevalence</strong> \(P / (P + N)\).
+      </p>
+      <div class="formula-box">
+        $$\text{PR}(\tau) = \left( \text{Recall}(\tau), \text{Precision}(\tau) \right), \quad \text{Random Baseline} = \frac{P}{P + N}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- PR Grid -->
+          <rect x="25" y="8" width="180" height="48" fill="#ffffff" stroke="#cbd5e1"/>
+          <!-- Random Baseline at 0.1 -->
+          <line x1="25" y1="50" x2="205" y2="50" stroke="#94a3b8" stroke-dasharray="2,2"/>
+          <text x="115" y="47" font-size="7" fill="#64748b" text-anchor="middle">Random Baseline = Prevalence (0.10)</text>
+          <!-- PR Trajectory -->
+          <path d="M 25 12 Q 95 18, 145 35 T 205 50" fill="none" stroke="#dc2626" stroke-width="2"/>
+          <text x="75" y="24" font-size="8.5" font-weight="bold" fill="#dc2626">Model Curve</text>
+          <!-- Labels -->
+          <text x="115" y="63" font-size="7.5" fill="#64748b" text-anchor="middle">Recall</text>
+          <text x="18" y="32" font-size="7.5" fill="#64748b" text-anchor="middle" transform="rotate(-90 18,32)">Precision</text>
+        </svg>
+        <div class="diagram-caption">PR Curve with Prevalence Baseline Floor</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> precision_recall_curve<br>prec, rec, thresh = precision_recall_curve(y_true, y_proba)<br><span class="cm"># Threshold array length is len(prec) - 1</span></code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Always use PR curves instead of ROC curves when evaluating rare event detection (fraud, rare faults, high-churn customers).</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: AUC-PR & Average Precision -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> AUC-PR & Average Precision</span>
+        <span class="card-tag">Ranking Metric</span>
+      </div>
+      <p class="def-text">
+        <strong>Average Precision (AP)</strong> summarizes the PR curve as the weighted mean of precisions achieved at each threshold, with the increase in recall from the previous threshold used as the weight. Scikit-Learn's <code>average_precision_score</code> implements exact step-wise integration, avoiding trapezoidal interpolation over-estimation.
+      </p>
+      <div class="formula-box">
+        $$\text{AP} = \sum_{k=1}^K (R_k - R_{k-1}) \cdot P_k, \quad \text{where } P_k = \text{Precision at rank } k$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="25" y="8" width="180" height="48" fill="#fff1f2" stroke="#cbd5e1"/>
+          <!-- Step curve shading -->
+          <path d="M 25 14 L 65 14 L 65 24 L 115 24 L 115 36 L 165 36 L 165 52 L 205 52 L 205 56 L 25 56 Z" fill="#fecdd3" opacity="0.7"/>
+          <path d="M 25 14 L 65 14 L 65 24 L 115 24 L 115 36 L 165 36 L 165 52 L 205 52" fill="none" stroke="#e11d48" stroke-width="2"/>
+          <text x="115" y="44" font-size="9" font-weight="bold" fill="#9f1239" text-anchor="middle">Average Precision (AP)</text>
+        </svg>
+        <div class="diagram-caption">Step-Wise Area Integration Across Discrete Recall Thresholds</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> average_precision_score<br>ap = average_precision_score(y_true, y_proba)<br><span class="fn">print</span>(<span class="str">f"Average Precision (PR-AUC): {ap:.4f}"</span>)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> Avoid using `sklearn.metrics.auc(rec, prec)` directly for PR curves; linear trapezoidal interpolation produces overly optimistic values for non-linear PR curves.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Log Loss / Cross-Entropy Loss -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Log Loss / Cross-Entropy</span>
+        <span class="card-tag">Probabilistic</span>
+      </div>
+      <p class="def-text">
+        <strong>Log Loss</strong> (Binary Cross-Entropy) evaluates continuous probability calibrations rather than thresholded hard decisions. It quantifies the divergence between true label indicators \(y \in \{0, 1\}\) and predicted probabilities \(\hat{p}\). Log loss applies an <strong>asymptotically infinite penalty</strong> to confident incorrect predictions (\(\hat{p} \to 0\) when \(y=1\)).
+      </p>
+      <div class="formula-box">
+        $$\mathcal{L}_{\log} = -\frac{1}{N} \sum_{i=1}^N \left[ y_i \log(\hat{p}_i) + (1 - y_i) \log(1 - \hat{p}_i) \right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Axes -->
+          <line x1="25" y1="56" x2="255" y2="56" stroke="#cbd5e1" stroke-width="1.5"/>
+          <line x1="25" y1="8" x2="25" y2="56" stroke="#cbd5e1" stroke-width="1.5"/>
+          <!-- Log loss curve for y=1: -log(p) -->
+          <path d="M 30 10 Q 50 35, 250 54" fill="none" stroke="#dc2626" stroke-width="2"/>
+          <text x="35" y="18" font-size="8" font-weight="bold" fill="#dc2626">-\(\log(p)\) for \(y=1\)</text>
+          <text x="250" y="50" font-size="7.5" fill="#059669" text-anchor="end">Loss \(\to 0\) as \(p \to 1\)</text>
+          <text x="140" y="63" font-size="7.5" fill="#64748b" text-anchor="middle">Predicted Probability \(\hat{p}\)</text>
+        </svg>
+        <div class="diagram-caption">Asymptotic Divergence Penalizing Confident Incorrect Predictions</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> log_loss<br><span class="cm"># Requires continuous predicted probabilities, not binary labels</span><br>loss = log_loss(y_true, y_proba)<br><span class="fn">print</span>(<span class="str">f"Log Loss: {loss:.4f}"</span>)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> Extreme predictions (\(\hat{p}=0.0\) or \(1.0\)) that turn out wrong cause \(\log(0) = -\infty\). Scikit-Learn automatically clips probabilities to \([\epsilon, 1-\epsilon]\) with \(\epsilon = 10^{-15}\).</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Brier Score -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Brier Score</span>
+        <span class="card-tag">Calibration Metric</span>
+      </div>
+      <p class="def-text">
+        The <strong>Brier Score</strong> is the mean squared error of predicted probabilities: \(\frac{1}{N}\sum (\hat{p}_i - y_i)^2\). Brier score is a strictly <strong>proper scoring rule</strong> bounded in \([0, 1]\) (lower is better). By Murphy's decomposition, it breaks down into three interpretable components: <strong>Reliability</strong> (calibration error), <strong>Resolution</strong> (ability to discriminate), and <strong>Uncertainty</strong> (inherent data variance).
+      </p>
+      <div class="formula-box">
+        $$\text{BS} = \frac{1}{N} \sum_{i=1}^N (\hat{p}_i - y_i)^2 = \text{Reliability} - \text{Resolution} + \text{Uncertainty}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Brier Scale Bar -->
+          <rect x="20" y="16" width="240" height="16" rx="3" fill="#e2e8f0"/>
+          <rect x="20" y="16" width="60" height="16" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="50" y="28" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">0.0 (Perfect)</text>
+          <rect x="80" y="16" width="90" height="16" fill="#fef3c7" stroke="#d97706"/>
+          <text x="125" y="28" font-size="7.5" fill="#b45309" text-anchor="middle">0.25 (Random Guess)</text>
+          <rect x="170" y="16" width="90" height="16" fill="#fef2f2" stroke="#ef4444"/>
+          <text x="215" y="28" font-size="7.5" fill="#b91c1c" text-anchor="middle">1.0 (Completely Wrong)</text>
+          <text x="140" y="50" font-size="8.5" fill="#334155" text-anchor="middle">Decomposition: Reliability (Calib) - Resolution + Uncertainty</text>
+        </svg>
+        <div class="diagram-caption">Proper Scoring Metric Spectrum & Murphy Decomposition</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> brier_score_loss<br>bs = brier_score_loss(y_true, y_proba)<br><span class="fn">print</span>(<span class="str">f"Brier Score: {bs:.4f} (0=best, 0.25=naive)"</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> A trivial model that always predicts the base rate prevalence \(\bar{y}\) achieves Brier Score equal to \(\bar{y}(1-\bar{y})\). Any production model must beat this baseline.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Probability Calibration & ECE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Calibration & ECE</span>
+        <span class="card-tag">Calibration</span>
+      </div>
+      <p class="def-text">
+        A model is <strong>well-calibrated</strong> if a predicted confidence of 80% corresponds to true positive outcomes 80% of the time. <strong>Expected Calibration Error (ECE)</strong> partitions predictions into \(M\) confidence bins \(B_m\) and computes the weighted absolute difference between bin accuracy and bin confidence. Uncalibrated models are repaired via <strong>Platt Scaling</strong> (sigmoid) or <strong>Isotonic Regression</strong>.
+      </p>
+      <div class="formula-box">
+        $$\text{ECE} = \sum_{m=1}^M \frac{|B_m|}{N} \left| \text{acc}(B_m) - \text{conf}(B_m) \right|$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Reliability Box -->
+          <rect x="25" y="8" width="180" height="48" fill="#ffffff" stroke="#cbd5e1"/>
+          <!-- Perfect Calibration 45 deg line -->
+          <line x1="25" y1="56" x2="205" y2="8" stroke="#10b981" stroke-width="1.5" stroke-dasharray="3,3"/>
+          <text x="140" y="32" font-size="7" fill="#047857">Perfect 45° Line</text>
+          <!-- Uncalibrated Sigmoidal Curve -->
+          <path d="M 25 56 Q 140 54, 205 8" fill="none" stroke="#ef4444" stroke-width="2"/>
+          <text x="100" y="48" font-size="7.5" font-weight="bold" fill="#b91c1c">Overconfident (Under-calibrated)</text>
+          <!-- Labels -->
+          <text x="115" y="63" font-size="7.5" fill="#64748b" text-anchor="middle">Mean Predicted Probability</text>
+          <text x="18" y="32" font-size="7.5" fill="#64748b" text-anchor="middle" transform="rotate(-90 18,32)">Fraction Pos</text>
+        </svg>
+        <div class="diagram-caption">Reliability Diagram: Perfect 45° Calibration vs Overconfidence</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.calibration <span class="kw">import</span> calibration_curve, CalibratedClassifierCV<br>prob_true, prob_pred = calibration_curve(y_true, y_proba, n_bins=<span class="num">10</span>)<br><span class="cm"># Calibrate an existing base estimator with Platt scaling</span><br>cal_clf = CalibratedClassifierCV(base_estimator=clf, method=<span class="str">'sigmoid'</span>, cv=<span class="num">5</span>)<br>cal_clf.fit(X_train, y_train)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> Modern deep neural networks and gradient boosting trees with extreme depth are routinely overconfident, exhibiting poor ECE despite high ROC-AUC.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Cohen's Kappa -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Cohen's Kappa (\(\kappa\))</span>
+        <span class="card-tag">Inter-Rater</span>
+      </div>
+      <p class="def-text">
+        <strong>Cohen's Kappa</strong> measures inter-annotator or classifier agreement with ground-truth categorical labels, normalized against the agreement expected purely by chance. \(\kappa = 1\) indicates perfect agreement, \(\kappa = 0\) indicates performance no better than chance, and \(\kappa &lt; 0\) indicates systematic disagreement worse than random chance.
+      </p>
+      <div class="formula-box">
+        $$\kappa = \frac{P_o - P_e}{1 - P_e}, \quad P_o = \text{Observed Agreement}, \quad P_e = \text{Chance Agreement}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Kappa Scale -->
+          <rect x="20" y="16" width="240" height="16" rx="3" fill="#e2e8f0"/>
+          <rect x="20" y="16" width="40" height="16" fill="#fef2f2" stroke="#ef4444"/>
+          <text x="40" y="27" font-size="7.5" fill="#b91c1c" text-anchor="middle">&lt; 0: Poor</text>
+          <rect x="60" y="16" width="50" height="16" fill="#fef3c7" stroke="#d97706"/>
+          <text x="85" y="27" font-size="7.5" fill="#b45309" text-anchor="middle">0.2: Fair</text>
+          <rect x="110" y="16" width="60" height="16" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="140" y="27" font-size="7.5" fill="#1e40af" text-anchor="middle">0.6: Moderate</text>
+          <rect x="170" y="16" width="90" height="16" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="215" y="27" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">0.8-1.0: Almost Perfect</text>
+          <text x="140" y="48" font-size="8.5" fill="#334155" text-anchor="middle">Normalizes out chance marginal row/col distribution alignments</text>
+        </svg>
+        <div class="diagram-caption">Chance-Adjusted Agreement Score Scale & Thresholds</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> cohen_kappa_score<br>kappa = cohen_kappa_score(y_true, y_pred)<br><span class="fn">print</span>(<span class="str">f"Cohen's Kappa: {kappa:.4f}"</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Use quadratic weighted Kappa (`weights='quadratic'`) when evaluating ordinal targets (e.g. tumor grades 1 through 4) where predicting grade 1 for grade 4 is worse than grade 3.</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: Matthews Correlation Coefficient -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Matthews Correlation (MCC)</span>
+        <span class="card-tag">Balanced Metric</span>
+      </div>
+      <p class="def-text">
+        The <strong>Matthews Correlation Coefficient (MCC)</strong> is widely considered the most robust single scalar metric for binary classification. It is equivalent to Pearson's \(\phi\)-correlation on a contingency table, incorporating all four confusion matrix quadrants. It yields values in \([-1, +1]\) and is completely invariant to which class is labeled as positive.
+      </p>
+      <div class="formula-box">
+        $$\text{MCC} = \frac{TP \cdot TN - FP \cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Balance Scale -->
+          <rect x="20" y="14" width="240" height="20" rx="3" fill="#e2e8f0"/>
+          <text x="30" y="27" font-size="8" font-weight="bold" fill="#b91c1c">-1.0 (Inverse)</text>
+          <text x="140" y="27" font-size="8" fill="#64748b" text-anchor="middle">0.0 (Random Guess)</text>
+          <text x="250" y="27" font-size="8" font-weight="bold" fill="#047857" text-anchor="end">+1.0 (Perfect)</text>
+          <circle cx="210" cy="24" r="5" fill="#059669"/>
+          <text x="210" y="47" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">High Score Requires ALL 4 Quadrants to Succeed</text>
+        </svg>
+        <div class="diagram-caption">Geometric Correlation Range: Incorporates All 4 Quadrants</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> matthews_corrcoef<br>mcc = matthews_corrcoef(y_true, y_pred)<br><span class="fn">print</span>(<span class="str">f"MCC Score: {mcc:.4f}"</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Unlike F1, which ignores TN entirely, MCC requires a model to perform well on both positive and negative classes to achieve a high score.</span>
+      </div>
+    </div>
+
+    <!-- BOX 16: Regression: Mean Absolute Error -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> Regression: MAE (L1 Loss)</span>
+        <span class="card-tag">Regression</span>
+      </div>
+      <p class="def-text">
+        <strong>Mean Absolute Error (MAE)</strong> computes the average absolute distance between ground-truth continuous targets and predictions. MAE is linear in residual magnitude, making it robust against extreme anomalies. Mathematically, minimizing MAE produces the <strong>conditional median</strong> estimator \(f^*(x) = \text{Median}(y|x)\).
+      </p>
+      <div class="formula-box">
+        $$\text{MAE} = \frac{1}{n} \sum_{i=1}^n |y_i - \hat{y}_i|, \quad \arg\min_{\hat{y}} \mathbb{E}[|y - \hat{y}|] = \text{Median}(y)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- V-Shape Loss curve -->
+          <line x1="25" y1="52" x2="255" y2="52" stroke="#cbd5e1" stroke-width="1.5"/>
+          <line x1="140" y1="8" x2="140" y2="52" stroke="#cbd5e1" stroke-width="1.5"/>
+          <path d="M 40 12 L 140 52 L 240 12" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <text x="140" y="62" font-size="7.5" fill="#64748b" text-anchor="middle">Residual \(e = y - \hat{y}\)</text>
+          <text x="210" y="24" font-size="8" font-weight="bold" fill="#2563eb">Linear V-Penalty \(|e|\)</text>
+        </svg>
+        <div class="diagram-caption">Linear V-Shaped Loss Surface (Outlier Robust)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> mean_absolute_error<br>mae = mean_absolute_error(y_true, y_pred)<br><span class="fn">print</span>(<span class="str">f"MAE: {mae:.2f}"</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> MAE is measured in the exact same physical units as the original target variable, making it immediately interpretable to non-technical stakeholders.</span>
+      </div>
+    </div>
+
+    <!-- BOX 17: Regression: MSE & RMSE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Regression: MSE & RMSE</span>
+        <span class="card-tag">Regression</span>
+      </div>
+      <p class="def-text">
+        <strong>Mean Squared Error (MSE)</strong> and its square root <strong>RMSE</strong> penalize residuals quadratically. Large errors receive disproportionately severe penalties (an error of 10 units contributes \(100\times\) more to loss than an error of 1). Minimizing MSE produces the <strong>conditional mean</strong> estimator \(f^*(x) = \mathbb{E}[y|x]\).
+      </p>
+      <div class="formula-box">
+        $$\text{MSE} = \frac{1}{n} \sum_{i=1}^n (y_i - \hat{y}_i)^2, \quad \text{RMSE} = \sqrt{\text{MSE}}, \quad \arg\min \mathbb{E}[(y-\hat{y})^2] = \mathbb{E}[y]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Parabolic Loss curve -->
+          <line x1="25" y1="52" x2="255" y2="52" stroke="#cbd5e1" stroke-width="1.5"/>
+          <line x1="140" y1="8" x2="140" y2="52" stroke="#cbd5e1" stroke-width="1.5"/>
+          <path d="M 50 12 Q 140 70, 230 12" fill="none" stroke="#d97706" stroke-width="2"/>
+          <text x="140" y="62" font-size="7.5" fill="#64748b" text-anchor="middle">Residual \(e = y - \hat{y}\)</text>
+          <text x="205" y="26" font-size="8" font-weight="bold" fill="#d97706">Parabolic \(e^2\) Penalty</text>
+        </svg>
+        <div class="diagram-caption">Quadratic U-Shaped Parabolic Penalty (Outlier Sensitive)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> mean_squared_error<br>mse = mean_squared_error(y_true, y_pred)<br>rmse = mean_squared_error(y_true, y_pred, squared=<span class="kw">False</span>)<br><span class="fn">print</span>(<span class="str">f"MSE: {mse:.2f} | RMSE: {rmse:.2f}"</span>)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> Because RMSE squares residuals, a single corrupted data point or sensor glitch can dominate the entire test metric.</span>
+      </div>
+    </div>
+
+    <!-- BOX 18: Regression: R2 & Adjusted R2 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> Regression: \(R^2\) & Adj \(R^2\)</span>
+        <span class="card-tag">Variance Explained</span>
+      </div>
+      <p class="def-text">
+        <strong>\(R^2\)</strong> (Coefficient of Determination) measures the fraction of target variance explained by the model compared to a naive mean baseline. Adding redundant features monotonically increases \(R^2\); <strong>Adjusted \(R^2\)</strong> counteracts this by penalizing the degree-of-freedom ratio \((n-1)/(n-p-1)\).
+      </p>
+      <div class="formula-box">
+        $$R^2 = 1 - \frac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y})^2}, \quad R^2_{\text{adj}} = 1 - (1 - R^2) \frac{n - 1}{n - p - 1}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Total Variance Bar -->
+          <rect x="20" y="10" width="240" height="24" rx="3" fill="#e2e8f0" stroke="#cbd5e1"/>
+          <!-- Explained Variance -->
+          <rect x="20" y="10" width="190" height="24" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="115" y="26" font-size="9" font-weight="bold" fill="#047857" text-anchor="middle">Explained Variance: \(SS_{\text{reg}}\) (79%)</text>
+          <!-- Unexplained Residual -->
+          <rect x="210" y="10" width="50" height="24" rx="2" fill="#fee2e2" stroke="#ef4444"/>
+          <text x="235" y="26" font-size="8" fill="#b91c1c" text-anchor="middle">\(SS_{\text{res}}\)</text>
+          <text x="140" y="52" font-size="8.5" fill="#334155" text-anchor="middle">\(R^2 = 0.79\) | Adj \(R^2\) penalizes \(p\) extraneous features</text>
+        </svg>
+        <div class="diagram-caption">Explained Variance Ratio Decomposition</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> r2_score<br>r2 = r2_score(y_true, y_pred)<br>n, p = X_test.shape<br>r2_adj = <span class="num">1</span> - (<span class="num">1</span> - r2) * (n - <span class="num">1</span>) / (n - p - <span class="num">1</span>)<br><span class="fn">print</span>(<span class="str">f"R2: {r2:.4f} | Adj R2: {r2_adj:.4f}"</span>)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> \(R^2\) can be arbitrarily negative on test data (\(-\infty\)), indicating the model's predictions perform strictly worse than simply predicting the training target mean \(\bar{y}\).</span>
+      </div>
+    </div>
+
+    <!-- BOX 19: Regression: MAPE & WAPE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> Regression: MAPE & WAPE</span>
+        <span class="card-tag">Percentage Error</span>
+      </div>
+      <p class="def-text">
+        <strong>MAPE</strong> (Mean Absolute Percentage Error) quantifies error relative to actual target magnitude. However, dividing by actual values \(y_i\) creates extreme asymmetric bias: under-predictions are bounded by 100%, whereas over-predictions are unbounded (\(\to \infty\)), and values near zero trigger division explosions. <strong>WAPE</strong> resolves this by normalizing aggregate absolute errors by total demand.
+      </p>
+      <div class="formula-box">
+        $$\text{MAPE} = \frac{100\%}{n} \sum_{i=1}^n \left| \frac{y_i - \hat{y}_i}{y_i} \right|, \quad \text{WAPE} = \frac{\sum |y_i - \hat{y}_i|}{\sum y_i}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Asymmetry diagram -->
+          <rect x="20" y="10" width="115" height="42" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="77" y="24" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">Under-prediction</text>
+          <text x="77" y="38" font-size="7.5" fill="#065f46" text-anchor="middle">\(y=100, \hat{y}=0 \to \text{Err}=100\%\)</text>
+          <rect x="145" y="10" width="115" height="42" rx="3" fill="#fef2f2" stroke="#ef4444"/>
+          <text x="202" y="24" font-size="8" font-weight="bold" fill="#b91c1c" text-anchor="middle">Over-prediction (Unbounded)</text>
+          <text x="202" y="38" font-size="7.5" fill="#991b1b" text-anchor="middle">\(y=1, \hat{y}=100 \to \text{Err}=9900\%\)</text>
+        </svg>
+        <div class="diagram-caption">Asymmetric Penalty Bias: Unbounded Over-Prediction Explosion</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> mean_absolute_percentage_error<br>mape = mean_absolute_percentage_error(y_true, y_pred)<br><span class="cm"># WAPE implementation for zero-safe inventory metrics</span><br>wape = np.sum(np.abs(y_true - y_pred)) / np.sum(y_true)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> Never use MAPE if the ground truth can be zero or near zero (e.g. intermittent stock demand or temperature near zero). Use WAPE or MAE instead.</span>
+      </div>
+    </div>
+
+    <!-- BOX 20: Ranking: NDCG -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">20</span> Ranking: NDCG</span>
+        <span class="card-tag">Ranking</span>
+      </div>
+      <p class="def-text">
+        <strong>Normalized Discounted Cumulative Gain (NDCG)</strong> evaluates ranked retrieval lists (search engines, recommender systems). It rewards relevant items appearing near the top of the list by applying a logarithmic position discount: \(\frac{1}{\log_2(i+1)}\). NDCG is normalized by the Ideal Discounted Cumulative Gain (IDCG), producing a score bounded in \([0, 1]\).
+      </p>
+      <div class="formula-box">
+        $$\text{DCG}_p = \sum_{i=1}^p \frac{2^{\text{rel}_i} - 1}{\log_2(i + 1)}, \quad \text{NDCG}_p = \frac{\text{DCG}_p}{\text{IDCG}_p}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Discount curve -->
+          <line x1="25" y1="52" x2="255" y2="52" stroke="#cbd5e1" stroke-width="1.5"/>
+          <line x1="25" y1="8" x2="25" y2="52" stroke="#cbd5e1" stroke-width="1.5"/>
+          <!-- Position discount curve -->
+          <path d="M 30 12 Q 60 40, 250 50" fill="none" stroke="#7c3aed" stroke-width="2"/>
+          <text x="35" y="24" font-size="8" font-weight="bold" fill="#6b21a8">Rank 1: Discount = 1.0</text>
+          <text x="140" y="44" font-size="7.5" fill="#7c3aed">Rank 5: Discount = 0.38</text>
+          <text x="140" y="62" font-size="7.5" fill="#64748b" text-anchor="middle">Rank Position \(i\)</text>
+        </svg>
+        <div class="diagram-caption">Logarithmic Position Discounting: High Reward for Top Ranks</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> ndcg_score<br><span class="cm"># Requires 2D arrays of true relevance and predicted scores</span><br>ndcg = ndcg_score(y_true_relevance, y_predicted_scores, k=<span class="num">10</span>)<br><span class="fn">print</span>(<span class="str">f"NDCG@10: {ndcg:.4f}"</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> The exponential gain formulation \(2^{\text{rel}_i} - 1\) places tremendous emphasis on surfacing highly relevant items (rel=3) into top ranks.</span>
+      </div>
+    </div>
+
+    <!-- BOX 21: Scikit-Learn Comprehensive Evaluation Suite -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">21</span> Scikit-Learn Evaluation Suite</span>
+        <span class="card-tag">Code Matrix</span>
+      </div>
+      <p class="def-text">
+        Production pipelines integrate classification reports, probability calibrations, and multi-metric evaluations within clean validation loops. Scikit-Learn provides cohesive metric APIs across binary, multi-class, and multi-label targets, standardizing reporting and artifact logging for model governance.
+      </p>
+      <div class="formula-box">
+        $$\text{Pipeline: } \hat{y}, \hat{p} \xrightarrow{\text{Evaluation Suite}} \text{Report}(\text{P}, \text{R}, F_1, \text{AUC}, \text{MCC}, \text{ECE})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Architecture Blocks -->
+          <rect x="10" y="12" width="70" height="42" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="45" y="27" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">Predictions</text>
+          <text x="45" y="41" font-size="7.5" fill="#64748b" text-anchor="middle">\(\hat{y}, \hat{P}(y|x)\)</text>
+          <!-- Center Engine -->
+          <rect x="95" y="12" width="90" height="42" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="140" y="27" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">Metrics Engine</text>
+          <text x="140" y="41" font-size="7.5" fill="#065f46" text-anchor="middle">ROC / PR / Brier</text>
+          <!-- Right Output -->
+          <rect x="200" y="12" width="70" height="42" rx="3" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="235" y="27" font-size="8" font-weight="bold" fill="#6b21a8" text-anchor="middle">Dashboard</text>
+          <text x="235" y="41" font-size="7.5" fill="#7c3aed" text-anchor="middle">Full Report</text>
+        </svg>
+        <div class="diagram-caption">Unified Metrics Diagnostic Architecture</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> classification_report, roc_auc_score, brier_score_loss<br><span class="cm"># Comprehensive classification diagnostic report</span><br><span class="fn">print</span>(classification_report(y_true, y_pred, digits=<span class="num">3</span>))<br>auc = roc_auc_score(y_true, y_proba)<br>brier = brier_score_loss(y_true, y_proba)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Always pass `output_dict=True` to `classification_report` when logging metrics programmatically into experiment trackers like MLflow or Weights & Biases.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#059669';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

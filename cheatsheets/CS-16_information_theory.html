@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-16: Information Theory Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #7c3aed;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #6d28d9;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f5f3ff;
+      --tag-color: #6d28d9;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #6d28d9, #8b5cf6, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #c4b5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #faf5ff;
+      color: #7e22ce;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e9d5ff;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 12px;
+      color: #6d28d9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #7c3aed !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#7c3aed" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-16: Information Theory Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 2: Mathematics Engine • Shannon Entropy • Joint & Conditional Entropy • Mutual Information • KL & JS Divergence • Cross-Entropy • MDL</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 2: Mathematics</span>
+      <span class="badge badge-code">Ref: CS-16</span>
+      <span class="badge badge-boxes">11 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 11 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Shannon Entropy -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Shannon Entropy</span>
+        <span class="card-tag">Foundational Metric</span>
+      </div>
+      <p class="def-text"><strong>Shannon entropy</strong> $H(X)$ quantifies the expected uncertainty, surprise, or information content generated by a stochastic source. By Shannon's Source Coding Theorem, entropy defines the fundamental theoretical limit of lossless data compression.</p>
+      <div class="formula-box">
+        $$H(X) = -\sum_{x \in \mathcal{X}} p(x) \log_2 p(x) = \mathbb{E}\left[\log_2 \frac{1}{p(X)}\right] \quad (\text{Units: bits if } \log_2, \text{nats if } \ln)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="60" x2="250" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="30" y1="12" x2="30" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <!-- Binary entropy parabola-like curve -->
+          <path d="M 30 60 Q 140 10 250 60" fill="none" stroke="#7c3aed" stroke-width="2.2"/>
+          <circle cx="140" cy="22" r="4" fill="#6d28d9"/>
+          <line x1="140" y1="22" x2="140" y2="60" stroke="#6d28d9" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="140" y="14" fill="#6d28d9" font-size="8.5" font-weight="bold" text-anchor="middle">Max: H(p)=1.0 bit at p=0.5</text>
+          <text x="30" y="70" fill="#334155" font-size="8" text-anchor="middle">p = 0</text>
+          <text x="140" y="70" fill="#334155" font-size="8" text-anchor="middle">p = 0.5</text>
+          <text x="250" y="70" fill="#334155" font-size="8" text-anchor="middle">p = 1</text>
+        </svg>
+        <div class="diagram-caption">Binary Entropy Function H(p) Peaking at Maximum Ignorance</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> scipy <span class="kw">import</span> stats
+<span class="cm"># Compute Shannon entropy in bits (base=2)</span>
+probs = [<span class="num">0.5</span>, <span class="num">0.25</span>, <span class="num">0.125</span>, <span class="num">0.125</span>]
+h_bits = stats.<span class="fn">entropy</span>(probs, base=<span class="num">2</span>)  <span class="cm"># 1.75 bits</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Zero Probability Convention:</strong> In information theory, $0 \log_2(0) \equiv 0$ by continuous extension since $\lim_{p \to 0^+} p \log_2 p = 0$. In code, mask zero entries or add an epsilon to prevent `NaN`.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Joint Entropy -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Joint Entropy</span>
+        <span class="card-tag">Bivariate Uncertainty</span>
+      </div>
+      <p class="def-text"><strong>Joint entropy</strong> $H(X, Y)$ measures the total uncertainty contained in the joint distribution of two random variables. By the independence bound (subadditivity), joint entropy is strictly maximized when variables are statistically independent.</p>
+      <div class="formula-box">
+        $$H(X, Y) = -\sum_{x} \sum_{y} p(x, y) \log_2 p(x, y), \quad H(X, Y) \le H(X) + H(Y) \;\; (\text{Equality } \iff X \perp Y)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="40" y="15" width="200" height="45" rx="4" fill="#f8fafc" stroke="#7c3aed" stroke-width="1.8"/>
+          <!-- Grid cells -->
+          <line x1="90" y1="15" x2="90" y2="60" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="140" y1="15" x2="140" y2="60" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="190" y1="15" x2="190" y2="60" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="40" y1="37" x2="240" y2="37" stroke="#e2e8f0" stroke-width="1"/>
+          <text x="140" y="32" fill="#6d28d9" font-size="9" font-weight="bold" text-anchor="middle">Joint Space H(X, Y)</text>
+          <text x="140" y="52" fill="#475569" font-size="8" text-anchor="middle">Total Bivariate Uncertainty Area</text>
+        </svg>
+        <div class="diagram-caption">Joint Probability Lattice Bounding Total System Information</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Joint entropy computation from 2D contingency table</span>
+joint_prob_matrix = np.<span class="fn">array</span>([[<span class="num">0.4</span>, <span class="num">0.1</span>], [<span class="num">0.1</span>, <span class="num">0.4</span>]])
+h_xy = stats.<span class="fn">entropy</span>(joint_prob_matrix.<span class="fn">flatten</span>(), base=<span class="num">2</span>)  <span class="cm"># 1.57 bits</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Chain Rule of Entropy:</strong> $H(X_1, X_2, \dots, X_n) = \sum_{i=1}^n H(X_i \mid X_1, \dots, X_{i-1})$. Joint uncertainty decomposes sequentially into conditional uncertainty increments.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Conditional Entropy -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Conditional Entropy</span>
+        <span class="card-tag">Residual Uncertainty</span>
+      </div>
+      <p class="def-text"><strong>Conditional entropy</strong> $H(Y \mid X)$ measures the remaining uncertainty in $Y$ given knowledge of $X$. Crucially, conditioning <em>never increases</em> entropy on average: $H(Y \mid X) \le H(Y)$ (formal statement: "Information cannot hurt").</p>
+      <div class="formula-box">
+        $$H(Y \mid X) = \sum_{x} p(x) H(Y \mid X=x) = H(X, Y) - H(X), \quad H(Y \mid X) \le H(Y)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Total H(X,Y) -->
+          <rect x="25" y="15" width="120" height="42" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="85" y="40" fill="#1d4ed8" font-size="9.5" font-weight="bold" text-anchor="middle">H(X) Known</text>
+
+          <rect x="145" y="15" width="110" height="42" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.8"/>
+          <text x="200" y="40" fill="#6d28d9" font-size="9.5" font-weight="bold" text-anchor="middle">H(Y | X) Residual</text>
+
+          <line x1="25" y1="62" x2="255" y2="62" stroke="#475569" stroke-width="1.5"/>
+          <text x="140" y="72" fill="#334155" font-size="8" font-weight="bold" text-anchor="middle">Total Joint Entropy H(X, Y)</text>
+        </svg>
+        <div class="diagram-caption">Additive Decomposition: H(X, Y) = H(X) + H(Y | X)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Compute conditional entropy: H(Y|X) = H(X,Y) - H(X)</span>
+p_x = joint_prob_matrix.<span class="fn">sum</span>(axis=<span class="num">1</span>)
+h_x = stats.<span class="fn">entropy</span>(p_x, base=<span class="num">2</span>)
+h_y_given_x = h_xy - h_x</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Individual Instances Can Increase:</strong> While expected conditional entropy is lower ($H(Y \mid X) \le H(Y)$), specific realizations can increase entropy: $H(Y \mid X = x_0) > H(Y)$ is entirely possible!</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Mutual Information -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Mutual Information (I(X; Y))</span>
+        <span class="card-tag">Non-Linear Dependence</span>
+      </div>
+      <p class="def-text"><strong>Mutual Information</strong> $I(X; Y)$ measures the reduction in uncertainty of $X$ due to knowledge of $Y$. Unlike Pearson correlation, mutual information detects <em>all</em> forms of dependency (linear, quadratic, sinusoidal, discrete). $I(X; Y) = 0 \iff X \perp Y$.</p>
+      <div class="formula-box">
+        $$I(X; Y) = H(X) + H(Y) - H(X, Y) = D_{\text{KL}}\big(P(X, Y) \parallel P(X)P(Y)\big) \ge 0$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Venn Circles -->
+          <circle cx="110" cy="38" r="32" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8" fill-opacity="0.7"/>
+          <text x="85" y="42" fill="#1d4ed8" font-size="8.5" font-weight="bold">H(X|Y)</text>
+
+          <circle cx="170" cy="38" r="32" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.8" fill-opacity="0.7"/>
+          <text x="195" y="42" fill="#6d28d9" font-size="8.5" font-weight="bold">H(Y|X)</text>
+
+          <!-- Intersection -->
+          <text x="140" y="42" fill="#047857" font-size="9" font-weight="bold" text-anchor="middle">I(X; Y)</text>
+        </svg>
+        <div class="diagram-caption">Classic Information Venn Diagram: Shared Mutual Information</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.feature_selection <span class="kw">import</span> mutual_info_classif
+<span class="cm"># Non-linear feature ranking using Mutual Information</span>
+mi_scores = <span class="fn">mutual_info_classif</span>(X_features, y_labels, random_state=<span class="num">42</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Data Processing Inequality:</strong> If $X \to Y \to Z$ forms a Markov chain, then $I(X; Y) \ge I(X; Z)$. Post-processing data can never extract new mutual information about the source!</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Kullback-Leibler (KL) Divergence -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Kullback-Leibler (KL) Divergence</span>
+        <span class="card-tag">Relative Entropy</span>
+      </div>
+      <p class="def-text"><strong>KL Divergence</strong> $D_{\text{KL}}(P \parallel Q)$ measures the information lost when distribution $Q$ is used to approximate true distribution $P$. By Gibbs' inequality, $D_{\text{KL}}(P \parallel Q) \ge 0$, with equality iff $P = Q$. Crucially, it is <strong>asymmetric</strong>.</p>
+      <div class="formula-box">
+        $$D_{\text{KL}}(P \parallel Q) = \sum_{x} P(x) \log \frac{P(x)}{Q(x)} = \mathbb{E}_P\left[\log P(X) - \log Q(X)\right] 
+eq D_{\text{KL}}(Q \parallel P)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Distribution P -->
+          <path d="M 30 58 Q 90 15 150 58" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <text x="90" y="24" fill="#1d4ed8" font-size="8.5" font-weight="bold">True P(x)</text>
+          <!-- Distribution Q -->
+          <path d="M 80 58 Q 160 25 240 58" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="3,3"/>
+          <text x="180" y="32" fill="#b91c1c" font-size="8.5" font-weight="bold">Model Q(x)</text>
+          <!-- Divergence shaded slice -->
+          <path d="M 80 58 Q 115 28 150 58 Z" fill="#fee2e2" opacity="0.6"/>
+          <text x="115" y="52" fill="#b91c1c" font-size="7.5" font-weight="bold" text-anchor="middle">D_KL(P||Q)</text>
+        </svg>
+        <div class="diagram-caption">Distribution Discrepancy Mismatch Measured Under True P</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># SciPy KL Divergence: stats.entropy(p, q) calculates D_KL(P || Q)</span>
+p_dist = np.<span class="fn">array</span>([<span class="num">0.50</span>, <span class="num">0.30</span>, <span class="num">0.20</span>])
+q_dist = np.<span class="fn">array</span>([<span class="num">0.33</span>, <span class="num">0.33</span>, <span class="num">0.34</span>])
+kl_pq = stats.<span class="fn">entropy</span>(p_dist, q_dist, base=<span class="num">2</span>)  <span class="cm"># Forward KL (0.081 bits)</span>
+kl_qp = stats.<span class="fn">entropy</span>(q_dist, p_dist, base=<span class="num">2</span>)  <span class="cm"># Reverse KL (0.086 bits) != kl_pq</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Mode-Covering vs Mode-Seeking:</strong> Forward KL $D_{\text{KL}}(P \parallel Q)$ penalizes $Q(x) = 0$ where $P(x) > 0$ (zero-avoiding / mode-covering). Reverse KL $D_{\text{KL}}(Q \parallel P)$ enforces $Q(x) = 0$ where $P(x) = 0$ (zero-forcing / mode-seeking, used in VAEs).</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Cross-Entropy & Machine Learning Loss -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Cross-Entropy Loss in ML</span>
+        <span class="card-tag">Loss Objective</span>
+      </div>
+      <p class="def-text"><strong>Cross-entropy</strong> $H(P, Q)$ measures the average code length needed to identify events from distribution $P$ using code scheme optimized for $Q$. In classification, true distribution $P$ is one-hot; minimizing cross-entropy directly minimizes KL divergence to the data.</p>
+      <div class="formula-box">
+        $$H(P, Q) = H(P) + D_{\text{KL}}(P \parallel Q) = -\sum_k y_k \log \hat{y}_k \quad (\text{For one-hot target } y: \mathcal{L} = -\log \hat{y}_{\text{true}})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="60" x2="250" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="30" y1="10" x2="30" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <!-- Negative log penalty curve -->
+          <path d="M 35 12 Q 50 48 110 56 T 240 60" fill="none" stroke="#ef4444" stroke-width="2.2"/>
+          <text x="80" y="24" fill="#b91c1c" font-size="8.5" font-weight="bold">Loss = -log(ŷ) Explosion</text>
+          <text x="35" y="70" fill="#334155" font-size="8">ŷ → 0 (Fatal)</text>
+          <text x="240" y="70" fill="#334155" font-size="8" text-anchor="end">ŷ = 1 (Loss=0)</text>
+        </svg>
+        <div class="diagram-caption">Steep Negative Log Penalty for High-Confidence Wrong Predictions</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Numerically stable vectorized Cross-Entropy with epsilon clipping</span>
+eps = <span class="num">1e-15</span>
+y_hat_safe = np.<span class="fn">clip</span>(y_pred_probs, eps, <span class="num">1.0</span> - eps)
+loss = -np.<span class="fn">mean</span>(np.<span class="fn">sum</span>(y_true_onehot * np.<span class="fn">log</span>(y_hat_safe), axis=<span class="num">1</span>))</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Log(0) NaN Trap:</strong> If your network predicts $\hat{y} = 0.0$ for the correct class, $-\log(0) \to \infty$, crashing backpropagation with NaN gradients. Always apply logits with `torch.nn.CrossEntropyLoss` which computes `log_softmax` stably.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Jensen-Shannon (JS) Divergence -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Jensen-Shannon (JS) Divergence</span>
+        <span class="card-tag">Symmetric Metric</span>
+      </div>
+      <p class="def-text"><strong>Jensen-Shannon Divergence</strong> fixes the flaws of KL divergence by creating a symmetric, finite divergence bounded in $[0, 1]$ (when using $\log_2$). Its square root $\sqrt{\text{JSD}}$ satisfies the triangle inequality, making it a true mathematical distance metric.</p>
+      <div class="formula-box">
+        $$\text{JSD}(P \parallel Q) = \frac{1}{2} D_{\text{KL}}(P \parallel M) + \frac{1}{2} D_{\text{KL}}(Q \parallel M), \quad M = \frac{1}{2}(P + Q)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Curve P -->
+          <path d="M 25 58 Q 80 15 135 58" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+          <text x="80" y="24" fill="#1d4ed8" font-size="8">P</text>
+          <!-- Curve Q -->
+          <path d="M 145 58 Q 200 15 255 58" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+          <text x="200" y="24" fill="#b91c1c" font-size="8">Q</text>
+          <!-- Midpoint M -->
+          <path d="M 60 58 Q 140 25 220 58" fill="none" stroke="#10b981" stroke-width="2.2" stroke-dasharray="2,2"/>
+          <text x="140" y="32" fill="#047857" font-size="8.5" font-weight="bold" text-anchor="middle">Midpoint M = (P+Q)/2</text>
+        </svg>
+        <div class="diagram-caption">Symmetric Divergence to Midpoint Distribution M</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> scipy.spatial.distance <span class="kw">import</span> jensenshannon
+<span class="cm"># Compute Jensen-Shannon distance metric (sqrt of JSD)</span>
+js_distance = <span class="fn">jensenshannon</span>(p_dist, q_dist, base=<span class="num">2</span>)  <span class="cm"># Bounded in [0, 1]</span>
+jsd_val = js_distance**<span class="num">2</span>                             <span class="cm"># True JSD divergence</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>GAN Objective:</strong> Goodfellow's original Generative Adversarial Network formulation proved that under an optimal discriminator, minimax GAN training minimizes the JS divergence between real and generated distributions.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Perplexity in Language Models -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Perplexity in Language Models</span>
+        <span class="card-tag">LLM Evaluation</span>
+      </div>
+      <p class="def-text"><strong>Perplexity</strong> is the exponentiated cross-entropy of a language model evaluated on a token sequence. Intuitive mental model: perplexity represents the <strong>effective branching factor</strong>—the number of equally likely tokens the model is guessing between at each step.</p>
+      <div class="formula-box">
+        $$\text{PPL} = \exp\big(H(P, Q)\big) = \exp\left(-\frac{1}{N} \sum_{i=1}^N \ln Q(w_i \mid w_{<i})\right) = \prod_{i=1}^N Q(w_i \mid w_{<i})^{-1/N}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="40" cy="38" r="14" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="40" y="42" fill="#6d28d9" font-size="8" font-weight="bold" text-anchor="middle">Token i</text>
+
+          <!-- Branching fanout -->
+          <line x1="55" y1="35" x2="160" y2="15" stroke="#7c3aed" stroke-width="1.5"/>
+          <line x1="55" y1="37" x2="160" y2="30" stroke="#7c3aed" stroke-width="1.5"/>
+          <line x1="55" y1="39" x2="160" y2="45" stroke="#7c3aed" stroke-width="1.5"/>
+          <line x1="55" y1="41" x2="160" y2="60" stroke="#7c3aed" stroke-width="1.5"/>
+
+          <rect x="165" y="8" width="95" height="58" rx="4" fill="#f8fafc" stroke="#64748b"/>
+          <text x="212" y="24" fill="#1e293b" font-size="8" font-weight="bold" text-anchor="middle">Candidate Tokens</text>
+          <text x="212" y="40" fill="#047857" font-size="8" text-anchor="middle">PPL = 4.0</text>
+          <text x="212" y="54" fill="#64748b" font-size="7" text-anchor="middle">(Branching Factor = 4)</text>
+        </svg>
+        <div class="diagram-caption">Perplexity: Effective Geometric Choice Set per Token</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Perplexity calculation from cross-entropy loss</span>
+eval_loss = <span class="num">2.45</span>  <span class="cm"># Nats cross-entropy loss from PyTorch model</span>
+perplexity = np.<span class="fn">exp</span>(eval_loss)  <span class="cm"># exp(2.45) ≈ 11.58 effective words</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Tokenizer Sensitivity:</strong> Perplexity is strictly dependent on token vocabulary size. Comparing perplexities between models with different tokenizers (e.g. byte-level vs subword BPE) is completely invalid!</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Information Gain & Decision Trees -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Information Gain & Decision Trees</span>
+        <span class="card-tag">Tree Splitting</span>
+      </div>
+      <p class="def-text"><strong>Information Gain</strong> $\text{IG}(D, A)$ measures the expected reduction in entropy achieved by partitioning a dataset $D$ according to feature $A$. It serves as the mathematical objective for node splitting in algorithms like ID3 and C4.5.</p>
+      <div class="formula-box">
+        $$\text{IG}(D, A) = H(D) - \sum_{v \in \text{values}(A)} \frac{|D_v|}{|D|} H(D_v) \equiv I(Y; A)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Parent node -->
+          <rect x="20" y="24" width="70" height="28" rx="3" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="55" y="42" fill="#b91c1c" font-size="8.5" font-weight="bold" text-anchor="middle">Parent H=0.98</text>
+
+          <!-- Split arrows -->
+          <path d="M 90 32 L 155 18" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <path d="M 90 44 L 155 58" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <!-- Child nodes -->
+          <rect x="160" y="6" width="90" height="24" rx="3" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="205" y="22" fill="#047857" font-size="8" font-weight="bold" text-anchor="middle">Left: Pure (H=0.12)</text>
+
+          <rect x="160" y="46" width="90" height="24" rx="3" fill="#ecfdf5" stroke="#059669"/>
+          <text x="205" y="62" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">Right: Pure (H=0.15)</text>
+        </svg>
+        <div class="diagram-caption">Entropy Drop: Weighted Child Purity vs Impure Parent</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">information_gain</span>(y_parent, y_left, y_right):
+    h_parent = stats.<span class="fn">entropy</span>(np.<span class="fn">bincount</span>(y_parent) / <span class="fn">len</span>(y_parent), base=<span class="num">2</span>)
+    w_l = <span class="fn">len</span>(y_left) / <span class="fn">len</span>(y_parent)
+    h_children = w_l * stats.<span class="fn">entropy</span>(np.<span class="fn">bincount</span>(y_left)/<span class="fn">len</span>(y_left), base=<span class="num">2</span>) + \
+                 (<span class="num">1</span> - w_l) * stats.<span class="fn">entropy</span>(np.<span class="fn">bincount</span>(y_right)/<span class="fn">len</span>(y_right), base=<span class="num">2</span>)
+    <span class="kw">return</span> h_parent - h_children</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Bias Toward High-Cardinality:</strong> Pure Information Gain unfairly favors features with thousands of unique categories (e.g. Social Security Numbers achieve $\text{IG} = H(D)$). C4.5 introduced <strong>Gain Ratio</strong> to penalize split entropy.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Minimum Description Length (MDL) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Minimum Description Length (MDL)</span>
+        <span class="card-tag">Model Selection</span>
+      </div>
+      <p class="def-text">The <strong>MDL Principle</strong> formalizes Occam's Razor: the best model is the one that minimizes the sum of the description length of the hypothesis plus the description length of the data encoded under that hypothesis. It links statistical learning to data compression.</p>
+      <div class="formula-box">
+        $$L(\text{Total}) = L(\text{Model } M) + L(D \mid M) \equiv \frac{k}{2}\log N - \ell(\hat{\theta}) \quad (\text{Directly yields BIC})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="60" x2="250" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="30" y1="10" x2="30" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <!-- Model complexity increasing -->
+          <line x1="35" y1="55" x2="240" y2="15" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="210" y="20" fill="#1d4ed8" font-size="7.5">L(Model)</text>
+          <!-- Residual error decreasing -->
+          <line x1="35" y1="15" x2="240" y2="55" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="75" y="20" fill="#b91c1c" font-size="7.5">L(Data | Model)</text>
+          <!-- Total description convex bowl -->
+          <path d="M 40 45 Q 137 68 235 45" fill="none" stroke="#7c3aed" stroke-width="2.2"/>
+          <circle cx="137" cy="56" r="3.5" fill="#6d28d9"/>
+          <text x="137" y="70" fill="#6d28d9" font-size="8" font-weight="bold" text-anchor="middle">Optimal MDL Sweet Spot</text>
+        </svg>
+        <div class="diagram-caption">Description Length Tradeoff: Model Complexity vs Residual Error</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Bayesian Information Criterion (BIC) implements MDL</span>
+<span class="cm"># BIC = k * ln(N) - 2 * ln(L)</span>
+bic_score = num_params * np.<span class="fn">log</span>(n_samples) - <span class="num">2.0</span> * log_likelihood</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Learning is Compression:</strong> A model that memorizes data requires storing all residuals explicitly; a model that generalizes discovers regularities that compress data into a compact hypothesis.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Python Code Matrix & Toolkits -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Information Theory Python Toolkit</span>
+        <span class="card-tag">Production Stack</span>
+      </div>
+      <p class="def-text">Complete functional matrix mapping core theoretical constructs to optimized Python libraries across <code>scipy.stats</code>, <code>sklearn.feature_selection</code>, and PyTorch for information-theoretic calculations.</p>
+      <div class="formula-box">
+        $$\text{Ecosystem: } \texttt{scipy.stats.entropy} \;\; | \;\; \texttt{sklearn.metrics.mutual\_info\_score} \;\; | \;\; \texttt{torch.nn.CrossEntropyLoss}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="12" width="70" height="50" rx="3" fill="#f0f9ff" stroke="#0284c7"/>
+          <text x="50" y="28" fill="#0369a1" font-size="8" font-weight="bold" text-anchor="middle">SciPy Stats</text>
+          <text x="50" y="42" fill="#0284c7" font-size="7" text-anchor="middle">stats.entropy</text>
+          <text x="50" y="54" fill="#0284c7" font-size="7" text-anchor="middle">jensenshannon</text>
+
+          <rect x="95" y="12" width="85" height="50" rx="3" fill="#faf5ff" stroke="#7c3aed"/>
+          <text x="137" y="28" fill="#6d28d9" font-size="8" font-weight="bold" text-anchor="middle">Scikit-Learn</text>
+          <text x="137" y="42" fill="#7c3aed" font-size="7" text-anchor="middle">mutual_info_classif</text>
+          <text x="137" y="54" fill="#7c3aed" font-size="7" text-anchor="middle">mutual_info_score</text>
+
+          <rect x="190" y="12" width="75" height="50" rx="3" fill="#ecfdf5" stroke="#059669"/>
+          <text x="227" y="28" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">PyTorch</text>
+          <text x="227" y="42" fill="#059669" font-size="7" text-anchor="middle">CrossEntropyLoss</text>
+          <text x="227" y="54" fill="#059669" font-size="7" text-anchor="middle">KLDivLoss</text>
+        </svg>
+        <div class="diagram-caption">Information Theory Production Tooling Ecosystem</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> scipy.stats <span class="kw">import</span> entropy
+<span class="kw">from</span> scipy.spatial.distance <span class="kw">import</span> jensenshannon
+<span class="kw">from</span> sklearn.metrics <span class="kw">import</span> mutual_info_score</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>PyTorch KLDivLoss Parameterization:</strong> In PyTorch, `nn.KLDivLoss` expects inputs as <em>log-probabilities</em> (`log_softmax`) and targets as <em>probabilities</em> (`softmax`). Using raw logits produces completely incorrect losses!</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

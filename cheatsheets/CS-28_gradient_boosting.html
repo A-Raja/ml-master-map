@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-28: Gradient Boosting (XGBoost, LightGBM, CatBoost) Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #ea580c; /* Orange / Amber Boosting Accent */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #c2410c;
+      --code-bg: #f8fafc;
+      --tag-bg: #fff7ed;
+      --tag-color: #9a3412;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #2563eb;
+      --accent-purple: #7c3aed;
+      --accent-emerald: #059669;
+      --accent-amber: #d97706;
+      --accent-rose: #e11d48;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12px;
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #c2410c, #ea580c, #d97706);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #ea580c;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #fdba74;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #fff7ed;
+      color: #ea580c;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #fed7aa;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #9a3412;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .diagram-wrap {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #334155;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #ea580c; color: #fff; }
+    .kw   { color: #0284c7; font-weight: 600; }
+    .fn   { color: #ea580c; }
+    .str  { color: #059669; }
+    .cm   { color: #94a3b8; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7c3aed; }
+    .op   { color: #c2410c; }
+
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0 !important; }
+      .sheet-header button { display: none; }
+      .card { break-inside: avoid; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+      .grid-container { grid-template-columns: repeat(3, 1fr) !important; gap: 10px !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-28: Gradient Boosting (XGBoost, LightGBM, CatBoost)</h1>
+      <div class="sheet-subtitle">Sequential Additive Modeling, Second-Order Taylor Expansion, GOSS/EFB & Oblivious Trees</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 4: Classical ML</span>
+      <span class="badge badge-code">ML-09</span>
+      <span class="badge badge-boxes">14 Focus Areas</span>
+      <button class="badge-print" onclick="window.print()">Print Reference PDF</button>
+    </div>
+  </header>
+
+  <!-- 14-Card Grid Layout -->
+  <main class="grid-container">
+
+    <!-- Box 1: Boosting Concept -->
+    <section class="card" id="box-1">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">1</span> Sequential Additive Modeling</h2>
+        <span class="card-tag">Concept</span>
+      </div>
+      <p class="def-text">
+        Unlike Bagging which trains independent trees in parallel to reduce variance, Boosting constructs an <strong>additive ensemble sequentially</strong>. Each new tree $h_m(x)$ is trained to correct the residual errors committed by the accumulated ensemble $F_{m-1}(x)$.
+      </p>
+      <div class="formula-box">
+        $$F_m(x) = F_{m-1}(x) + \gamma_m h_m(x) = F_0(x) + \sum_{k=1}^m \gamma_k h_k(x)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Stage 0 -->
+          <rect x="10" y="18" width="45" height="28" fill="#ffffff" stroke="#94a3b8" rx="3"/>
+          <text x="16" y="30" font-size="7.5" font-weight="bold" fill="#334155">F₀(x)</text>
+          <text x="16" y="40" font-size="6.5" fill="#64748b">Base Mean</text>
+          <path d="M 58,32 L 80,32" stroke="#ea580c" stroke-width="1.5" marker-end="url(#arr-boost)"/>
+          <!-- Tree 1 -->
+          <rect x="85" y="18" width="50" height="28" fill="#fff7ed" stroke="#ea580c" rx="3"/>
+          <text x="91" y="30" font-size="7.5" font-weight="bold" fill="#c2410c">Tree h₁(x)</text>
+          <text x="91" y="40" font-size="6.5" fill="#9a3412">Residuals 1</text>
+          <path d="M 138,32 L 160,32" stroke="#ea580c" stroke-width="1.5" marker-end="url(#arr-boost)"/>
+          <!-- Tree 2 -->
+          <rect x="165" y="18" width="50" height="28" fill="#fff7ed" stroke="#ea580c" rx="3"/>
+          <text x="171" y="30" font-size="7.5" font-weight="bold" fill="#c2410c">Tree h₂(x)</text>
+          <text x="171" y="40" font-size="6.5" fill="#9a3412">Residuals 2</text>
+          <path d="M 218,32 L 235,32" stroke="#ea580c" stroke-width="1.5" marker-end="url(#arr-boost)"/>
+          <!-- Final Fm -->
+          <circle cx="255" cy="32" r="14" fill="#ea580c"/>
+          <text x="247" y="36" font-size="8" font-weight="bold" fill="#ffffff">F_m</text>
+          <defs>
+            <marker id="arr-boost" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 8 5 L 0 9 z" fill="#ea580c"/>
+            </marker>
+          </defs>
+        </svg>
+        <div class="diagram-caption">Sequential Residual Correction Cascade: Additive Functional Assembly</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Bias Reducer: Boosting transforms weak learners (high bias, low variance) into strong, highly expressive models.</span>
+      </div>
+    </section>
+
+    <!-- Box 2: AdaBoost -->
+    <section class="card" id="box-2">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">2</span> AdaBoost (Adaptive Boosting)</h2>
+        <span class="card-tag">Instance Weights</span>
+      </div>
+      <p class="def-text">
+        Freund & Schapire (1996): Minimizes exponential loss $L(y, f) = e^{-y f(x)}$. Instances misclassified at round $m$ have their sample weights amplified by factor $\exp(\alpha_m)$; correctly classified weights shrink. Model voting power $\alpha_m$ is proportional to accuracy.
+      </p>
+      <div class="formula-box">
+        $$\alpha_m = \frac{1}{2}\ln\left(\frac{1 - \epsilon_m}{\epsilon_m}\right), \quad w_i^{(m+1)} = \frac{w_i^{(m)} \exp(-\alpha_m y_i h_m(x_i))}{Z_m}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Round 1: Equal weights -->
+          <circle cx="40" cy="20" r="4" fill="#2563eb"/>
+          <circle cx="40" cy="45" r="4" fill="#dc2626"/>
+          <text x="25" y="60" font-size="7" fill="#64748b">Round 1: Equal</text>
+          <!-- Arrow -->
+          <path d="M 65,32 L 95,32" stroke="#ea580c" stroke-width="1.5" marker-end="url(#arr-boost)"/>
+          <!-- Round 2: Reweighted -->
+          <circle cx="120" cy="20" r="2.5" fill="#2563eb"/>
+          <circle cx="120" cy="45" r="9" fill="#dc2626"/>
+          <text x="100" y="60" font-size="7" font-weight="bold" fill="#dc2626">Misclassified ↑</text>
+          <!-- Arrow -->
+          <path d="M 145,32 L 175,32" stroke="#ea580c" stroke-width="1.5" marker-end="url(#arr-boost)"/>
+          <!-- Voting -->
+          <rect x="185" y="15" width="85" height="35" fill="#ecfdf5" stroke="#059669" rx="3"/>
+          <text x="195" y="28" font-size="8" font-weight="bold" fill="#047857">Weighted Vote</text>
+          <text x="195" y="42" font-size="7" fill="#065f46">sign(Σ αₘ hₘ(x))</text>
+        </svg>
+        <div class="diagram-caption">Sample Reweighting Dynamics: Exponential Escalation of Hard Samples</div>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>Outlier Vulnerability: Exponential loss aggressively over-allocates model capacity to extreme noise points or mislabeled targets.</span>
+      </div>
+    </section>
+
+    <!-- Box 3: Gradient Boosting -->
+    <section class="card" id="box-3">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">3</span> Gradient Boosting & Pseudo-Residuals</h2>
+        <span class="card-tag">Function Space</span>
+      </div>
+      <p class="def-text">
+        Jerome Friedman (2001): Formulates boosting as <strong>gradient descent in function space</strong>. Rather than reweighting samples, base learners $h_m(x)$ are fit directly to the negative gradient of any differentiable loss $\mathcal{L}(y, F(x))$ (termed pseudo-residuals).
+      </p>
+      <div class="formula-box">
+        $$r_{im} = -\left[\frac{\partial \mathcal{L}(y_i, F(x_i))}{\partial F(x_i)}\right]_{F(x)=F_{m-1}(x)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Loss surface curve -->
+          <path d="M 30,15 Q 140,75 250,15" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+          <circle cx="80" cy="35" r="4" fill="#ea580c"/>
+          <text x="60" y="25" font-size="8" font-weight="bold" fill="#ea580c">F_{m-1}</text>
+          <!-- Gradient Step Vector -->
+          <line x1="80" y1="35" x2="130" y2="48" stroke="#dc2626" stroke-width="2" marker-end="url(#arr-boost)"/>
+          <text x="95" y="55" font-size="8" font-weight="bold" fill="#dc2626">-g_m (Negative Gradient)</text>
+          <circle cx="140" cy="49" r="4" fill="#059669"/>
+          <text x="145" y="45" font-size="8" font-weight="bold" fill="#059669">F_m</text>
+        </svg>
+        <div class="diagram-caption">Function Space Gradient Descent: Stepping Along Negative Loss Derivative</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>MSE Equivalence: For squared error $\mathcal{L} = \frac{1}{2}(y - F(x))^2$, the negative gradient exactly equals the arithmetic residual $y - F(x)$.</span>
+      </div>
+    </section>
+
+    <!-- Box 4: Learning Rate / Shrinkage -->
+    <section class="card" id="box-4">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">4</span> Shrinkage & Learning Rate (\\(\\eta\\))</h2>
+        <span class="card-tag">Regularization</span>
+      </div>
+      <p class="def-text">
+        Shrinkage scales each newly added tree's contribution by learning rate $\eta \in (0, 1]$. Dampening individual updates prevents the model from greedily over-fitting early pseudo-residuals, trading off execution time (more trees $M$ needed) for generalization performance.
+      </p>
+      <div class="formula-box">
+        $$F_m(x) = F_{m-1}(x) + \eta \gamma_m h_m(x), \quad 0 < \eta \le 1$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- High LR overshooting -->
+          <path d="M 20,45 L 80,15 L 130,48 L 170,22" stroke="#dc2626" stroke-dasharray="2,2" stroke-width="1.5" fill="none"/>
+          <text x="25" y="20" font-size="7.5" font-weight="bold" fill="#dc2626">Large η=1.0: Overshooting</text>
+          <!-- Low LR smooth convergence -->
+          <path d="M 20,45 C 50,45 100,32 170,30" stroke="#059669" stroke-width="2" fill="none"/>
+          <text x="80" y="55" font-size="7.5" font-weight="bold" fill="#059669">Small η=0.05: Smooth Minimum</text>
+          <circle cx="170" cy="30" r="4" fill="#059669"/>
+          <text x="180" y="33" font-size="8" font-weight="bold" fill="#047857">Optimum</text>
+        </svg>
+        <div class="diagram-caption">Convergence Trajectories: Aggressive Overshooting vs Regularized Shrinkage</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Rule of Thumb: Halving $\eta$ roughly doubles the required number of trees $M$, while systematically improving out-of-sample accuracy.</span>
+      </div>
+    </section>
+
+    <!-- Box 5: XGBoost Taylor Expansion -->
+    <section class="card" id="box-5">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">5</span> XGBoost: Second-Order Taylor Expansion</h2>
+        <span class="card-tag">Chen 2016</span>
+      </div>
+      <p class="def-text">
+        Tianqi Chen (2016): Expands the objective around $F_{t-1}$ using second-order Taylor series: $\mathcal{L}^{(t)} \approx \sum [g_i f_t(x_i) + \frac{1}{2}h_i f_t^2(x_i)] + \Omega(f_t)$, where $g_i = \partial_{\hat{y}} L$ and $h_i = \partial^2_{\hat{y}} L$. Enables exact analytical leaf weights and split scoring.
+      </p>
+      <div class="formula-box">
+        $$w_j^* = -\frac{\sum_{i \in I_j} g_i}{\sum_{i \in I_j} h_i + \lambda}, \quad \text{Gain} = \frac{1}{2}\left[\frac{G_L^2}{H_L+\lambda} + \frac{G_R^2}{H_R+\lambda} - \frac{(G_L+G_R)^2}{H_L+H_R+\lambda}\right] - \gamma$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Root Split -->
+          <rect x="95" y="8" width="90" height="16" fill="#fff7ed" stroke="#ea580c" rx="2"/>
+          <text x="105" y="19" font-size="7.5" font-weight="bold" fill="#c2410c">Parent: (G_P, H_P)</text>
+          <!-- Left and Right Split branches -->
+          <line x1="120" y1="24" x2="60" y2="40" stroke="#64748b" stroke-width="1.2"/>
+          <line x1="160" y1="24" x2="220" y2="40" stroke="#64748b" stroke-width="1.2"/>
+          <rect x="25" y="40" width="75" height="18" fill="#ecfdf5" stroke="#059669" rx="2"/>
+          <text x="30" y="52" font-size="7" font-weight="bold" fill="#047857">Left: G_L²/(H_L+λ)</text>
+          <rect x="180" y="40" width="75" height="18" fill="#ecfdf5" stroke="#059669" rx="2"/>
+          <text x="185" y="52" font-size="7" font-weight="bold" fill="#047857">Right: G_R²/(H_R+λ)</text>
+        </svg>
+        <div class="diagram-caption">XGBoost Split Gain Evaluation: Hessian-Regularized Score Improvement</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Newton Raphson in Function Space: The inclusion of second derivative $h_i$ acts as curvature-aware step sizing for arbitrary losses.</span>
+      </div>
+    </section>
+
+    <!-- Box 6: XGBoost Params -->
+    <section class="card" id="box-6">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">6</span> XGBoost Regularization Architecture</h2>
+        <span class="card-tag">Parameters</span>
+      </div>
+      <p class="def-text">
+        XGBoost explicitly controls tree complexity via $\Omega(f) = \gamma T + \frac{1}{2}\lambda \sum w_j^2 + \alpha \sum |w_j|$, penalizing number of leaves $T$ and weights $w_j$. Subsampling rows and feature columns prevents co-adaptation of base learners.
+      </p>
+      <div class="formula-box">
+        $$\Omega(f_t) = \gamma T + \frac{1}{2}\lambda \sum_{j=1}^T w_j^2 + \alpha \sum_{j=1}^T |w_j|$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Grid of params -->
+          <rect x="15" y="8" width="115" height="22" fill="#ffffff" stroke="#cbd5e1" rx="2"/>
+          <text x="20" y="18" font-size="7.5" font-weight="bold" fill="#0284c7">gamma (γ)</text>
+          <text x="20" y="27" font-size="6.5" fill="#64748b">Min gain needed to split</text>
+          <rect x="15" y="34" width="115" height="22" fill="#ffffff" stroke="#cbd5e1" rx="2"/>
+          <text x="20" y="44" font-size="7.5" font-weight="bold" fill="#0284c7">min_child_weight</text>
+          <text x="20" y="53" font-size="6.5" fill="#64748b">Min sum of Hessians H</text>
+          <rect x="145" y="8" width="120" height="22" fill="#ffffff" stroke="#cbd5e1" rx="2"/>
+          <text x="150" y="18" font-size="7.5" font-weight="bold" fill="#7c3aed">reg_alpha (L1) / lambda (L2)</text>
+          <text x="150" y="27" font-size="6.5" fill="#64748b">Weights shrinkage penalty</text>
+          <rect x="145" y="34" width="120" height="22" fill="#ffffff" stroke="#cbd5e1" rx="2"/>
+          <text x="150" y="44" font-size="7.5" font-weight="bold" fill="#7c3aed">colsample_bytree</text>
+          <text x="150" y="53" font-size="6.5" fill="#64748b">Feature subspace fraction</text>
+        </svg>
+        <div class="diagram-caption">XGBoost Structural Penalty & Subsampling Knobs</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Pruning Trigger: Splits with $\text{Gain} < 0$ (due to $-\gamma$) are automatically pruned in bottom-up post-processing.</span>
+      </div>
+    </section>
+
+    <!-- Box 7: LightGBM Leaf-Wise -->
+    <section class="card" id="box-7">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">7</span> LightGBM: Leaf-Wise (Best-First) Growth</h2>
+        <span class="card-tag">Ke 2017</span>
+      </div>
+      <p class="def-text">
+        Guolin Ke et al. (Microsoft 2017): Traditional boosting engines grow trees <strong>level-wise</strong> (depth-first), balancing all leaves at depth $d$. LightGBM adopts <strong>leaf-wise (best-first) growth</strong>, expanding only the single leaf with maximum loss reduction, reducing loss faster.
+      </p>
+      <div class="formula-box">
+        $$\text{Leaf-Wise: Split } \arg\max_{l \in \text{Leaves}} \Delta \mathcal{L}(l) \implies \text{Faster Loss Drop}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Level-wise on left -->
+          <text x="25" y="14" font-size="7.5" font-weight="bold" fill="#0284c7">Level-Wise (Rigid)</text>
+          <circle cx="55" cy="22" r="3" fill="#0284c7"/>
+          <line x1="55" y1="22" x2="35" y2="35" stroke="#94a3b8" stroke-width="1"/>
+          <line x1="55" y1="22" x2="75" y2="35" stroke="#94a3b8" stroke-width="1"/>
+          <circle cx="35" cy="35" r="3" fill="#0284c7"/>
+          <circle cx="75" cy="35" r="3" fill="#0284c7"/>
+          <text x="20" y="52" font-size="6.5" fill="#64748b">Splits all nodes equally</text>
+          <!-- Divider -->
+          <line x1="125" y1="8" x2="125" y2="58" stroke="#cbd5e1" stroke-dasharray="2,2"/>
+          <!-- Leaf-wise on right -->
+          <text x="145" y="14" font-size="7.5" font-weight="bold" fill="#ea580c">Leaf-Wise (LightGBM)</text>
+          <circle cx="195" cy="22" r="3" fill="#ea580c"/>
+          <line x1="195" y1="22" x2="175" y2="35" stroke="#94a3b8" stroke-width="1"/>
+          <line x1="195" y1="22" x2="215" y2="35" stroke="#ea580c" stroke-width="1.5"/>
+          <circle cx="175" cy="35" r="3" fill="#94a3b8"/>
+          <circle cx="215" cy="35" r="3" fill="#ea580c"/>
+          <line x1="215" y1="35" x2="205" y2="48" stroke="#ea580c" stroke-width="1.5"/>
+          <line x1="215" y1="35" x2="225" y2="48" stroke="#ea580c" stroke-width="1.5"/>
+          <text x="145" y="58" font-size="6.5" fill="#64748b">Deep asymmetric branch (max gain)</text>
+        </svg>
+        <div class="diagram-caption">Tree Growth Geometry: Symmetric Depth-Constrained vs Deep Asymmetric Leaf-Wise</div>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>Overfitting Risk: Leaf-wise growth can overfit on small datasets. Constrain complexity via <code>num_leaves</code> and <code>min_child_samples</code>.</span>
+      </div>
+    </section>
+
+    <!-- Box 8: LightGBM GOSS & EFB -->
+    <section class="card" id="box-8">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">8</span> LightGBM: GOSS & EFB Innovations</h2>
+        <span class="card-tag">Speed & Memory</span>
+      </div>
+      <p class="def-text">
+        <strong>GOSS (Gradient-based One-Side Sampling):</strong> Retains 100% of large-gradient instances (top $a$ fraction) and randomly samples small-gradient instances (fraction $b$), scaling small gradients by $\frac{1-a}{b}$ to preserve original data distribution.
+        <strong>EFB (Exclusive Feature Bundling):</strong> Bundles mutually exclusive sparse features into dense composite features.
+      </p>
+      <div class="formula-box">
+        $$\widetilde{g}_i = g_i \text{ if } i \in A \quad \text{else} \quad \frac{1-a}{b} g_i, \quad i \in B$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Top gradients kept -->
+          <rect x="20" y="10" width="110" height="20" fill="#fee2e2" stroke="#dc2626" rx="2"/>
+          <text x="28" y="23" font-size="7.5" font-weight="bold" fill="#dc2626">Top a=20% Large Gradients (100% Kept)</text>
+          <!-- Small gradients sampled -->
+          <rect x="20" y="35" width="110" height="20" fill="#e0f2fe" stroke="#0284c7" rx="2"/>
+          <text x="28" y="48" font-size="7.5" fill="#0369a1">Remaining: Sample b=10% (Weight Scaled)</text>
+          <!-- EFB on right -->
+          <rect x="155" y="12" width="110" height="42" fill="#ecfdf5" stroke="#059669" rx="3"/>
+          <text x="165" y="27" font-size="8" font-weight="bold" fill="#047857">EFB Bundling</text>
+          <text x="165" y="42" font-size="7" fill="#065f46">Merge Sparse Features</text>
+        </svg>
+        <div class="diagram-caption">GOSS Gradient Partitioning & EFB Sparse Feature Compression</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Histogram Binning: LightGBM quantizes continuous values into 256 discrete integer bins (uint8), reducing memory by 80% and matching CPU cache lines.</span>
+      </div>
+    </section>
+
+    <!-- Box 9: CatBoost -->
+    <section class="card" id="box-9">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">9</span> CatBoost: Oblivious Trees & Ordered Boosting</h2>
+        <span class="card-tag">Prokhorenkova 2018</span>
+      </div>
+      <p class="def-text">
+        Yandex (2018): <strong>Oblivious Trees:</strong> Uses identical split conditions across all nodes at the same tree depth, forming symmetric binary structures evaluated via hardware SIMD bitmasks. <strong>Ordered Boosting:</strong> Eliminates target leakage and prediction shift by calculating target statistics solely on past permutations.
+      </p>
+      <div class="formula-box">
+        $$\text{Target Statistic} = \frac{\sum_{j=1}^{i-1} [x_{\sigma_j} = x_{\sigma_i}] y_{\sigma_j} + a \cdot P}{\sum_{j=1}^{i-1} [x_{\sigma_j} = x_{\sigma_i}] + a}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Symmetric Tree Structure -->
+          <line x1="30" y1="18" x2="250" y2="18" stroke="#ea580c" stroke-dasharray="2,2"/>
+          <text x="35" y="14" font-size="7.5" font-weight="bold" fill="#c2410c">Level 1 Split: Feature A &gt; 5.0 (All Nodes)</text>
+          <line x1="30" y1="38" x2="250" y2="38" stroke="#7c3aed" stroke-dasharray="2,2"/>
+          <text x="35" y="34" font-size="7.5" font-weight="bold" fill="#7c3aed">Level 2 Split: Feature B == 'Cat' (All Nodes)</text>
+          <!-- 4 Leaves -->
+          <rect x="40" y="44" width="35" height="14" fill="#ffffff" stroke="#cbd5e1" rx="2"/>
+          <text x="48" y="54" font-size="7" fill="#334155">[0, 0]</text>
+          <rect x="95" y="44" width="35" height="14" fill="#ffffff" stroke="#cbd5e1" rx="2"/>
+          <text x="103" y="54" font-size="7" fill="#334155">[0, 1]</text>
+          <rect x="150" y="44" width="35" height="14" fill="#ffffff" stroke="#cbd5e1" rx="2"/>
+          <text x="158" y="54" font-size="7" fill="#334155">[1, 0]</text>
+          <rect x="205" y="44" width="35" height="14" fill="#ffffff" stroke="#cbd5e1" rx="2"/>
+          <text x="213" y="54" font-size="7" fill="#334155">[1, 1]</text>
+        </svg>
+        <div class="diagram-caption">Oblivious Tree: Balanced Binary Bit-Index Evaluation (O(1) Leaf Lookup)</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Zero Encoding: Pass string/categorical column indices straight into <code>cat_features</code> parameter without One-Hot Encoding!</span>
+      </div>
+    </section>
+
+    <!-- Box 10: Early Stopping -->
+    <section class="card" id="box-10">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">10</span> Early Stopping & Validation Monitoring</h2>
+        <span class="card-tag">Overfitting Guard</span>
+      </div>
+      <p class="def-text">
+        Unlike Random Forests which never overfit from additional trees, Gradient Boosting will eventually memorize training noise if $M$ is too large. <strong>Early Stopping</strong> monitors loss on an independent validation set, halting training when validation loss fails to decrease for $K$ consecutive rounds.
+      </p>
+      <div class="formula-box">
+        $$\text{Stop when: } \min_{m \le M} \mathcal{L}_{\text{val}}(m) \text{ has not improved for } K \text{ iterations}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Curves -->
+          <line x1="30" y1="52" x2="250" y2="52" stroke="#94a3b8" stroke-width="1"/>
+          <!-- Train curve -->
+          <path d="M 35,20 Q 120,48 245,51" stroke="#059669" stroke-width="1.5" fill="none"/>
+          <text x="200" y="58" font-size="6.5" fill="#059669">Training Loss</text>
+          <!-- Val curve -->
+          <path d="M 35,25 Q 120,40 145,40 Q 170,40 245,15" stroke="#dc2626" stroke-width="2" fill="none"/>
+          <text x="200" y="22" font-size="6.5" fill="#dc2626">Validation Loss</text>
+          <!-- Inflection stop line -->
+          <line x1="145" y1="10" x2="145" y2="52" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <circle cx="145" cy="40" r="4" fill="#ea580c"/>
+          <text x="110" y="12" font-size="7.5" font-weight="bold" fill="#ea580c">Best Iteration (Stop!)</text>
+        </svg>
+        <div class="diagram-caption">Validation Loss Inflection & Automatic Early Termination</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Production Standard: Always set <code>early_stopping_rounds=30</code> or <code>50</code> and supply <code>eval_set=[(X_val, y_val)]</code>.</span>
+      </div>
+    </section>
+
+    <!-- Box 11: Feature Importance & SHAP -->
+    <section class="card" id="box-11">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">11</span> Attribution: Gain, Cover, Split & TreeSHAP</h2>
+        <span class="card-tag">Interpretability</span>
+      </div>
+      <p class="def-text">
+        <strong>Gain:</strong> Total reduction of loss contributed by feature (gold standard for trees). <strong>Split (Weight):</strong> Number of times feature is chosen for splits. <strong>Cover:</strong> Number of samples passing through splits. <strong>TreeSHAP:</strong> Exact Shapley values computed in $O(T L D^2)$ time.
+      </p>
+      <div class="formula-box">
+        $$\phi_i(x) = \sum_{S \subseteq F \setminus \{i\}} \frac{|S|!(|F|-|S|-1)!}{|F|!} [f(S \cup \{i\}) - f(S)]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Gain Bar -->
+          <text x="15" y="20" font-size="7.5" font-weight="bold" fill="#ea580c">Gain:</text>
+          <rect x="55" y="10" width="135" height="12" fill="#fed7aa" stroke="#ea580c" rx="2"/>
+          <text x="60" y="19" font-size="7" fill="#9a3412">Loss Reduction Attribution (Recommended)</text>
+          <!-- Split Count Bar -->
+          <text x="15" y="38" font-size="7.5" font-weight="bold" fill="#64748b">Split:</text>
+          <rect x="55" y="28" width="70" height="12" fill="#f1f5f9" stroke="#cbd5e1" rx="2"/>
+          <text x="60" y="37" font-size="7" fill="#475569">Count Frequency (Biased)</text>
+          <!-- SHAP -->
+          <text x="15" y="56" font-size="7.5" font-weight="bold" fill="#7c3aed">SHAP:</text>
+          <rect x="55" y="46" width="150" height="12" fill="#ede9fe" stroke="#7c3aed" rx="2"/>
+          <text x="60" y="55" font-size="7" fill="#6d28d9">TreeSHAP: Additive Local Explanations</text>
+        </svg>
+        <div class="diagram-caption">Tree Attribution Metrics: Loss Gain vs Split Frequency vs Shapley Values</div>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>Split Count Trap: High-cardinality noise features get picked repeatedly for tiny marginal splits, scoring high in Split count but low in Gain!</span>
+      </div>
+    </section>
+
+    <!-- Box 12: Stacking -->
+    <section class="card" id="box-12">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">12</span> Model Stacking (Super Learner)</h2>
+        <span class="card-tag">Meta-Learning</span>
+      </div>
+      <p class="def-text">
+        Multi-level ensemble combining diverse algorithmic families. Level-0 models (e.g. XGBoost, Random Forest, SVM) generate <strong>Out-Of-Fold (OOF) cross-validated predictions</strong> across $K$ folds. A Level-1 meta-learner (e.g. Ridge Regression) trains on these OOF predictions without data leakage.
+      </p>
+      <div class="formula-box">
+        $$\hat{y}_{\text{final}} = g_{\text{meta}}(\hat{y}_{\text{oof}}^{(1)}, \hat{y}_{\text{oof}}^{(2)}, \dots, \hat{y}_{\text{oof}}^{(M)})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Base models -->
+          <rect x="15" y="8" width="55" height="15" fill="#fff7ed" stroke="#ea580c" rx="2"/>
+          <text x="20" y="18" font-size="7" fill="#c2410c">XGBoost</text>
+          <rect x="15" y="25" width="55" height="15" fill="#ecfdf5" stroke="#059669" rx="2"/>
+          <text x="20" y="35" font-size="7" fill="#047857">LightGBM</text>
+          <rect x="15" y="42" width="55" height="15" fill="#e0f2fe" stroke="#0284c7" rx="2"/>
+          <text x="20" y="52" font-size="7" fill="#0369a1">Random Forest</text>
+          <!-- OOF Predictions matrix -->
+          <path d="M 75,15 L 110,25" stroke="#64748b" stroke-width="1.2"/>
+          <path d="M 75,32 L 110,32" stroke="#64748b" stroke-width="1.2"/>
+          <path d="M 75,48 L 110,38" stroke="#64748b" stroke-width="1.2"/>
+          <rect x="115" y="16" width="65" height="32" fill="#ffffff" stroke="#7c3aed" rx="3"/>
+          <text x="120" y="28" font-size="7.5" font-weight="bold" fill="#7c3aed">OOF Meta-Matrix</text>
+          <text x="120" y="40" font-size="6.5" fill="#64748b">(n_samples, M)</text>
+          <!-- Meta model -->
+          <path d="M 185,32 L 205,32" stroke="#ea580c" stroke-width="1.5" marker-end="url(#arr-boost)"/>
+          <rect x="210" y="16" width="60" height="32" fill="#f1f5f9" stroke="#334155" rx="3"/>
+          <text x="216" y="28" font-size="7.5" font-weight="bold" fill="#0f172a">Meta-Learner</text>
+          <text x="216" y="40" font-size="6.5" fill="#64748b">Ridge / Logistic</text>
+        </svg>
+        <div class="diagram-caption">Stacking Architecture: OOF Leakage Prevention & Meta-Generalization</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Leakage Prevention: Meta-learners must NEVER train on predictions of models fit on that same data! OOF cross-validation is mandatory.</span>
+      </div>
+    </section>
+
+    <!-- Box 13: Blending -->
+    <section class="card" id="box-13">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">13</span> Model Blending & Rank Averaging</h2>
+        <span class="card-tag">Averaging</span>
+      </div>
+      <p class="def-text">
+        <strong>Blending</strong> holds out a single dedicated validation fold to train the combiner, bypassing full K-fold cross-validation. <strong>Rank Averaging</strong> replaces raw probabilities with their percentile rank orders before averaging, immunizing the ensemble against miscalibrated probability distributions.
+      </p>
+      <div class="formula-box">
+        $$\hat{y}_{\text{blend}} = \sum_{m=1}^M w_m \cdot \text{Rank}(\hat{y}^{(m)}), \quad \sum w_m = 1$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Holdout split visual -->
+          <rect x="20" y="15" width="90" height="35" fill="#ffffff" stroke="#cbd5e1" rx="3"/>
+          <text x="28" y="28" font-size="8" font-weight="bold" fill="#334155">Train Split (80%)</text>
+          <text x="28" y="42" font-size="7" fill="#64748b">Fits Level-0 Models</text>
+          <rect x="115" y="15" width="45" height="35" fill="#fff7ed" stroke="#ea580c" rx="3"/>
+          <text x="120" y="28" font-size="8" font-weight="bold" fill="#ea580c">Holdout</text>
+          <text x="120" y="42" font-size="7" fill="#c2410c">(20%)</text>
+          <!-- Arrow to blend weights -->
+          <path d="M 165,32 L 190,32" stroke="#ea580c" stroke-width="1.5" marker-end="url(#arr-boost)"/>
+          <rect x="195" y="15" width="75" height="35" fill="#ecfdf5" stroke="#059669" rx="3"/>
+          <text x="200" y="28" font-size="8" font-weight="bold" fill="#047857">Blend Combiner</text>
+          <text x="200" y="42" font-size="7" fill="#065f46">Optimal Weights w_m</text>
+        </svg>
+        <div class="diagram-caption">Holdout Validation Blending Scheme & Rank Averaging Assembly</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Rank Averaging Advantage: When ensembling models with different calibration (e.g. SVM margins vs Tree probabilities), rank averaging preserves pure discriminative ordering!</span>
+      </div>
+    </section>
+
+    <!-- Box 14: Code Suite -->
+    <section class="card col-span-3" id="box-14">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">14</span> Complete Gradient Boosting Training Suite</h2>
+        <span class="card-tag">Production Code</span>
+      </div>
+      <p class="def-text">
+        Production multi-engine reference script demonstrating <strong>XGBoost</strong>, <strong>LightGBM</strong>, and <strong>CatBoost</strong> with native early stopping callbacks and high-performance Scikit-Learn <code>StackingClassifier</code> assembly.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 600 55" width="100%" height="55">
+          <rect width="600" height="55" fill="#f8fafc" rx="4"/>
+          <rect x="10" y="10" width="115" height="35" fill="#ffffff" stroke="#cbd5e1" rx="4"/>
+          <text x="20" y="25" font-size="8.5" font-weight="bold" fill="#0369a1">Data Preparation</text>
+          <text x="20" y="38" font-size="7.5" fill="#64748b">Train / Val / Test Folds</text>
+          <path d="M 130,27 L 160,27" stroke="#ea580c" stroke-width="2" marker-end="url(#arr-boost)"/>
+          <rect x="165" y="10" width="125" height="35" fill="#fff7ed" stroke="#ea580c" rx="4"/>
+          <text x="175" y="25" font-size="8.5" font-weight="bold" fill="#c2410c">XGBoost & LightGBM</text>
+          <text x="175" y="38" font-size="7.5" fill="#9a3412">early_stopping_rounds=30</text>
+          <path d="M 295,27 L 325,27" stroke="#ea580c" stroke-width="2" marker-end="url(#arr-boost)"/>
+          <rect x="330" y="10" width="120" height="35" fill="#ffffff" stroke="#7c3aed" rx="4"/>
+          <text x="340" y="25" font-size="8.5" font-weight="bold" fill="#7c3aed">CatBoost Classifier</text>
+          <text x="340" y="38" font-size="7.5" fill="#6d28d9">cat_features=[categorical]</text>
+          <path d="M 455,27 L 485,27" stroke="#ea580c" stroke-width="2" marker-end="url(#arr-boost)"/>
+          <rect x="490" y="10" width="100" height="35" fill="#ecfdf5" stroke="#059669" rx="4"/>
+          <text x="500" y="25" font-size="8.5" font-weight="bold" fill="#047857">Stacking Meta</text>
+          <text x="500" y="38" font-size="7.5" fill="#065f46">LogisticRegression()</text>
+        </svg>
+        <div class="diagram-caption">End-to-End Multi-Engine Gradient Boosting Execution & Stacking Meta-Flow</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy Code</button>
+        <pre><code><span class="kw">import</span> xgboost <span class="kw">as</span> xgb
+<span class="kw">import</span> lightgbm <span class="kw">as</span> lgb
+<span class="kw">from</span> catboost <span class="kw">import</span> CatBoostClassifier
+<span class="kw">from</span> sklearn.ensemble <span class="kw">import</span> StackingClassifier
+<span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> LogisticRegression
+
+<span class="cm"># 1. High-Performance XGBoost with Early Stopping & L2 Regularization</span>
+model_xgb = xgb.XGBClassifier(
+    n_estimators=<span class="num">1000</span>, learning_rate=<span class="num">0.03</span>, max_depth=<span class="num">6</span>,
+    subsample=<span class="num">0.8</span>, colsample_bytree=<span class="num">0.8</span>, reg_lambda=<span class="num">1.5</span>,
+    early_stopping_rounds=<span class="num">30</span>, eval_metric=<span class="str">'logloss'</span>, random_state=<span class="num">42</span>
+)
+model_xgb.fit(X_train, y_train, eval_set=[(X_val, y_val)], verbose=<span class="kw">False</span>)
+
+<span class="cm"># 2. Ultra-Fast LightGBM (Leaf-Wise Growth with GOSS Sampling)</span>
+model_lgb = lgb.LGBMClassifier(
+    n_estimators=<span class="num">1000</span>, learning_rate=<span class="num">0.03</span>, num_leaves=<span class="num">31</span>,
+    boosting_type=<span class="str">'goss'</span>, min_child_samples=<span class="num">20</span>, random_state=<span class="num">42</span>
+)
+model_lgb.fit(X_train, y_train, eval_set=[(X_val, y_val)], callbacks=[lgb.early_stopping(<span class="num">30</span>)])
+
+<span class="cm"># 3. Robust CatBoost (Symmetric Oblivious Trees)</span>
+model_cat = CatBoostClassifier(iterations=<span class="num">1000</span>, learning_rate=<span class="num">0.03</span>, depth=<span class="num">6</span>, early_stopping_rounds=<span class="num">30</span>, random_seed=<span class="num">42</span>, verbose=<span class="kw">False</span>)
+model_cat.fit(X_train, y_train, eval_set=(X_val, y_val))
+
+<span class="cm"># 4. Level-1 Stacking Classifier (Ensemble Synthesis with 5-Fold OOF)</span>
+stack = StackingClassifier(
+    estimators=[(<span class="str">'xgb'</span>, model_xgb), (<span class="str">'lgb'</span>, model_lgb), (<span class="str">'cat'</span>, model_cat)],
+    final_estimator=LogisticRegression(C=<span class="num">1.0</span>),
+    cv=<span class="num">5</span>, n_jobs=-<span class="num">1</span>
+)
+stack.fit(X_train, y_train)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>Kaggle Secret: Combining XGBoost, LightGBM, and CatBoost in an OOF Stacking architecture systematically outperforms any individual engine alone.</span>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

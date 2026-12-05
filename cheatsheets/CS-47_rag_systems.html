@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-47: RAG Systems Architecture Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #8b5cf6;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #7c3aed;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f3e8ff;
+      --tag-color: #6b21a8;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #7e22ce, #9333ea, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #c4b5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #faf5ff;
+      color: #9333ea;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e9d5ff;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #7e22ce;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #7c3aed !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-47: RAG Systems Architecture</h1>
+      <div class="sheet-subtitle">Phase 6: Modern AI & LLMs • Ingestion Pipelines • Chunking • Hybrid Search • Cross-Encoders • Modular & GraphRAG</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 6: Modern AI</span>
+      <span class="badge badge-code">Ref: CS-47</span>
+      <span class="badge badge-boxes">8 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 8 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 1: RAG Architecture Evolution -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Architecture Evolution</span>
+        <span class="card-tag">System Design</span>
+      </div>
+      <p class="def-text">
+        <strong>Retrieval-Augmented Generation (RAG)</strong> grounds generative LLMs on external factual corpora to eliminate hallucinations and integrate proprietary knowledge. Evolution spans:
+        <strong>Naive RAG</strong> (linear ingest $\to$ embed $\to$ top-$k$ retrieve $\to$ generate); 
+        <strong>Modular RAG</strong> (adaptive routing, query rewrite, hybrid fusion, post-retrieval reranking); and 
+        <strong>GraphRAG</strong> (extracting entity-relation triplets to construct a knowledge graph, clustering communities, and generating hierarchical summaries for multi-hop reasoning).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Ingestion Branch -->
+          <rect x="10" y="8" width="55" height="22" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="37" y="23" font-size="8" font-weight="bold" text-anchor="middle">Corpus / KG</text>
+          <path d="M 65 19 L 85 19" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+          
+          <!-- Vector + Graph Index -->
+          <rect x="88" y="8" width="65" height="22" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="120" y="23" font-size="7.5" font-weight="bold" text-anchor="middle">Hybrid Index</text>
+          <path d="M 153 19 L 175 19" stroke="#8b5cf6" stroke-width="1.2" marker-end="url(#arrow-purple)"/>
+
+          <!-- Rerank & Context -->
+          <rect x="178" y="8" width="45" height="22" rx="3" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+          <text x="200" y="23" font-size="8" font-weight="bold" text-anchor="middle">Reranker</text>
+          <path d="M 223 19 L 243 19" stroke="#10b981" stroke-width="1.2" marker-end="url(#arrow-emerald)"/>
+
+          <!-- LLM Generator -->
+          <rect x="245" y="8" width="30" height="48" rx="3" fill="#fff7ed" stroke="#d97706" stroke-width="1.2"/>
+          <text x="260" y="36" font-size="8" font-weight="bold" text-anchor="middle">LLM</text>
+
+          <!-- Query Flow -->
+          <rect x="10" y="36" width="55" height="20" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="37" y="50" font-size="8" text-anchor="middle">Query</text>
+          <path d="M 65 46 L 85 46" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow-slate)"/>
+
+          <!-- Query Transformation -->
+          <rect x="88" y="36" width="65" height="20" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="120" y="50" font-size="7.5" text-anchor="middle">Rewrite / HyDE</text>
+          <path d="M 120 36 L 120 30" stroke="#8b5cf6" stroke-width="1.2"/>
+        </svg>
+        <div class="diagram-caption">Modular & GraphRAG End-to-End Execution Flow</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Modular RAG router pipeline</span>
+<span class="kw">from</span> llama_index.core.query_engine <span class="kw">import</span> RouterQueryEngine
+<span class="kw">from</span> llama_index.core.selectors <span class="kw">import</span> LLMSingleSelector
+
+router = RouterQueryEngine(
+    selector=LLMSingleSelector.from_defaults(),
+    query_engine_tools=[vector_tool, graph_rag_tool]
+)
+response = router.query(<span class="str">"How do Q3 revenue and supply risks connect?"</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Architecture Trap:</strong> Naive vector similarity fails on multi-hop questions ("Did Company A's supplier face legal action?"). GraphRAG traverses linked entities to bridge information gaps across disparate documents.</span>
+      </div>
+    </div>
+
+    <!-- BOX 2: Document Parsing & Layout Analysis -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Document Parsing</span>
+        <span class="card-tag">Ingestion Pipeline</span>
+      </div>
+      <p class="def-text">
+        Real-world documents (PDFs, SEC filings, invoices) contain non-linear layouts: multi-column text, floating figures, and financial tables.
+        <strong>Layout-Aware Parsing</strong> (e.g. Marker, Unstructured, Nougat) reconstructs visual reading order, extracts tabular data into structured Markdown/HTML tables, and retains document metadata hierarchies (headings, section paths) rather than treating pages as flat text streams.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Unstructured PDF Page -->
+          <rect x="15" y="6" width="60" height="52" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <rect x="22" y="12" width="46" height="6" fill="#93c5fd"/>
+          <rect x="22" y="22" width="20" height="20" fill="#cbd5e1"/>
+          <rect x="46" y="22" width="22" height="20" fill="#cbd5e1"/>
+          <rect x="22" y="46" width="46" height="7" fill="#86efac"/>
+
+          <!-- Arrow -->
+          <path d="M 85 32 L 115 32" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="100" y="26" font-size="7" font-weight="bold" text-anchor="middle" fill="#2563eb">OCR / Layout</text>
+
+          <!-- Structured Semantic Blocks -->
+          <rect x="125" y="8" width="145" height="15" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="130" y="19" font-size="7.5" font-weight="bold" fill="#1e293b"># Header: Q3 Financial Summary</text>
+          
+          <rect x="125" y="26" width="145" height="15" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1"/>
+          <text x="130" y="37" font-size="7.5" fill="#1e293b">&lt;table&gt; | Metric | Value | ... &lt;/table&gt;</text>
+          
+          <rect x="125" y="44" width="145" height="15" rx="3" fill="#f0fdf4" stroke="#10b981" stroke-width="1"/>
+          <text x="130" y="55" font-size="7.5" fill="#1e293b">Paragraph: Operating margins expanded by...</text>
+        </svg>
+        <div class="diagram-caption">Raw PDF Page $\to$ Layout Segmentation $\to$ Semantic Block Decomposition</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> unstructured.partition.pdf <span class="kw">import</span> partition_pdf
+
+elements = partition_pdf(
+    filename=<span class="str">"annual_report.pdf"</span>,
+    strategy=<span class="str">"hi_res"</span>,              <span class="cm"># Uses layout detector</span>
+    infer_table_structure=<span class="kw">True</span>,     <span class="cm"># Emits HTML table string</span>
+    chunking_strategy=<span class="str">"by_title"</span>,   <span class="cm"># Groups under heading</span>
+    max_characters=<span class="num">1500</span>,
+    combine_text_under_n_chars=<span class="num">250</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Text Extraction Trap:</strong> Standard text extractors (`pypdf`, `pdfminer`) read character streams without bounding boxes, turning 2-column pages into horizontally interleaved sentences that corrupt embeddings.</span>
+      </div>
+    </div>
+
+    <!-- BOX 3: Advanced Chunking Strategies -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Chunking Strategies</span>
+        <span class="card-tag">Data Geometry</span>
+      </div>
+      <p class="def-text">
+        Chunking dictates retrieval resolution. 
+        <strong>Fixed-Size with Overlap</strong> uses sliding token windows ($N=512$, overlap $O=64$).
+        <strong>Recursive Character Splitting</strong> cascades through separators (`
+
+`, `
+`, ` `, `""`) to honor paragraph boundaries.
+        <strong>Semantic Chunking</strong> computes sentence embedding cosine distance, splitting where semantic drift exceeds an adaptive percentile threshold.
+        <strong>Parent-Child (Hierarchical)</strong> indexes small 128-token leaf chunks for retrieval accuracy while returning the 1024-token parent context to the LLM.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Parent Document Container -->
+          <rect x="15" y="8" width="250" height="20" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="140" y="21" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Parent Chunk (1024 tokens) — Sent to LLM Context</text>
+
+          <!-- Connector lines to Child Chunks -->
+          <line x1="55" y1="28" x2="45" y2="40" stroke="#8b5cf6" stroke-width="1.2"/>
+          <line x1="110" y1="28" x2="110" y2="40" stroke="#8b5cf6" stroke-width="1.2"/>
+          <line x1="170" y1="28" x2="170" y2="40" stroke="#8b5cf6" stroke-width="1.2"/>
+          <line x1="225" y1="28" x2="235" y2="40" stroke="#8b5cf6" stroke-width="1.2"/>
+
+          <!-- Child Leaf Chunks -->
+          <rect x="20" y="40" width="50" height="18" rx="2" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1"/>
+          <text x="45" y="52" font-size="7" font-weight="bold" text-anchor="middle">Child A (128t)</text>
+          
+          <rect x="85" y="40" width="50" height="18" rx="2" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1"/>
+          <text x="110" y="52" font-size="7" font-weight="bold" text-anchor="middle">Child B (128t)</text>
+
+          <rect x="150" y="40" width="50" height="18" rx="2" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1"/>
+          <text x="175" y="52" font-size="7" font-weight="bold" text-anchor="middle">Child C (128t)</text>
+
+          <rect x="215" y="40" width="50" height="18" rx="2" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1"/>
+          <text x="240" y="52" font-size="7" font-weight="bold" text-anchor="middle">Child D (128t)</text>
+        </svg>
+        <div class="diagram-caption">Small-to-Big / Parent-Child Chunking Hierarchy</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> langchain_experimental.text_splitter <span class="kw">import</span> SemanticChunker
+<span class="kw">from</span> langchain_openai.embeddings <span class="kw">import</span> OpenAIEmbeddings
+
+splitter = SemanticChunker(
+    embeddings=OpenAIEmbeddings(model=<span class="str">"text-embedding-3-small"</span>),
+    breakpoint_threshold_type=<span class="str">"percentile"</span>,
+    breakpoint_threshold_amount=<span class="num">95.0</span>
+)
+chunks = splitter.create_documents([raw_text])</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Optimization Rule:</strong> Embed small chunks (128–256 tokens) to avoid cosine score dilution from multiple mixed topics, but return the surrounding parent chunk to ensure the LLM receives complete context.</span>
+      </div>
+    </div>
+
+    <!-- BOX 4: Dense vs Sparse & Hybrid Search -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Dense vs Sparse & Hybrid</span>
+        <span class="card-tag">Retrieval Engines</span>
+      </div>
+      <p class="def-text">
+        Pure dense vector retrieval excels at <strong>abstract semantic meaning</strong> but frequently fails on exact keywords, SKU codes, serial numbers, and rare jargon.
+        <strong>Hybrid Search</strong> combines:
+        <strong>Dense Bi-encoders</strong> (e.g. OpenAI, BGE, Cohere) mapping text to continuous high-dimensional vectors, and 
+        <strong>Sparse Lexical Search</strong> (BM25 or SPLADE learned sparse representations) matching token frequencies and inverse document frequencies.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Query Node -->
+          <rect x="10" y="20" width="55" height="24" rx="3" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/>
+          <text x="37" y="35" font-size="8" font-weight="bold" text-anchor="middle">User Query</text>
+
+          <!-- Branch arrows -->
+          <path d="M 65 26 L 95 14" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <path d="M 65 38 L 95 50" stroke="#d97706" stroke-width="1.2" marker-end="url(#arrow-slate)"/>
+
+          <!-- Dense Retriever -->
+          <rect x="98" y="5" width="90" height="20" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="143" y="18" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Dense Vector (Cosine)</text>
+
+          <!-- Sparse Retriever -->
+          <rect x="98" y="40" width="90" height="20" rx="3" fill="#fffbeb" stroke="#d97706" stroke-width="1"/>
+          <text x="143" y="53" font-size="7.5" font-weight="bold" fill="#b45309" text-anchor="middle">Sparse BM25 / SPLADE</text>
+
+          <!-- Fusion Converge -->
+          <path d="M 188 15 L 215 26" stroke="#3b82f6" stroke-width="1.2"/>
+          <path d="M 188 50 L 215 38" stroke="#d97706" stroke-width="1.2"/>
+
+          <!-- Fused Rank -->
+          <rect x="218" y="18" width="55" height="28" rx="3" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+          <text x="245" y="31" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Rank</text>
+          <text x="245" y="41" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Fusion (RRF)</text>
+        </svg>
+        <div class="diagram-caption">Dense Semantic + Sparse Lexical Dual Retrieval Flow</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Hybrid search with BM25 + Dense embeddings</span>
+<span class="kw">from</span> langchain.retrievers <span class="kw">import</span> EnsembleRetriever
+<span class="kw">from</span> langchain_community.retrievers <span class="kw">import</span> BM25Retriever
+
+bm25 = BM25Retriever.from_documents(docs, k=<span class="num">20</span>)
+dense = vectorstore.as_retriever(search_kwargs={<span class="str">"k"</span>: <span class="num">20</span>})
+
+ensemble = EnsembleRetriever(
+    retrievers=[bm25, dense],
+    weights=[<span class="num">0.4</span>, <span class="num">0.6</span>]  <span class="cm"># Convex combination of rank scores</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Score Calibration Trap:</strong> Never add raw BM25 scores (range $[0, \infty)$) directly to Cosine similarity scores (range $[-1, 1]$). Use Reciprocal Rank Fusion (RRF) or percentile normalization.</span>
+      </div>
+    </div>
+
+    <!-- BOX 5: Reciprocal Rank Fusion (RRF) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Reciprocal Rank Fusion</span>
+        <span class="card-tag">Fusion Algorithm</span>
+      </div>
+      <p class="def-text">
+        <strong>Reciprocal Rank Fusion (RRF)</strong> merges ranked candidate lists from multiple diverse retrieval systems without requiring score normalization or tuning arbitrary weight coefficients.
+        A smoothing constant $k$ (empirically $k \approx 60$) prevents top-ranked items from dominating disproportionately.
+      </p>
+      <div class="formula-box">
+        $$RRF(d \in D) = \sum_{m \in M} \frac{1}{k + r_m(d)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Table Header -->
+          <rect x="15" y="8" width="80" height="15" fill="#f1f5f9" stroke="#cbd5e1"/>
+          <text x="55" y="19" font-size="7.5" font-weight="bold" text-anchor="middle">Dense Rank $r_D$</text>
+          
+          <rect x="95" y="8" width="80" height="15" fill="#f1f5f9" stroke="#cbd5e1"/>
+          <text x="135" y="19" font-size="7.5" font-weight="bold" text-anchor="middle">BM25 Rank $r_B$</text>
+
+          <rect x="175" y="8" width="90" height="15" fill="#e9d5ff" stroke="#8b5cf6"/>
+          <text x="220" y="19" font-size="7.5" font-weight="bold" text-anchor="middle" fill="#6b21a8">Fused Score (k=60)</text>
+
+          <!-- Row 1 Doc 42 -->
+          <rect x="15" y="23" width="80" height="16" fill="#fff" stroke="#e2e8f0"/>
+          <text x="55" y="34" font-size="7" text-anchor="middle">Doc A: Rank 1</text>
+          <rect x="95" y="23" width="80" height="16" fill="#fff" stroke="#e2e8f0"/>
+          <text x="135" y="34" font-size="7" text-anchor="middle">Doc A: Rank 8</text>
+          <rect x="175" y="23" width="90" height="16" fill="#faf5ff" stroke="#e2e8f0"/>
+          <text x="220" y="34" font-size="7" font-weight="bold" fill="#7e22ce" text-anchor="middle">1/61 + 1/68 = 0.0311</text>
+
+          <!-- Row 2 Doc 19 -->
+          <rect x="15" y="39" width="80" height="16" fill="#fff" stroke="#e2e8f0"/>
+          <text x="55" y="50" font-size="7" text-anchor="middle">Doc B: Rank 14</text>
+          <rect x="95" y="39" width="80" height="16" fill="#fff" stroke="#e2e8f0"/>
+          <text x="135" y="50" font-size="7" text-anchor="middle">Doc B: Rank 1</text>
+          <rect x="175" y="39" width="90" height="16" fill="#faf5ff" stroke="#e2e8f0"/>
+          <text x="220" y="50" font-size="7" font-weight="bold" fill="#7e22ce" text-anchor="middle">1/74 + 1/61 = 0.0299</text>
+        </svg>
+        <div class="diagram-caption">RRF Score Calculation Matrix ($k=60$)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">compute_rrf</span>(ranked_lists, k=<span class="num">60</span>):
+    scores = {}
+    <span class="kw">for</span> r_list <span class="kw">in</span> ranked_lists:
+        <span class="kw">for</span> rank, doc_id <span class="kw">in</span> <span class="fn">enumerate</span>(r_list, start=<span class="num">1</span>):
+            scores[doc_id] = scores.<span class="fn">get</span>(doc_id, <span class="num">0.0</span>) + <span class="num">1.0</span> / (k + rank)
+    <span class="kw">return</span> <span class="fn">sorted</span>(scores.items(), key=<span class="kw">lambda</span> x: x[<span class="num">1</span>], reverse=<span class="kw">True</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Constant Selection:</strong> A value of $k=60$ is the standard Cormack et al. baseline. Lower $k$ ($k=10$) biases towards documents in top-1 positions, while higher $k$ ($k=100$) emphasizes consensus across multiple rankers.</span>
+      </div>
+    </div>
+
+    <!-- BOX 6: Cross-Encoder Re-Ranking -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Cross-Encoder Re-Ranking</span>
+        <span class="card-tag">Scoring Precision</span>
+      </div>
+      <p class="def-text">
+        Bi-encoders encode Query and Document independently into single vector embeddings $\mathbf{u}, \mathbf{v}$ ($O(1)$ cosine comparison).
+        A <strong>Cross-Encoder</strong> passes the full token concatenation $[CLS] \circ \text{Query} \circ [SEP] \circ \text{Passage}$ through all transformer self-attention layers, computing full token-to-token cross-attention $\mathcal{O}((L_q + L_d)^2)$.
+        Production pattern: Bi-encoder retrieves Top-50 $\to$ Cross-encoder reranks down to Top-5.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Bi-Encoder -->
+          <rect x="10" y="8" width="115" height="48" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="67" y="19" font-size="7.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Bi-Encoder (Fast, Dual Tower)</text>
+          <rect x="18" y="24" width="40" height="14" rx="2" fill="#fff" stroke="#3b82f6"/>
+          <text x="38" y="34" font-size="6.5" text-anchor="middle">Query Vector</text>
+          <rect x="76" y="24" width="40" height="14" rx="2" fill="#fff" stroke="#3b82f6"/>
+          <text x="96" y="34" font-size="6.5" text-anchor="middle">Doc Vector</text>
+          <text x="67" y="50" font-size="6.5" fill="#2563eb" text-anchor="middle">$\cos(\mathbf{u}, \mathbf{v})$ Dot Product</text>
+
+          <!-- Cross-Encoder -->
+          <rect x="145" y="8" width="125" height="48" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1"/>
+          <text x="207" y="19" font-size="7.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">Cross-Encoder (Deep Attention)</text>
+          <rect x="153" y="24" width="110" height="14" rx="2" fill="#fff" stroke="#8b5cf6"/>
+          <text x="208" y="34" font-size="6.5" text-anchor="middle">[CLS] Query [SEP] Passage</text>
+          <text x="208" y="50" font-size="6.5" fill="#7e22ce" text-anchor="middle">Full Joint Cross-Attention</text>
+        </svg>
+        <div class="diagram-caption">Bi-Encoder Retrieval vs Cross-Encoder Joint Scoring</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sentence_transformers <span class="kw">import</span> CrossEncoder
+
+reranker = CrossEncoder(<span class="str">"BAAI/bge-reranker-large"</span>)
+pairs = [[query, doc.page_content] <span class="kw">for</span> doc <span class="kw">in</span> candidates_top50]
+scores = reranker.predict(pairs)
+
+<span class="cm"># Sort and slice top-5 for generation</span>
+top5 = [<span class="fn">doc</span> <span class="kw">for</span> _, <span class="fn">doc</span> <span class="kw">in</span> <span class="fn">sorted</span>(<span class="fn">zip</span>(scores, candidates_top50), reverse=<span class="kw">True</span>)[:<span class="num">5</span>]]</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Latency Overhead:</strong> Cross-encoders are 50–100× slower than bi-encoder vector similarity searches. Never score the entire database directly with a cross-encoder; use it exclusively as a second-stage reranker.</span>
+      </div>
+    </div>
+
+    <!-- BOX 7: Query Transformations & Expansions -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Query Transformations</span>
+        <span class="card-tag">Query Optimization</span>
+      </div>
+      <p class="def-text">
+        User queries are often poorly formulated, incomplete, or ambiguous. Query rewriting strategies include:
+        <strong>Sub-Query Decomposition</strong> (breaking complex multi-hop queries into independent parallel lookups);
+        <strong>HyDE (Hypothetical Document Embeddings)</strong> (generating a hallucinated candidate response and embedding that passage rather than the sparse question); and
+        <strong>Step-Back Prompting</strong> (abstracting concrete queries to broader domain concepts).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Original User Query -->
+          <rect x="10" y="20" width="60" height="24" rx="3" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/>
+          <text x="40" y="31" font-size="7.5" font-weight="bold" text-anchor="middle">User Query</text>
+          <text x="40" y="40" font-size="6" fill="#64748b" text-anchor="middle">"Tesla battery supplier?"</text>
+
+          <!-- Arrows -->
+          <path d="M 70 25 L 105 14" stroke="#8b5cf6" stroke-width="1.2" marker-end="url(#arrow-purple)"/>
+          <path d="M 70 37 L 105 48" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+          <!-- HyDE Path -->
+          <rect x="110" y="5" width="80" height="20" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1"/>
+          <text x="150" y="18" font-size="7" font-weight="bold" fill="#6b21a8" text-anchor="middle">HyDE Hallucination</text>
+          <path d="M 190 15 L 215 25" stroke="#8b5cf6" stroke-width="1.2" marker-end="url(#arrow-purple)"/>
+
+          <!-- Sub-Query Decomposition -->
+          <rect x="110" y="40" width="80" height="20" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="150" y="53" font-size="7" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Sub-Queries (A &amp; B)</text>
+          <path d="M 190 50 L 215 37" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+          <!-- Target Vector Search -->
+          <rect x="218" y="18" width="52" height="28" rx="3" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+          <text x="244" y="31" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Dense Vector</text>
+          <text x="244" y="41" font-size="6.5" font-weight="bold" fill="#047857" text-anchor="middle">Retrieval</text>
+        </svg>
+        <div class="diagram-caption">HyDE &amp; Sub-Query Decomposition Dispatch Paths</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> langchain.chains <span class="kw">import</span> HypotheticalDocumentEmbedder
+<span class="kw">from</span> langchain_openai <span class="kw">import</span> OpenAI, OpenAIEmbeddings
+
+base_embeddings = OpenAIEmbeddings()
+llm = OpenAI(temperature=<span class="num">0.0</span>)
+
+hyde_embeddings = HypotheticalDocumentEmbedder.from_llm(
+    llm=llm,
+    base_embeddings=base_embeddings,
+    prompt_key=<span class="str">"web_search"</span>
+)
+<span class="cm"># Generates hypothetical doc, then produces embedding</span>
+query_vec = hyde_embeddings.embed_query(<span class="str">"How do sodium-ion batteries compare to LFP?"</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>HyDE Failure Mode:</strong> If the model generates a completely erroneous hypothetical document for a niche domain, the vector search will retrieve documents matching the hallucination rather than ground truth.</span>
+      </div>
+    </div>
+
+    <!-- BOX 8: RAG Failure Modes & Evaluation (RAGAS) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Failure Modes &amp; RAGAS</span>
+        <span class="card-tag">Evaluation</span>
+      </div>
+      <p class="def-text">
+        RAG failures fall into three failure modes: <strong>Retrieval Failure</strong> (noise, missing context), <strong>Lost in the Middle</strong> (LLM attention degradation on middle chunks), and <strong>Synthesis Failure</strong> (hallucinating unsupported claims).
+        The <strong>RAG Triad (RAGAS)</strong> objectively evaluates systems across 4 decoupled dimensions: 
+        <em>Faithfulness</em> (grounded in context), 
+        <em>Answer Relevance</em> (answers query), 
+        <em>Context Precision</em> (signal-to-noise in retrieval), and 
+        <em>Context Recall</em> (coverage of ground truth facts).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Query Node -->
+          <circle cx="45" cy="45" r="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="45" y="47" font-size="7.5" font-weight="bold" text-anchor="middle">Query</text>
+
+          <!-- Context Node -->
+          <circle cx="140" cy="18" r="18" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="140" y="20" font-size="7.5" font-weight="bold" text-anchor="middle">Context</text>
+
+          <!-- Answer Node -->
+          <circle cx="235" cy="45" r="18" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+          <text x="235" y="47" font-size="7.5" font-weight="bold" text-anchor="middle">Answer</text>
+
+          <!-- Edges with metric labels -->
+          <!-- Context Precision / Recall -->
+          <path d="M 60 38 L 122 23" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="80" y="25" font-size="6.5" font-weight="bold" fill="#7e22ce" text-anchor="middle">Context Precision/Recall</text>
+
+          <!-- Faithfulness -->
+          <path d="M 158 23 L 220 38" stroke="#10b981" stroke-width="1.2"/>
+          <text x="200" y="25" font-size="6.5" font-weight="bold" fill="#047857" text-anchor="middle">Faithfulness (Grounded)</text>
+
+          <!-- Answer Relevance -->
+          <path d="M 65 47 L 215 47" stroke="#3b82f6" stroke-dasharray="3,3" stroke-width="1.2"/>
+          <text x="140" y="58" font-size="6.5" font-weight="bold" fill="#2563eb" text-anchor="middle">Answer Relevance</text>
+        </svg>
+        <div class="diagram-caption">The RAGAS Triad Evaluation Framework</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> ragas <span class="kw">import</span> evaluate
+<span class="kw">from</span> ragas.metrics <span class="kw">import</span> faithfulness, answer_relevancy, context_precision, context_recall
+<span class="kw">from</span> datasets <span class="kw">import</span> Dataset
+
+dataset = Dataset.from_dict({
+    <span class="str">"question"</span>: [query],
+    <span class="str">"contexts"</span>: [[doc.page_content <span class="kw">for</span> doc <span class="kw">in</span> retrieved_docs]],
+    <span class="str">"answer"</span>: [llm_output],
+    <span class="str">"ground_truth"</span>: [reference_answer]
+})
+results = evaluate(dataset, metrics=[faithfulness, answer_relevancy, context_precision, context_recall])</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Lost in the Middle Effect:</strong> Liu et al. proved LLMs remember information placed at the absolute beginning or end of prompts ($>80\%$ recall), but performance plummets to $<30\%$ when relevant facts are buried in the middle of 20+ retrieved chunks.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

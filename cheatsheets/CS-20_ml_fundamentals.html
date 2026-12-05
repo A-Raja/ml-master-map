@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-20: Machine Learning Fundamentals Reference Architecture</title>
+  <!-- KaTeX for crisp mathematical formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Base Surface Tokens - 100% Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #059669;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #047857;
+      --code-bg: #f8fafc;
+      --tag-bg: #ecfdf5;
+      --tag-color: #065f46;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #059669, #0d9488, #2563eb);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #059669;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #6ee7b7;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #ecfdf5;
+      color: #059669;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #a7f3d0;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #065f46;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #334155;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #059669; color: #fff; border-color: #059669; }
+
+    /* Syntax Highlighting */
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #94a3b8; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7c3aed; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #991b1b;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #065f46;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000000 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #059669 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#059669" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-20: Machine Learning Fundamentals</h1>
+      <div class="sheet-subtitle">Phase 4: Classical Machine Learning • Theoretical Foundations • Generalization • Error Decomposition • Inductive Bias</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 4: Classical ML</span>
+      <span class="badge badge-code">Ref: CS-20</span>
+      <span class="badge badge-boxes">16 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- 16 Content Cards Grid -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Supervised vs Unsupervised vs RL -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Supervised vs Unsupervised vs RL</span>
+        <span class="card-tag">Foundations</span>
+      </div>
+      <p class="def-text">
+        Machine learning algorithms are fundamentally partitioned by their supervision signal. <strong>Supervised learning</strong> approximates a mapping function \(f: \mathcal{X} \to \mathcal{Y}\) given labeled ground-truth pairs \(\{(x_i, y_i)\}\). <strong>Unsupervised learning</strong> discovers latent structure, density, or manifolds \(p(x)\) from unlabeled observations \(\{x_i\}\). <strong>Reinforcement learning</strong> optimizes an agent's policy \(\pi(a|s)\) to maximize cumulative discounted rewards \(R = \sum_t \gamma^t r_t\) through environmental interaction and feedback.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Supervised -->
+          <rect x="5" y="10" width="82" height="55" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="46" y="26" font-size="10" font-weight="bold" text-anchor="middle" fill="#1e293b">Supervised</text>
+          <text x="46" y="42" font-size="8.5" text-anchor="middle" fill="#64748b">Data + Labels \((x, y)\)</text>
+          <text x="46" y="55" font-size="8.5" text-anchor="middle" fill="#2563eb">MSE / Cross-Entropy</text>
+          
+          <!-- Unsupervised -->
+          <rect x="99" y="10" width="82" height="55" rx="4" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.5"/>
+          <text x="140" y="26" font-size="10" font-weight="bold" text-anchor="middle" fill="#1e293b">Unsupervised</text>
+          <text x="140" y="42" font-size="8.5" text-anchor="middle" fill="#64748b">Data Only \(\{x\}\)</text>
+          <text x="140" y="55" font-size="8.5" text-anchor="middle" fill="#7c3aed">Density / Clustering</text>
+
+          <!-- RL -->
+          <rect x="193" y="10" width="82" height="55" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="234" y="26" font-size="10" font-weight="bold" text-anchor="middle" fill="#1e293b">Reinforcement</text>
+          <text x="234" y="42" font-size="8.5" text-anchor="middle" fill="#64748b">State-Action-Reward</text>
+          <text x="234" y="55" font-size="8.5" text-anchor="middle" fill="#047857">Policy Gradient / Q</text>
+        </svg>
+        <div class="diagram-caption">Primary Learning Paradigms & Feedback Topologies</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Canonical Paradigm Instantiations</span>
+<span class="kw">from</span> sklearn.ensemble <span class="kw">import</span> RandomForestClassifier
+<span class="kw">from</span> sklearn.cluster <span class="kw">import</span> KMeans
+
+sup_model = RandomForestClassifier(n_estimators=<span class="num">100</span>).fit(X_train, y_train)
+unsup_model = KMeans(n_clusters=<span class="num">3</span>, random_state=<span class="num">42</span>).fit(X_raw)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Production Gotcha:</strong> Never frame a sequential decision problem with delayed credit assignment as static supervised regression; policy collapse or compounding drift will emerge.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Semi-supervised & Self-supervised -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Semi-supervised & Self-supervised</span>
+        <span class="card-tag">Hybrid Paradigms</span>
+      </div>
+      <p class="def-text">
+        <strong>Semi-supervised learning</strong> bridges data scarcity by combining a small labeled set \(\mathcal{D}_L\) with massive unlabeled data \(\mathcal{D}_U\), leveraging <em>pseudo-labeling</em> above confidence threshold \(\tau\). <strong>Self-supervised learning</strong> (SSL) autonomously formulates supervisory signals directly from raw data via <em>pretext tasks</em> (e.g. masked reconstruction) or <em>contrastive learning</em> (InfoNCE loss maximizing mutual information between positive augmentations while pushing negatives apart).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="45" cy="38" r="22" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="45" y="35" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#1e293b">Anchor \(x\)</text>
+          <text x="45" y="48" font-size="7.5" text-anchor="middle" fill="#64748b">Query</text>
+
+          <path d="M 70 30 L 125 22" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+          <text x="100" y="18" font-size="8" fill="#047857" font-weight="bold">Pull (+)</text>
+
+          <circle cx="150" cy="20" r="16" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="150" y="24" font-size="8" text-anchor="middle" fill="#047857">Aug \(x^+\)</text>
+
+          <path d="M 70 45 L 125 56" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="3 2"/>
+          <text x="100" y="62" font-size="8" fill="#ef4444" font-weight="bold">Push (-)</text>
+
+          <circle cx="150" cy="56" r="16" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="150" y="60" font-size="8" text-anchor="middle" fill="#b91c1c">Neg \(x^-\)</text>
+
+          <rect x="185" y="15" width="85" height="46" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="227" y="32" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#1e293b">Latent Space</text>
+          <text x="227" y="47" font-size="7.5" text-anchor="middle" fill="#64748b">SimCLR / InfoNCE</text>
+        </svg>
+        <div class="diagram-caption">Contrastive Representation Alignment Geometry</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># High-Confidence Pseudo-Labeling Loop</span>
+preds = model.predict_proba(X_unlabeled)
+max_probs = preds.max(axis=<span class="num">1</span>)
+confident_mask = max_probs &gt;= <span class="num">0.95</span>
+X_pseudo = X_unlabeled[confident_mask]
+y_pseudo = preds[confident_mask].argmax(axis=<span class="num">1</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Confirmation Bias:</strong> If pseudo-label confidence threshold \(\tau\) is calibrated too low, early misclassifications cascade into permanent distributional corruption.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Bias (Underfitting Error) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Bias (Underfitting Error)</span>
+        <span class="card-tag">Error Mechanics</span>
+      </div>
+      <p class="def-text">
+        <strong>Bias</strong> measures the systematic error introduced by approximating an inherently complex real-world phenomenon with a simplified model hypothesis class \(\mathcal{H}\). Mathematically, \(\text{Bias}(\hat{f}(x)) = \mathbb{E}[\hat{f}(x)] - f(x)\). High-bias estimators suffer from <em>underfitting</em>: they fail to capture the curvature of the true data-generating manifold, generating high empirical loss on both training and test sets regardless of sample volume.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 20 60 Q 70 10 140 40 T 260 20" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 3"/>
+          <!-- High bias straight line -->
+          <line x1="20" y1="50" x2="260" y2="35" stroke="#ef4444" stroke-width="2.5"/>
+          <!-- Residual gap callouts -->
+          <line x1="70" y1="21" x2="70" y2="47" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="2 2"/>
+          <line x1="140" y1="40" x2="140" y2="43" stroke="#dc2626" stroke-width="1.5"/>
+          <line x1="200" y1="23" x2="200" y2="39" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="2 2"/>
+          <text x="210" y="55" font-size="8.5" font-weight="bold" fill="#ef4444">Linear Fit (High Bias)</text>
+          <text x="80" y="15" font-size="8" fill="#64748b">True Curve \(f(x)\)</text>
+        </svg>
+        <div class="diagram-caption">Systematic Inability to Fit Manifold Nonlinearities</div>
+      </div>
+      <div class="formula-box">
+        $$\text{Bias}[\hat{f}(x)] = \mathbb{E}_{\mathcal{D}}[\hat{f}(x; \mathcal{D})] - f(x)$$
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Remedy:</strong> To cure high bias, increase hypothesis space capacity: engineer interaction terms, add polynomial basis features, or transition to expressive nonlinear models.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Variance (Overfitting Error) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Variance (Overfitting Error)</span>
+        <span class="card-tag">Error Mechanics</span>
+      </div>
+      <p class="def-text">
+        <strong>Variance</strong> measures the sensitivity of an estimator \(\hat{f}\) to idiosyncratic fluctuations in the specific training sample realization \(\mathcal{D}\). Mathematically, \(\text{Var}(\hat{f}(x)) = \mathbb{E}\left[(\hat{f}(x) - \mathbb{E}[\hat{f}(x)])^2\right]\). High-variance models memorize stochastic noise rather than underlying signal, manifesting near-zero training error accompanied by severe generalization collapse on out-of-distribution or holdout evaluation sets.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Scatter points -->
+          <circle cx="30" cy="55" r="3" fill="#3b82f6"/>
+          <circle cx="65" cy="30" r="3" fill="#3b82f6"/>
+          <circle cx="100" cy="58" r="3" fill="#3b82f6"/>
+          <circle cx="140" cy="20" r="3" fill="#3b82f6"/>
+          <circle cx="180" cy="62" r="3" fill="#3b82f6"/>
+          <circle cx="220" cy="25" r="3" fill="#3b82f6"/>
+          <circle cx="255" cy="50" r="3" fill="#3b82f6"/>
+          <!-- Overfitting wild polynomial line -->
+          <path d="M 20 62 Q 30 55 45 42 T 65 30 T 80 50 T 100 58 T 120 30 T 140 20 T 160 55 T 180 62 T 200 35 T 220 25 T 240 45 T 260 48" 
+                fill="none" stroke="#d97706" stroke-width="2"/>
+          <text x="140" y="70" font-size="8.5" font-weight="bold" fill="#d97706" text-anchor="middle">Degree-15 Fit (High Variance / Runge Phenomenon)</text>
+        </svg>
+        <div class="diagram-caption">Stochastic Memorization of Training Sample Artifacts</div>
+      </div>
+      <div class="formula-box">
+        $$\text{Var}[\hat{f}(x)] = \mathbb{E}_{\mathcal{D}}\left[\left(\hat{f}(x; \mathcal{D}) - \mathbb{E}_{\mathcal{D}}[\hat{f}(x; \mathcal{D})]\right)^2\right]$$
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Production Gotcha:</strong> Unconstrained deep decision trees or unregularized high-degree polynomials exhibit explosive variance when encountering subtle covariate shifts.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Bias-Variance Tradeoff -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Bias-Variance Tradeoff</span>
+        <span class="card-tag">Core Theory</span>
+      </div>
+      <p class="def-text">
+        Under Mean Squared Error loss, the expected generalization error decomposes analytically into three orthogonal components: squared bias, variance, and irreducible noise \(\sigma^2_\epsilon\) arising from the data-generating process. As model capacity increases, bias monotonically decreases while variance monotonically expands. Optimal generalization occurs strictly at the capacity parameter \(\theta^*\) that minimizes this composite U-shaped total risk surface.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Axes -->
+          <line x1="30" y1="65" x2="265" y2="65" stroke="#cbd5e1" stroke-width="1.5"/>
+          <line x1="30" y1="10" x2="30" y2="65" stroke="#cbd5e1" stroke-width="1.5"/>
+          <!-- Bias^2 (decreasing) -->
+          <path d="M 35 15 Q 90 45 260 55" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+          <!-- Variance (increasing) -->
+          <path d="M 35 58 Q 180 55 260 12" fill="none" stroke="#d97706" stroke-width="1.8"/>
+          <!-- Irreducible noise floor -->
+          <line x1="35" y1="60" x2="260" y2="60" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3"/>
+          <!-- Total error (U-curve) -->
+          <path d="M 35 22 Q 130 65 260 20" fill="none" stroke="#ef4444" stroke-width="2.2"/>
+          <!-- Minimum point dashed line -->
+          <line x1="135" y1="42" x2="135" y2="65" stroke="#059669" stroke-width="1.2" stroke-dasharray="2 2"/>
+          <!-- Labels -->
+          <text x="75" y="24" font-size="8" fill="#3b82f6" font-weight="bold">Bias²</text>
+          <text x="215" y="24" font-size="8" fill="#d97706" font-weight="bold">Variance</text>
+          <text x="135" y="36" font-size="8.5" fill="#ef4444" font-weight="bold" text-anchor="middle">Total Error</text>
+          <text x="135" y="73" font-size="8" fill="#047857" font-weight="bold" text-anchor="middle">Optimal Capacity</text>
+        </svg>
+        <div class="diagram-caption">Fundamental Generalization Risk Decomposition</div>
+      </div>
+      <div class="formula-box">
+        $$\mathbb{E}[(y - \hat{f})^2] = \underbrace{\text{Bias}^2(\hat{f})}_{\text{Underfitting}} + \underbrace{\text{Var}(\hat{f})}_{\text{Overfitting}} + \underbrace{\sigma^2_\epsilon}_{\text{Noise Floor}}$$
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Ensemble Synergy:</strong> Bagging (e.g. Random Forests) primarily reduces variance without elevating bias, whereas Boosting primarily drives down bias.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Overfitting Detection & Mitigation -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Overfitting Detection & Mitigation</span>
+        <span class="card-tag">Diagnostics</span>
+      </div>
+      <p class="def-text">
+        <strong>Overfitting</strong> occurs when a model fits idiosyncratic sample noise rather than true population patterns. The primary signature is an expanding <em>generalization gap</em>: training loss continues dropping toward zero while validation loss reverses direction and increases. Standard mitigations: (1) \(L_1/L_2\) weight penalties, (2) early stopping based on patience counters, (3) feature dimension reduction via PCA or selection filters, and (4) data augmentation.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Training Loss curve -->
+          <path d="M 25 15 Q 80 50 260 58" fill="none" stroke="#3b82f6" stroke-width="2"/>
+          <text x="220" y="66" font-size="8" fill="#3b82f6" font-weight="bold">Train Loss</text>
+          <!-- Validation Loss curve -->
+          <path d="M 25 22 Q 100 48 135 48 T 260 20" fill="none" stroke="#ef4444" stroke-width="2"/>
+          <text x="210" y="16" font-size="8" fill="#ef4444" font-weight="bold">Validation Loss</text>
+          <!-- Early stopping line -->
+          <line x1="135" y1="10" x2="135" y2="65" stroke="#059669" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="135" y="8" font-size="7.5" fill="#047857" font-weight="bold" text-anchor="middle">Early Stopping Checkpoint</text>
+          <!-- Generalization gap shading -->
+          <rect x="180" y="27" width="50" height="24" fill="#fee2e2" opacity="0.6"/>
+          <text x="205" y="41" font-size="7" fill="#b91c1c" text-anchor="middle" font-weight="bold">Gap Expansion</text>
+        </svg>
+        <div class="diagram-caption">Validation Loss Inflexion Point Diagnostic</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Early Stopping Rule Implementation</span>
+<span class="kw">if</span> current_val_loss &lt; best_loss - min_delta:
+    best_loss = current_val_loss
+    patience_counter = <span class="num">0</span>
+<span class="kw">else</span>:
+    patience_counter += <span class="num">1</span>
+    <span class="kw">if</span> patience_counter &gt;= max_patience:
+        <span class="kw">break</span>  <span class="cm"># Terminate optimization loop</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Production Gotcha:</strong> Never evaluate regularization strategies on the training partition; regularized models inherently post higher training error by design.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Underfitting Detection & Mitigation -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Underfitting Detection & Mitigation</span>
+        <span class="card-tag">Diagnostics</span>
+      </div>
+      <p class="def-text">
+        <strong>Underfitting</strong> manifests when the chosen model class lacks sufficient expressive capacity to learn the deterministic data manifold. In learning curve diagnostics, both training and validation losses remain unacceptably high and converge to an elevated error plateau. Mitigations include: (1) enriching the feature space through non-linear feature crosses, (2) decreasing regularization strength (e.g. increasing \(C\) or decreasing \(\lambda\)), and (3) migrating to deeper architectures.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="65" x2="265" y2="65" stroke="#cbd5e1" stroke-width="1.5"/>
+          <line x1="30" y1="10" x2="30" y2="65" stroke="#cbd5e1" stroke-width="1.5"/>
+          <!-- Desired error benchmark -->
+          <line x1="30" y1="52" x2="265" y2="52" stroke="#059669" stroke-width="1" stroke-dasharray="3 3"/>
+          <text x="210" y="60" font-size="7.5" fill="#047857">Target Performance Floor</text>
+          <!-- Plateaued loss curves -->
+          <path d="M 35 25 Q 100 38 260 38" fill="none" stroke="#ef4444" stroke-width="2"/>
+          <path d="M 35 20 Q 100 34 260 34" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+          <text x="140" y="30" font-size="8" fill="#1e293b" font-weight="bold">High Error Plateau (Train &amp; Val)</text>
+        </svg>
+        <div class="diagram-caption">Capacity Deficit: Asymptotic Error Plateauing</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Increasing Hypothesis Space Capacity via Crosses</span>
+<span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> PolynomialFeatures
+<span class="kw">from</span> sklearn.pipeline <span class="kw">import</span> make_pipeline
+<span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> Ridge
+
+rich_model = make_pipeline(
+    PolynomialFeatures(degree=<span class="num">3</span>, include_bias=<span class="kw">False</span>),
+    Ridge(alpha=<span class="num">0.01</span>)  <span class="cm"># Relaxed penalty</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Capacity Audit:</strong> If your model cannot achieve zero or near-zero error on a tiny 50-sample sanity subset, the architecture is definitively under-parameterized or buggy.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Train / Val / Test Split Strategy -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Train / Val / Test Split Strategy</span>
+        <span class="card-tag">Methodology</span>
+      </div>
+      <p class="def-text">
+        Rigorous evaluation enforces strict data segregation into three non-overlapping subsets: (1) <strong>Training Set</strong> (~70%) for internal parameter estimation (\(w, b\)), (2) <strong>Validation Set</strong> (~15%) for hyperparameter optimization and early stopping, and (3) <strong>Test Set</strong> (~15%) locked in a cryptographic vault until final signoff to provide an unbiased estimate of generalization risk on unseen operational distributions.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Total dataset container -->
+          <rect x="15" y="15" width="250" height="32" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+          <!-- Train partition -->
+          <rect x="15" y="15" width="170" height="32" rx="4" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="100" y="35" font-size="10" font-weight="bold" fill="#1e40af" text-anchor="middle">Train (70%)</text>
+          <!-- Validation partition -->
+          <rect x="185" y="15" width="40" height="32" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+          <text x="205" y="35" font-size="9" font-weight="bold" fill="#92400e" text-anchor="middle">Val (15%)</text>
+          <!-- Test partition -->
+          <rect x="225" y="15" width="40" height="32" rx="0 4 4 0" fill="#dcfce7" stroke="#059669" stroke-width="1.5"/>
+          <text x="245" y="35" font-size="9" font-weight="bold" fill="#065f46" text-anchor="middle">Test (15%)</text>
+          <!-- Information barrier label -->
+          <text x="140" y="62" font-size="8" fill="#64748b" text-anchor="middle">Parameters (\(w\)) • Hyperparameters (\(\lambda\)) • Final Generalization</text>
+        </svg>
+        <div class="diagram-caption">Strict Unidirectional Information Barrier</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> train_test_split
+
+<span class="cm"># Staged Two-Step Splitting Protocol</span>
+X_tr, X_temp, y_tr, y_temp = train_test_split(X, y, test_size=<span class="num">0.30</span>, random_state=<span class="num">42</span>)
+X_val, X_te, y_val, y_te = train_test_split(X_temp, y_temp, test_size=<span class="num">0.50</span>, random_state=<span class="num">42</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Data Snooping Leak:</strong> Fitting feature scalers or imputers across the entire dataset prior to splitting leaks target variance from validation/test partitions into training states.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Cross-Validation Schemes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Cross-Validation Schemes</span>
+        <span class="card-tag">Validation Protocols</span>
+      </div>
+      <p class="def-text">
+        <strong>Cross-Validation</strong> reduces sample partitioning variance by rotating training and validation splits across \(K\) folds. In <strong>Stratified K-Fold</strong>, class proportions are preserved across folds. In <strong>GroupKFold</strong>, non-independent entities (e.g. patient records) are prevented from appearing across both train and test. In <strong>TimeSeriesSplit</strong> (Rolling Window), only historical observations predict future horizons, forbidding lookahead bias.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Fold 1 -->
+          <rect x="25" y="10" width="42" height="12" fill="#ef4444" stroke="#dc2626"/>
+          <rect x="67" y="10" width="168" height="12" fill="#e2e8f0" stroke="#cbd5e1"/>
+          <text x="15" y="20" font-size="8" font-weight="bold" fill="#64748b">F1</text>
+          <!-- Fold 2 -->
+          <rect x="25" y="25" width="42" height="12" fill="#e2e8f0" stroke="#cbd5e1"/>
+          <rect x="67" y="25" width="42" height="12" fill="#ef4444" stroke="#dc2626"/>
+          <rect x="109" y="25" width="126" height="12" fill="#e2e8f0" stroke="#cbd5e1"/>
+          <text x="15" y="35" font-size="8" font-weight="bold" fill="#64748b">F2</text>
+          <!-- Fold 3 -->
+          <rect x="25" y="40" width="84" height="12" fill="#e2e8f0" stroke="#cbd5e1"/>
+          <rect x="109" y="40" width="42" height="12" fill="#ef4444" stroke="#dc2626"/>
+          <rect x="151" y="40" width="84" height="12" fill="#e2e8f0" stroke="#cbd5e1"/>
+          <text x="15" y="50" font-size="8" font-weight="bold" fill="#64748b">F3</text>
+          <!-- Fold 4 -->
+          <rect x="25" y="55" width="126" height="12" fill="#e2e8f0" stroke="#cbd5e1"/>
+          <rect x="151" y="55" width="42" height="12" fill="#ef4444" stroke="#dc2626"/>
+          <rect x="193" y="55" width="42" height="12" fill="#e2e8f0" stroke="#cbd5e1"/>
+          <text x="15" y="65" font-size="8" font-weight="bold" fill="#64748b">F4</text>
+          <text x="250" y="38" font-size="7.5" fill="#ef4444" font-weight="bold">Holdout Fold</text>
+        </svg>
+        <div class="diagram-caption">K-Fold Evaluation Matrix Rotation Scheme</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> StratifiedKFold, cross_val_score
+
+cv = StratifiedKFold(n_splits=<span class="num">5</span>, shuffle=<span class="kw">True</span>, random_state=<span class="num">42</span>)
+scores = cross_val_score(model, X, y, cv=cv, scoring=<span class="str">'roc_auc'</span>)
+print(f<span class="str">"AUC: {scores.mean():.3f} +/- {scores.std():.3f}"</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Selection Rule:</strong> For severe class imbalance (\(N_{\text{pos}} \ll N_{\text{neg}}\)), always specify `StratifiedKFold` to ensure identical minority ratios in each evaluation fold.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: The No-Free-Lunch Theorem -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> The No-Free-Lunch Theorem</span>
+        <span class="card-tag">Theoretical Limits</span>
+      </div>
+      <p class="def-text">
+        Formalized by Wolpert &amp; Macready (1997), the <strong>No-Free-Lunch (NFL) Theorem</strong> establishes that when averaged over the uniform distribution of all mathematically possible data-generating functions, every machine learning algorithm achieves identical generalization accuracy. Superiority in real-world engineering arises solely because physical processes occupy a tiny, structured subspace governed by smoothness, spatial locality, and hierarchical sparsity.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Entire Function Universe -->
+          <ellipse cx="140" cy="38" rx="130" ry="32" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="3 3"/>
+          <text x="50" y="22" font-size="7.5" fill="#94a3b8">All Possible Target Functions \(\mathcal{F}\)</text>
+          <!-- Structured Real-World Subspace -->
+          <ellipse cx="170" cy="42" rx="60" ry="20" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="170" y="38" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Physical Subspace</text>
+          <text x="170" y="50" font-size="7.5" fill="#047857" text-anchor="middle">(Smooth, Sparse, Causal)</text>
+          <!-- Algorithm performance indicators -->
+          <circle cx="150" cy="42" r="3" fill="#2563eb"/>
+          <text x="145" y="33" font-size="7" fill="#1e40af">GBDT</text>
+          <circle cx="190" cy="42" r="3" fill="#7c3aed"/>
+          <text x="195" y="33" font-size="7" fill="#6b21a8">CNN</text>
+        </svg>
+        <div class="diagram-caption">Domain Inductive Bias vs Universal Function Space</div>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Engineering Fallacy:</strong> There is no unconditionally superior model. The claim "XGBoost always beats Logistic Regression" is false when sample sizes are minuscule or noise overwhelms signal.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Parametric vs Non-parametric -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Parametric vs Non-parametric</span>
+        <span class="card-tag">Model Taxonomy</span>
+      </div>
+      <p class="def-text">
+        <strong>Parametric models</strong> summarize data through a fixed, finite set of parameters \(\theta \in \mathbb{R}^D\) whose dimension remains invariant regardless of sample size \(N\) (e.g. Linear Regression, Logistic Regression, Gaussian Naive Bayes). <strong>Non-parametric models</strong> make no rigid functional assumptions; their effective parameter count and capacity scale dynamically with \(N\) (e.g. K-Nearest Neighbors, Decision Trees, SVM with RBF kernel).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Parametric Box -->
+          <rect x="15" y="12" width="115" height="52" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="72" y="28" font-size="9.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Parametric</text>
+          <text x="72" y="42" font-size="8" fill="#475569" text-anchor="middle">Fixed Size: \(\theta \in \mathbb{R}^D\)</text>
+          <text x="72" y="55" font-size="7.5" fill="#2563eb" text-anchor="middle">\(O(1)\) Memory w.r.t. \(N\)</text>
+          <!-- Non-parametric Box -->
+          <rect x="150" y="12" width="115" height="52" rx="4" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.5"/>
+          <text x="207" y="28" font-size="9.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">Non-parametric</text>
+          <text x="207" y="42" font-size="8" fill="#475569" text-anchor="middle">Grows with Data \(N\)</text>
+          <text x="207" y="55" font-size="7.5" fill="#7c3aed" text-anchor="middle">\(O(N)\) Memory Scaling</text>
+        </svg>
+        <div class="diagram-caption">Parameter Cardinality Scaling Characteristics</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Parametric (O(1) memory) vs Non-Parametric (O(N) memory)</span>
+<span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> LogisticRegression
+<span class="kw">from</span> sklearn.neighbors <span class="kw">import</span> KNeighborsClassifier
+
+param_m = LogisticRegression().fit(X, y)   <span class="cm"># Stores: coef_, intercept_</span>
+nonparam_m = KNeighborsClassifier().fit(X, y) <span class="cm"># Stores: full dataset X</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Terminology Note:</strong> "Non-parametric" does not mean "zero parameters"; it signifies that the functional form is not predetermined prior to observing data.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Generative vs Discriminative -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Generative vs Discriminative</span>
+        <span class="card-tag">Probability Modeling</span>
+      </div>
+      <p class="def-text">
+        <strong>Discriminative models</strong> learn the direct posterior conditional probability distribution \(P(Y|X)\) or parameterize a direct decision boundary separating target classes (e.g. Logistic Regression, SVMs, Neural Networks). <strong>Generative models</strong> model the joint distribution \(P(X, Y) = P(X|Y)P(Y)\), learning how features are statistically generated for each class and classifying via Bayes' Rule \(P(Y|X) \propto P(X|Y)P(Y)\) (e.g. Naive Bayes, GMM, LDA).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Discriminative boundary -->
+          <rect x="15" y="10" width="115" height="55" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+          <circle cx="45" cy="35" r="4" fill="#3b82f6"/>
+          <circle cx="55" cy="45" r="4" fill="#3b82f6"/>
+          <circle cx="95" cy="25" r="4" fill="#ef4444"/>
+          <circle cx="105" cy="35" r="4" fill="#ef4444"/>
+          <line x1="75" y1="15" x2="75" y2="60" stroke="#059669" stroke-width="2"/>
+          <text x="72" y="62" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Boundary \(P(Y|X)\)</text>
+          
+          <!-- Generative density contours -->
+          <rect x="150" y="10" width="115" height="55" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+          <ellipse cx="178" cy="38" rx="20" ry="14" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2"/>
+          <ellipse cx="232" cy="38" rx="20" ry="14" fill="#fee2e2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="207" y="62" font-size="7.5" font-weight="bold" fill="#64748b" text-anchor="middle">Joint Densities \(P(X, Y)\)</text>
+        </svg>
+        <div class="diagram-caption">Boundary Partitioning vs Density Distribution Estimation</div>
+      </div>
+      <div class="formula-box">
+        $$\underbrace{P(Y|X)}_{\text{Discriminative}} = \frac{P(X|Y)P(Y)}{P(X)} = \frac{\overbrace{P(X, Y)}^{\text{Generative}}}{\sum_{y'} P(X, y')}$$
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Operational Advantage:</strong> Generative models naturally impute missing features at inference time by marginalizing: \(P(X_{\text{obs}}, Y) = \int P(X_{\text{obs}}, X_{\text{miss}}, Y) dX_{\text{miss}}\).</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Inductive Bias -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Inductive Bias</span>
+        <span class="card-tag">Learning Theory</span>
+      </div>
+      <p class="def-text">
+        <strong>Inductive bias</strong> represents the complete collection of prior structural assumptions an algorithm imposes to prioritize candidate hypotheses before observing empirical data. Without inductive bias, an agent cannot generalize beyond raw memorized training instances. Examples: Linear Models assume planar hyperplanes; Decision Trees assume orthogonal axis-aligned partition cuts; CNNs assume <em>translation equivariance</em> and spatial locality; RNNs assume temporal Markovian persistence.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Total hypotheses funnel -->
+          <path d="M 25 15 L 255 15 L 180 65 L 100 65 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+          <text x="140" y="28" font-size="8.5" fill="#475569" text-anchor="middle">Infinite Unconstrained Hypothesis Space</text>
+          <!-- Inductive Filter -->
+          <rect x="90" y="38" width="100" height="15" rx="3" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="140" y="49" font-size="8" font-weight="bold" fill="#065f46" text-anchor="middle">Inductive Bias Filter</text>
+          <!-- Selected hypothesis -->
+          <circle cx="140" cy="62" r="3" fill="#2563eb"/>
+          <text x="140" y="73" font-size="7.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Feasible Estimator \(\hat{f}\)</text>
+        </svg>
+        <div class="diagram-caption">Hypothesis Space Constraint via Prior Assumptions</div>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Misspecification Penalty:</strong> When real-world processes violate an inductive bias (e.g. fitting linear planes to concentric circular manifolds), asymptotic bias cannot be eliminated by sample expansion.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Regularization Principles & Occam's Razor -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Regularization Principles</span>
+        <span class="card-tag">Structural Risk</span>
+      </div>
+      <p class="def-text">
+        <strong>Regularization</strong> enforces <em>Structural Risk Minimization (SRM)</em> by augmenting empirical loss with a complexity penalty: \(J(\theta) = \mathcal{L}_{\text{emp}}(\theta) + \lambda \Omega(\theta)\). Rooted in <strong>Occam's razor</strong>, it restricts model capacity to prevent overfitting on sample idiosyncrasies. \(L_2\) regularization (\(\|\theta\|_2^2\)) shrinks parameter weights uniformly, while \(L_1\) regularization (\(\|\theta\|_1\)) induces exact structural sparsity by driving non-informative coefficients to zero.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Unconstrained Loss Minima -->
+          <ellipse cx="70" cy="35" rx="45" ry="25" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3 2"/>
+          <circle cx="70" cy="35" r="3" fill="#ef4444"/>
+          <text x="70" y="28" font-size="7.5" fill="#ef4444" font-weight="bold" text-anchor="middle">OLS Minima</text>
+          <!-- Pull arrow -->
+          <path d="M 85 38 Q 130 50 170 38" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+          <text x="130" y="30" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">\(\lambda \Omega(\theta)\) Shrinkage</text>
+          <!-- Regularized Origin -->
+          <circle cx="210" cy="35" r="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <circle cx="185" cy="38" r="3" fill="#059669"/>
+          <text x="210" y="38" font-size="7.5" fill="#1e40af" text-anchor="middle">Origin \((0,0)\)</text>
+          <text x="185" y="52" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">\(\theta^*_{\text{reg}}\)</text>
+        </svg>
+        <div class="diagram-caption">Vector Shrinkage Balancing Loss &amp; Complexity</div>
+      </div>
+      <div class="formula-box">
+        $$\min_{\theta} \left[ \frac{1}{N} \sum_{i=1}^N \mathcal{L}(y_i, f_\theta(x_i)) + \lambda_1 \|\theta\|_1 + \lambda_2 \|\theta\|_2^2 \right]$$
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Standardization Prerequisite:</strong> Always standardize features before applying weight norm penalties; otherwise, feature scale arbitrarily dictates regularization severity.</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: Learning Curve Anatomy -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Learning Curve Anatomy</span>
+        <span class="card-tag">Diagnostics</span>
+      </div>
+      <p class="def-text">
+        <strong>Learning curves</strong> plot training and cross-validation scores against increasing training sample size \(N\). In <strong>High Bias</strong> profiles, both curves plateau early at an unacceptably low accuracy threshold with a negligible generalization gap. In <strong>High Variance</strong> profiles, training score remains unrealistically high while validation score slowly ascends, leaving a substantial gap that signals collecting more training samples will yield major performance gains.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- High Bias Panel -->
+          <rect x="10" y="8" width="125" height="58" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>
+          <text x="72" y="20" font-size="8" font-weight="bold" fill="#b91c1c" text-anchor="middle">High Bias (Plateau)</text>
+          <path d="M 15 32 Q 50 42 130 42" fill="none" stroke="#3b82f6" stroke-width="1.5"/>
+          <path d="M 15 58 Q 50 46 130 46" fill="none" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="110" y="55" font-size="6.5" fill="#64748b">Narrow Gap</text>
+          
+          <!-- High Variance Panel -->
+          <rect x="145" y="8" width="125" height="58" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>
+          <text x="207" y="20" font-size="8" font-weight="bold" fill="#d97706" text-anchor="middle">High Variance (Gap)</text>
+          <path d="M 150 25 Q 190 28 265 32" fill="none" stroke="#3b82f6" stroke-width="1.5"/>
+          <path d="M 150 62 Q 190 55 265 44" fill="none" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="235" y="40" font-size="7" font-weight="bold" fill="#b91c1c">Wide Gap</text>
+        </svg>
+        <div class="diagram-caption">Sample Size Diagnostic Signatures</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> learning_curve
+
+train_sizes, tr_sc, val_sc = learning_curve(
+    estimator, X, y, cv=<span class="num">5</span>, scoring=<span class="str">'neg_mean_squared_error'</span>,
+    train_sizes=np.linspace(<span class="num">0.1</span>, <span class="num">1.0</span>, <span class="num">5</span>)
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Actionable Diagnostic:</strong> If a learning curve displays High Bias, spending budget to acquire more rows is futile; prioritize feature engineering and richer model classes.</span>
+      </div>
+    </div>
+
+    <!-- BOX 16: Computational & Memory Scalability -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> Scalability &amp; Complexity</span>
+        <span class="card-tag">Big-O Engine</span>
+      </div>
+      <p class="def-text">
+        Production viability depends on theoretical algorithmic complexity across training and inference. Linear models scale gracefully as \(\mathcal{O}(ND)\) in training and \(\mathcal{O}(D)\) in inference. Decision trees cost \(\mathcal{O}(ND \log N)\) to fit and \(\mathcal{O}(\text{depth})\) to predict. Conversely, non-parametric algorithms like KNN cost \(\mathcal{O}(1)\) to train but impose massive \(\mathcal{O}(ND)\) inference latency, rendering them hazardous for real-time edge serving.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Grid Table of Complexity -->
+          <rect x="10" y="8" width="260" height="58" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Header -->
+          <line x1="10" y1="24" x2="270" y2="24" stroke="#cbd5e1"/>
+          <text x="20" y="20" font-size="8" font-weight="bold" fill="#334155">Algorithm</text>
+          <text x="105" y="20" font-size="8" font-weight="bold" fill="#334155">Training Time</text>
+          <text x="200" y="20" font-size="8" font-weight="bold" fill="#334155">Inference Latency</text>
+          <!-- Rows -->
+          <text x="20" y="36" font-size="7.5" fill="#1e293b">Linear / Ridge</text>
+          <text x="105" y="36" font-size="7.5" fill="#059669">\(\mathcal{O}(ND + D^3)\)</text>
+          <text x="200" y="36" font-size="7.5" fill="#059669">\(\mathcal{O}(D)\) (Microseconds)</text>
+          
+          <text x="20" y="49" font-size="7.5" fill="#1e293b">Decision Tree</text>
+          <text x="105" y="49" font-size="7.5" fill="#d97706">\(\mathcal{O}(D \cdot N \log N)\)</text>
+          <text x="200" y="49" font-size="7.5" fill="#059669">\(\mathcal{O}(\text{depth})\)</text>
+
+          <text x="20" y="62" font-size="7.5" fill="#1e293b">KNN</text>
+          <text x="105" y="62" font-size="7.5" fill="#059669">\(\mathcal{O}(1)\) (No fit)</text>
+          <text x="200" y="62" font-size="7.5" fill="#ef4444">\(\mathcal{O}(ND)\) (Hazardous)</text>
+        </svg>
+        <div class="diagram-caption">Algorithmic Resource Scaling Boundaries</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> time
+t0 = time.perf_counter()
+preds = model.predict(X_test)
+latency_ms = (time.perf_counter() - t0) * <span class="num">1000</span> / len(X_test)
+print(f<span class="str">"P99 Inference Latency: {latency_ms:.4f} ms/query"</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>SLA Breach:</strong> Exact kernel SVMs scale quadratically or cubically with sample size (\(\mathcal{O}(N^2)\) to \(\mathcal{O}(N^3)\)), crashing cluster memory on datasets exceeding \(10^5\) records.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Clipboard JS Script -->
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#059669';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-12: Optimization Algorithms Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Surfaces & Backgrounds - 100% Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #0284c7;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #0369a1;
+      --code-bg: #f4f4f5;
+      --tag-bg: #e0f2fe;
+      --tag-color: #0369a1;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #0284c7, #2563eb, #7c3aed);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #38bdf8;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #e0f2fe;
+      color: #0284c7;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #bae6fd;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography & Formula */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #0369a1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callouts */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #0284c7 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#0284c7" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-12: Optimization Algorithms Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 2: Mathematics Engine • Gradient Descent • SGD • Momentum • RMSprop • Adam • AdamW • Schedulers • Second-Order Methods</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 2: Mathematics</span>
+      <span class="badge badge-code">Ref: CS-12</span>
+      <span class="badge badge-boxes">15 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 15 Boxes -->
+  <div class="grid-container">
+    <!-- BOX 01: Gradient Descent (Batch GD) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Gradient Descent (Batch GD)</span>
+        <span class="card-tag">First-Order Optimization</span>
+      </div>
+      <p class="def-text"><strong>Batch Gradient Descent</strong> iteratively steps parameters in the opposite direction of the full-dataset gradient: \(\boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - \alpha 
+abla \mathcal{L}(\boldsymbol{\theta}_t)\). For \(L\)-Lipschitz smooth convex functions, choosing learning rate \(\alpha < 2/L\) guarantees monotonic convergence to the global minimum at rate \(\mathcal{O}(1/t)\). However, computing the exact gradient across all \(N\) samples per update is computationally intractable on massive datasets.</p>
+      <div class="formula-box">
+        $$\boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - \alpha 
+abla \mathcal{L}(\boldsymbol{\theta}_t) = \boldsymbol{\theta}_t - \frac{\alpha}{N}\sum_{i=1}^N 
+abla \ell_i(\boldsymbol{\theta}_t), \quad \text{Convergence: } \mathcal{O}(1/t) \text{ (Convex)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Elliptical Contours -->
+          <g transform="translate(140, 38)">
+            <ellipse cx="0" cy="0" rx="65" ry="26" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+            <ellipse cx="0" cy="0" rx="44" ry="18" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+            <ellipse cx="0" cy="0" rx="22" ry="9" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2"/>
+            <circle cx="0" cy="0" r="3" fill="#10b981"/>
+            <!-- Smooth Descent Trajectory -->
+            <path d="M 55 18 L 30 11 L 10 5 L 0 0" fill="none" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow)"/>
+            <circle cx="55" cy="18" r="2.5" fill="#ef4444"/>
+            <text x="55" y="27" font-size="7.5" fill="#b91c1c" font-weight="bold">θ₀</text>
+            <text x="0" y="-5" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#047857">θ* (Min)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Batch Gradient Descent Descending Monotonically Perpendicular to Loss Contours</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">batch_gradient_descent</span>(X, y, lr=<span class="num">0.05</span>, epochs=<span class="num">1000</span>):
+    N, D = X.shape
+    w = np.<span class="fn">zeros</span>(D)
+    <span class="kw">for</span> epoch <span class="kw">in</span> range(epochs):
+        grad = (<span class="num">1.0</span> / N) * (X.T @ (X @ w - y))  <span class="cm"># Uses ALL N samples</span>
+        w -= lr * grad
+    <span class="kw">return</span> w</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Why Batch GD Cannot Scale to Deep Learning:</strong> Batch GD evaluates gradients over the ENTIRE dataset before making a single parameter update. On datasets with \(10^7\) examples (ImageNet, Common Crawl), one update takes minutes or hours. Mini-batch stochastic sampling is strictly required for scalable training.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Stochastic Gradient Descent (SGD & Mini-Batch) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Stochastic Gradient Descent (SGD & Mini-Batch)</span>
+        <span class="card-tag">Stochastic Optimization</span>
+      </div>
+      <p class="def-text"><strong>SGD</strong> approximates the true gradient using a mini-batch \(\mathcal{B} \subset \{1, \dots, N\}\): \(\mathbf{g}_t = \frac{1}{|\mathcal{B}|}\sum_{i \in \mathcal{B}} 
+abla \ell_i(\boldsymbol{\theta}_t)\). The mini-batch gradient is an <strong>unbiased estimator</strong>: \(\mathbb{E}[\mathbf{g}_t] = 
+abla \mathcal{L}(\boldsymbol{\theta}_t)\). The stochastic gradient noise acts as implicit regularization, enabling parameters to escape narrow, sharp local minima and saddle points to settle in wide, generalizable flat basins.</p>
+      <div class="formula-box">
+        $$\boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - \alpha \mathbf{g}_t, \quad \mathbb{E}_{\mathcal{B}}[\mathbf{g}_t] = 
+abla \mathcal{L}(\boldsymbol{\theta}_t), \quad \text{Var}(\mathbf{g}_t) \propto \frac{\sigma^2}{|\mathcal{B}|}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Contours -->
+          <g transform="translate(140, 38)">
+            <ellipse cx="0" cy="0" rx="65" ry="26" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+            <ellipse cx="0" cy="0" rx="42" ry="17" fill="#eff6ff" stroke="#cbd5e1" stroke-width="1"/>
+            <ellipse cx="0" cy="0" rx="20" ry="8" fill="#dbeafe" stroke="#cbd5e1" stroke-width="1"/>
+            <circle cx="0" cy="0" r="3" fill="#10b981"/>
+            <!-- Jittery SGD Path -->
+            <path d="M 55 18 L 48 8 L 38 15 L 26 4 L 18 10 L 8 -2 L 0 0" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow)"/>
+            <text x="35" y="24" font-size="7.5" fill="#0284c7" font-weight="bold">Noisy Mini-Batch Path</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Mini-Batch SGD Path Jitters Stochastically but Rapidly Navigates Toward Minimum</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">sgd_epoch</span>(X, y, w, lr=<span class="num">0.01</span>, batch_size=<span class="num">64</span>):
+    N = len(y)
+    indices = np.random.<span class="fn">permutation</span>(N)
+    <span class="kw">for</span> i <span class="kw">in</span> range(<span class="num">0</span>, N, batch_size):
+        b_idx = indices[i : i + batch_size]
+        g = (<span class="num">1.0</span> / len(b_idx)) * (X[b_idx].T @ (X[b_idx] @ w - y[b_idx]))
+        w -= lr * g  <span class="cm"># Frequent stochastic updates!</span>
+    <span class="kw">return</span> w</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Batch Size Generalization Tradeoff:</strong> Small batch sizes (32–128) provide beneficial gradient noise that drives models away from sharp, overfitting minima into flat basins with superior test-set generalization. Very large batches (>8192) require linear learning rate scaling: \(\alpha_{new} = \alpha_{base} \cdot \frac{B}{B_{base}}\).</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Classical & Nesterov Momentum -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Classical & Nesterov Momentum</span>
+        <span class="card-tag">Accelerated Methods</span>
+      </div>
+      <p class="def-text">Standard SGD suffers from severe oscillation when traversing ill-conditioned elongated valleys where cross-valley curvature vastly exceeds along-valley slope. <strong>Polyak Heavy-Ball Momentum</strong> accumulates a velocity vector: \(\mathbf{v}_t = \beta \mathbf{v}_{t-1} + \alpha \mathbf{g}_t\), smoothing out transverse oscillations while accelerating down the valley floor. <strong>Nesterov Accelerated Gradient (NAG)</strong> calculates gradients at the lookahead position \(\boldsymbol{\theta} - \beta \mathbf{v}_{t-1}\), acting as an anticipatory brake.</p>
+      <div class="formula-box">
+        $$\text{Polyak: } \mathbf{v}_t = \beta \mathbf{v}_{t-1} + \alpha \mathbf{g}_t, \quad \text{NAG: } \mathbf{v}_t = \beta \mathbf{v}_{t-1} + \alpha 
+abla \mathcal{L}(\boldsymbol{\theta}_t - \beta \mathbf{v}_{t-1}), \quad \boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - \mathbf{v}_t$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Ravine Contours -->
+          <g transform="translate(140, 38)">
+            <ellipse cx="0" cy="0" rx="70" ry="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+            <ellipse cx="0" cy="0" rx="45" ry="9" fill="#eff6ff" stroke="#cbd5e1" stroke-width="1.2"/>
+            <circle cx="0" cy="0" r="3" fill="#10b981"/>
+            <!-- Standard GD Oscillating -->
+            <path d="M 60 10 L 45 -10 L 32 8 L 20 -7 L 10 5" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+            <text x="40" y="-12" font-size="7" fill="#ef4444">GD Zig-Zag</text>
+            <!-- Momentum Smooth Path -->
+            <path d="M 60 10 Q 35 0 0 0" fill="none" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrow)"/>
+            <text x="35" y="14" font-size="7.5" font-weight="bold" fill="#0284c7">Momentum Smooth Flow</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Momentum Dampens Perpendicular Canyon Oscillations and Accelerates Down the Valley</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="fn">SGDMomentum</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, lr=<span class="num">0.01</span>, beta=<span class="num">0.9</span>):
+        self.lr, self.beta = lr, beta
+        self.v = <span class="kw">None</span>
+    <span class="kw">def</span> <span class="fn">update</span>(self, w, grad):
+        <span class="kw">if</span> self.v <span class="kw">is</span> <span class="kw">None</span>: self.v = np.<span class="fn">zeros_like</span>(w)
+        self.v = self.beta * self.v + self.lr * grad
+        <span class="kw">return</span> w - self.v</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Momentum Overshoot on High Curvature Bowls:</strong> Setting \(\beta\) too high (\(\beta > 0.99\)) without adequate damping can cause the optimizer to build excessive kinetic energy, overshooting the minimum repeatedly and oscillating like an underdamped harmonic oscillator.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: AdaGrad & RMSprop (Adaptive Learning Rates) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> AdaGrad & RMSprop (Adaptive Learning Rates)</span>
+        <span class="card-tag">Adaptive Optimizers</span>
+      </div>
+      <p class="def-text">Non-uniform feature scales mean a single global learning rate is either too fast for steep coordinates or too slow for flat ones. <strong>AdaGrad</strong> divides updates by \(\sqrt{\sum g_t^2}\), but its monotonically growing accumulator permanently freezes learning. <strong>RMSprop</strong> fixes this by replacing the sum with an Exponentially Weighted Moving Average (EMA) of squared gradients: \(\mathbf{v}_t = \beta \mathbf{v}_{t-1} + (1-\beta)\mathbf{g}_t^2\), maintaining adaptive sensitivity across all training epochs.</p>
+      <div class="formula-box">
+        $$\mathbf{v}_t = \beta \mathbf{v}_{t-1} + (1-\beta)\mathbf{g}_t^2, \quad \boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - \frac{\alpha}{\sqrt{\mathbf{v}_t} + \epsilon} \odot \mathbf{g}_t \quad (\beta \approx 0.9, \, \epsilon = 10^{-8})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Coordinate Scaling Visual -->
+          <g transform="translate(140, 38)">
+            <!-- Raw anisotropic ellipse -->
+            <ellipse cx="-70" cy="0" rx="35" ry="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+            <text x="-70" y="22" font-size="7.5" text-anchor="middle" fill="#1e40af">Raw Anisotropic (g_x ≪ g_y)</text>
+            <!-- Rescaling Arrow -->
+            <path d="M -25 0 L 25 0" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow)"/>
+            <text x="0" y="-8" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#0284c7">Divide by √v_t</text>
+            <!-- Circular isotropic contour -->
+            <circle cx="70" cy="0" r="22" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+            <text x="70" y="32" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#047857">Isotropic Spherical Steps</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Adaptive Rescaling Equalizes Gradient Magnitudes Across Coordinates into Spherical Basin</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="fn">RMSprop</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, lr=<span class="num">0.001</span>, beta=<span class="num">0.9</span>, eps=<span class="num">1e-8</span>):
+        self.lr, self.beta, self.eps = lr, beta, eps
+        self.v = <span class="kw">None</span>
+    <span class="kw">def</span> <span class="fn">update</span>(self, w, grad):
+        <span class="kw">if</span> self.v <span class="kw">is</span> <span class="kw">None</span>: self.v = np.<span class="fn">zeros_like</span>(w)
+        self.v = self.beta * self.v + (<span class="num">1</span> - self.beta) * (grad**<span class="num">2</span>)
+        <span class="kw">return</span> w - (self.lr / (np.<span class="fn">sqrt</span>(self.v) + self.eps)) * grad</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>The Epsilon Underflow Trap in Mixed Precision (FP16):</strong> In fp16 training, setting \(\epsilon = 10^{-8}\) can cause underflow to zero when gradients are small, triggering catastrophic division by zero and generating NaN weights. In fp16, set \(\epsilon = 10^{-6}\) or \(10^{-5}\).</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Adam (Adaptive Moment Estimation) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Adam (Adaptive Moment Estimation)</span>
+        <span class="card-tag">Industry Standard Optimizer</span>
+      </div>
+      <p class="def-text"><strong>Adam</strong> synthesizes the advantages of Momentum (tracking the first raw moment \(\mathbf{m}_t\), directional velocity) and RMSprop (tracking the second uncentered moment \(\mathbf{v}_t\), coordinate scale). Crucially, Adam introduces analytical <strong>bias correction terms</strong> \(1/(1-\beta_1^t)\) and \(1/(1-\beta_2^t)\) that correct for the zero-initialization bias during early training iterations. Default parameters (\(\beta_1=0.9, \beta_2=0.999, \epsilon=10^{-8}\)) achieve robust convergence across almost all modern deep learning tasks.</p>
+      <div class="formula-box">
+        $$\mathbf{m}_t = \beta_1 \mathbf{m}_{t-1} + (1-\beta_1)\mathbf{g}_t, \quad \mathbf{v}_t = \beta_2 \mathbf{v}_{t-1} + (1-\beta_2)\mathbf{g}_t^2, \quad \hat{\mathbf{m}}_t = \frac{\mathbf{m}_t}{1-\beta_1^t}, \quad \hat{\mathbf{v}}_t = \frac{\mathbf{v}_t}{1-\beta_2^t}, \quad \boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - \frac{\alpha}{\sqrt{\hat{\mathbf{v}}_t} + \epsilon}\hat{\mathbf{m}}_t$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Flowchart Pipeline -->
+          <rect x="5" y="24" width="45" height="26" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="27" y="40" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#1e40af">Grad g_t</text>
+          <path d="M 50 37 L 70 37" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <rect x="75" y="10" width="55" height="22" rx="3" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="102" y="24" font-size="7" text-anchor="middle" fill="#6b21a8">m_t (Momentum)</text>
+          <rect x="75" y="42" width="55" height="22" rx="3" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="102" y="56" font-size="7" text-anchor="middle" fill="#065f46">v_t (RMSprop)</text>
+          <path d="M 130 21 L 160 28" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrow-purple)"/>
+          <path d="M 130 53 L 160 46" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="165" y="24" width="55" height="26" rx="3" fill="#fef3c7" stroke="#d97706"/>
+          <text x="192" y="36" font-size="7" text-anchor="middle" font-weight="bold" fill="#b45309">Bias Correct</text>
+          <text x="192" y="46" font-size="6.5" text-anchor="middle" fill="#b45309">1 - βᵗ</text>
+          <path d="M 220 37 L 240 37" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <rect x="242" y="24" width="34" height="26" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="259" y="40" font-size="7" text-anchor="middle" font-weight="bold" fill="#1e40af">Step Δθ</text>
+        </svg>
+        <div class="diagram-caption">Adam State Engine: Gradient → 1st/2nd Moments → Bias Correction → Parameter Step</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="fn">AdamFromScratch</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, lr=<span class="num">1e-3</span>, b1=<span class="num">0.9</span>, b2=<span class="num">0.999</span>, eps=<span class="num">1e-8</span>):
+        self.lr, self.b1, self.b2, self.eps = lr, b1, b2, eps
+        self.m, self.v, self.t = <span class="num">0</span>, <span class="num">0</span>, <span class="num">0</span>
+    <span class="kw">def</span> <span class="fn">step</span>(self, w, grad):
+        self.t += <span class="num">1</span>
+        self.m = self.b1 * self.m + (<span class="num">1</span> - self.b1) * grad
+        self.v = self.b2 * self.v + (<span class="num">1</span> - self.b2) * (grad**<span class="num">2</span>)
+        m_hat = self.m / (<span class="num">1.0</span> - self.b1**self.t)  <span class="cm"># Bias correction</span>
+        v_hat = self.v / (<span class="num">1.0</span> - self.b2**self.t)
+        <span class="kw">return</span> w - (self.lr / (np.<span class="fn">sqrt</span>(v_hat) + self.eps)) * m_hat</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Omitting Bias Correction Causes Catastrophic Early Instability:</strong> Without bias correction, \(\mathbf{m}_0 = \mathbf{0}\) and \(\mathbf{v}_0 = \mathbf{0}\) bias estimates heavily toward zero. At \(t=1\), \(\mathbf{v}_1 = (1-\beta_2)g_1^2 = 0.001 g_1^2\), so \(\sqrt{\mathbf{v}_1} \approx 0.031|g_1|\). The step \(m_1/\sqrt{v_1}\) would take an enormous erratic leap of size \(\sim 3.16 \alpha\) instead of \(\alpha\)!</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: AdamW & Decoupled Weight Decay -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> AdamW & Decoupled Weight Decay</span>
+        <span class="card-tag">Transformer Optimization</span>
+      </div>
+      <p class="def-text">Loshchilov & Hutter (2017) proved that standard \(L_2\) regularization (adding \(\lambda \boldsymbol{\theta}\) to the loss gradient) is <strong>mathematically broken</strong> in adaptive gradient methods. In standard Adam, the weight decay gradient \(\lambda \boldsymbol{\theta}\) gets divided by \(\sqrt{\mathbf{v}_t}\), under-regularizing weights with frequent gradients and over-regularizing weights with rare gradients. <strong>AdamW</strong> decouples weight decay, applying pure exponential shrinkage \(-\alpha \lambda \boldsymbol{\theta}_t\) directly to the weights, restoring optimal generalization in Transformers.</p>
+      <div class="formula-box">
+        $$\text{Adam + } L_2: \mathbf{g}_t = 
+abla \mathcal{L}_t + \lambda \boldsymbol{\theta}_t \implies \Delta \boldsymbol{\theta} \propto \frac{
+abla \mathcal{L} + \lambda \boldsymbol{\theta}}{\sqrt{\mathbf{v}_t}}, \quad \text{AdamW: } \boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - \alpha \lambda \boldsymbol{\theta}_t - \frac{\alpha}{\sqrt{\hat{\mathbf{v}}_t} + \epsilon}\hat{\mathbf{m}}_t$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Adam L2 (Coupled) -->
+          <g transform="translate(15, 10)">
+            <rect x="0" y="0" width="115" height="52" rx="3" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+            <text x="57" y="14" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#b91c1c">Standard Adam + L₂</text>
+            <text x="57" y="28" font-size="7" text-anchor="middle" fill="#334155">(∇L + λθ) / √v_t</text>
+            <text x="57" y="44" font-size="6.5" text-anchor="middle" fill="#ef4444">Coupled: Degrades Generalization</text>
+          </g>
+          <!-- AdamW (Decoupled) -->
+          <g transform="translate(150, 10)">
+            <rect x="0" y="0" width="115" height="52" rx="3" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+            <text x="57" y="14" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#065f46">AdamW (Decoupled)</text>
+            <text x="57" y="28" font-size="7" text-anchor="middle" fill="#334155">θ ← θ - αλθ - (α/√v̂)m̂</text>
+            <text x="57" y="44" font-size="6.5" text-anchor="middle" fill="#047857">Pure Decay: State-of-the-Art</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Adam L₂ Divides Decay by Second Moment vs AdamW Decoupled Direct Weight Shrinkage</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> torch.optim <span class="kw">as</span> optim
+<span class="cm"># GOLD STANDARD FOR LLMs & TRANSFORMERS: AdamW</span>
+optimizer = optim.<span class="fn">AdamW</span>(
+    model.parameters(),
+    lr=<span class="num">1e-4</span>,
+    betas=(<span class="num">0.9</span>, <span class="num">0.98</span>),
+    eps=<span class="num">1e-6</span>,
+    weight_decay=<span class="num">0.01</span>  <span class="cm"># True decoupled decay!</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Never Use torch.optim.Adam with weight_decay: Use AdamW:</strong> In PyTorch, <code>torch.optim.Adam(weight_decay=0.01)</code> implements the flawed \(L_2\) coupled formula. Modern foundation models (LLaMA, GPT-4, Mistral, ViT) exclusively utilize <code>torch.optim.AdamW</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Learning Rate Dynamics & Warmup -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Learning Rate Dynamics & Warmup</span>
+        <span class="card-tag">Hyperparameter Dynamics</span>
+      </div>
+      <p class="def-text">The <strong>learning rate</strong> \(\alpha\) is the single most critical optimization hyperparameter. If \(\alpha\) is too low, training crawls or stagnates in suboptimal saddles; if too high, loss oscillates or explodes (NaN). <strong>Learning rate warmup</strong> initializes \(\alpha\) near zero and linearly ramps it over the first \(T_{warm}\) steps (e.g. 2,000 steps). Warmup stabilizes early Adam variance when second-moment buffers \(\mathbf{v}_t\) have not yet converged to reliable coordinate scales.</p>
+      <div class="formula-box">
+        $$\alpha_t = \begin{cases} \alpha_{\max} \cdot \frac{t}{T_{\text{warmup}}} & t \le T_{\text{warmup}} \\ \alpha_{\text{decay}}(t) & t > T_{\text{warmup}} \end{cases}, \quad \text{Warmup Prevents Early Gradient Destruction}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Axes -->
+          <line x1="20" y1="62" x2="260" y2="62" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="30" y1="68" x2="30" y2="10" stroke="#cbd5e1" stroke-width="1.2"/>
+          <!-- Warmup Ramp -->
+          <line x1="30" y1="62" x2="90" y2="18" stroke="#0284c7" stroke-width="2.2"/>
+          <circle cx="90" cy="18" r="3" fill="#0284c7"/>
+          <text x="75" y="14" font-size="7.5" font-weight="bold" fill="#0284c7">α_max</text>
+          <!-- Cosine Decay -->
+          <path d="M 90 18 Q 160 20 250 58" fill="none" stroke="#10b981" stroke-width="2.2"/>
+          <text x="180" y="32" font-size="7.5" font-weight="bold" fill="#047857">Cosine Decay</text>
+          <!-- Threshold marker -->
+          <line x1="90" y1="18" x2="90" y2="62" stroke="#64748b" stroke-width="1" stroke-dasharray="2,2"/>
+          <text x="90" y="70" font-size="7.5" text-anchor="middle" fill="#64748b">T_warmup</text>
+        </svg>
+        <div class="diagram-caption">Linear Warmup Phase Followed by Smooth Cosine Annealing Decay Schedule</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">get_lr_warmup_cosine</span>(step, total_steps, warmup_steps, lr_max):
+    <span class="kw">if</span> step < warmup_steps:
+        <span class="kw">return</span> lr_max * (step / warmup_steps)
+    progress = (step - warmup_steps) / (total_steps - warmup_steps)
+    <span class="kw">return</span> lr_max * <span class="num">0.5</span> * (<span class="num">1.0</span> + np.<span class="fn">cos</span>(np.pi * progress))</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Why Training Large Transformers Without Warmup Explodes:</strong> Without warmup, initial random gradients combined with uncalibrated Adam second moments generate massive, erratic parameter updates. In deep Transformers, this instantly destroys layer normalization gains and shatters pre-trained attention projection subspaces.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Learning Rate Schedulers & Annealing -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Learning Rate Schedulers & Annealing</span>
+        <span class="card-tag">Optimization Schedules</span>
+      </div>
+      <p class="def-text">Static learning rates fail because optimal step sizes shrink as parameters approach the minimum. <strong>Step Decay:</strong> drops \(\alpha\) by factor \(\gamma\) every \(E\) epochs. <strong>Cosine Annealing:</strong> smoothly decays \(\alpha\) following a half-cosine curve without sharp step artifacts. <strong>ReduceLROnPlateau:</strong> dynamically drops \(\alpha\) when validation metric stalls. <strong>OneCycleLR:</strong> ramps learning rate up while decreasing momentum, then decays down for super-convergence.</p>
+      <div class="formula-box">
+        $$\alpha_t = \alpha_{\min} + \frac{1}{2}(\alpha_{\max} - \alpha_{\min})\left(1 + \cos\left(\frac{t}{T_{\max}}\pi\right)\right) \quad (\text{Cosine Annealing})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Grid of 4 schedules -->
+          <!-- 1. Step -->
+          <g transform="translate(15, 12)">
+            <path d="M 0 10 L 25 10 L 25 25 L 50 25" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+            <text x="25" y="42" font-size="7" text-anchor="middle" fill="#b91c1c">StepLR</text>
+          </g>
+          <!-- 2. Exponential -->
+          <g transform="translate(80, 12)">
+            <path d="M 0 10 Q 15 25 50 35" fill="none" stroke="#8b5cf6" stroke-width="1.8"/>
+            <text x="25" y="42" font-size="7" text-anchor="middle" fill="#6b21a8">Exponential</text>
+          </g>
+          <!-- 3. Cosine -->
+          <g transform="translate(145, 12)">
+            <path d="M 0 10 Q 25 12 50 35" fill="none" stroke="#0284c7" stroke-width="1.8"/>
+            <text x="25" y="42" font-size="7" text-anchor="middle" fill="#0284c7">Cosine</text>
+          </g>
+          <!-- 4. OneCycle -->
+          <g transform="translate(210, 12)">
+            <path d="M 0 35 L 20 8 L 50 35" fill="none" stroke="#10b981" stroke-width="1.8"/>
+            <text x="25" y="42" font-size="7" text-anchor="middle" fill="#047857">1Cycle</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Popular Learning Rate Annealing Policies: Step Decay vs Exponential vs Cosine vs OneCycle</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> torch.optim.lr_scheduler <span class="kw">import</span> CosineAnnealingLR, OneCycleLR
+<span class="cm"># Cosine Annealing per epoch</span>
+scheduler = <span class="fn">CosineAnnealingLR</span>(optimizer, T_max=epochs, eta_min=<span class="num">1e-6</span>)
+<span class="cm"># OneCycleLR per mini-batch step:</span>
+onecycle = <span class="fn">OneCycleLR</span>(optimizer, max_lr=<span class="num">1e-3</span>, total_steps=total_steps)
+<span class="cm"># In training loop: Call scheduler.step() in the correct scope!</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Calling scheduler.step() in the Wrong Scope:</strong> <code>StepLR</code> and <code>CosineAnnealingLR</code> are designed to step once per <strong>epoch</strong>. <code>OneCycleLR</code> must be stepped once per <strong>batch</strong>. Calling <code>StepLR</code> inside the mini-batch loop burns through your entire 100-epoch schedule in the very first epoch!</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Gradient Clipping (Norm vs Value) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Gradient Clipping (Norm vs Value)</span>
+        <span class="card-tag">Training Stability</span>
+      </div>
+      <p class="def-text">In deep networks, exploding gradients cause updates to overshoot to infinity, wrecking learned representations. <strong>Clip by Value</strong> clamps individual coordinates: \(g_i \leftarrow \text{clip}(g_i, -c, c)\), which distort the gradient direction. <strong>Clip by Norm</strong> rescales the entire gradient vector if its Euclidean norm exceeds threshold \(c\): \(\mathbf{g} \leftarrow \mathbf{g} \cdot \min(1, c/\|\mathbf{g}\|_2)\), preserving the exact directional orientation of the gradient.</p>
+      <div class="formula-box">
+        $$\mathbf{g}_{\text{clipped}} = \begin{cases} \mathbf{g} & \|\mathbf{g}\|_2 \le c \\ c \cdot \frac{\mathbf{g}}{\|\mathbf{g}\|_2} & \|\mathbf{g}\|_2 > c \end{cases}, \quad \text{Direction Preserved: } \frac{\mathbf{g}_{\text{clipped}}}{\|\mathbf{g}_{\text{clipped}}\|} = \frac{\mathbf{g}}{\|\mathbf{g}\|}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Threshold Circle -->
+          <g transform="translate(100, 38)">
+            <circle cx="0" cy="0" r="26" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="3,3"/>
+            <text x="0" y="36" font-size="7.5" text-anchor="middle" fill="#1e40af">Max Norm Threshold c</text>
+            <!-- Exploding Gradient Arrow -->
+            <line x1="0" y1="0" x2="65" y2="-22" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+            <text x="70" y="-18" font-size="7.5" fill="#b91c1c">Raw Exploding g</text>
+            <!-- Clipped Gradient Arrow -->
+            <line x1="0" y1="0" x2="24" y2="-8" stroke="#10b981" stroke-width="2.5" marker-end="url(#arrow-emerald)"/>
+            <text x="25" y="-12" font-size="8" font-weight="bold" fill="#047857">Clipped g</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Clip by Norm Radially Projects Over-Threshold Gradients Back to Boundary Sphere</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> torch.nn.utils <span class="kw">as</span> utils
+<span class="cm"># Standard deep learning training step:</span>
+loss.<span class="fn">backward</span>()
+<span class="cm"># Clip gradients before optimizer step:</span>
+total_norm = utils.<span class="fn">clip_grad_norm_</span>(
+    model.parameters(),
+    max_norm=<span class="num">1.0</span>,
+    norm_type=<span class="num">2.0</span>
+)
+optimizer.<span class="fn">step</span>()</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Clip by Norm vs Clip by Value in Modern Architectures:</strong> Always use <code>clip_grad_norm_</code> (Clip by Norm) rather than <code>clip_grad_value_</code>. Clip by value alters the relative ratios between coordinates, mutating the search direction. Clip by norm preserves the exact mathematical descent vector while bounding total velocity.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Convexity & Neural Loss Landscapes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Convexity & Neural Loss Landscapes</span>
+        <span class="card-tag">Optimization Theory</span>
+      </div>
+      <p class="def-text">A function \(f\) is <strong>convex</strong> if its chord lies above its graph: \(f(\lambda \mathbf{x} + (1-\lambda)\mathbf{y}) \le \lambda f(\mathbf{x}) + (1-\lambda)f(\mathbf{y})\). In convex optimization, every local minimum is a global minimum. Neural network loss landscapes are <strong>highly non-convex</strong>, containing billions of saddle points, ravines, and local minima; however, over-parameterization ensures that almost all local minima achieve nearly identical, near-optimal empirical risk.</p>
+      <div class="formula-box">
+        $$f(\lambda \mathbf{x} + (1-\lambda)\mathbf{y}) \le \lambda f(\mathbf{x}) + (1-\lambda)f(\mathbf{y}), \quad \mathbf{H}(\mathbf{x}) \succeq 0 \quad \forall \mathbf{x} \iff \text{Convex Function}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Convex Bowl -->
+          <g transform="translate(60, 38)">
+            <path d="M -40 -15 Q 0 25 40 -15" fill="none" stroke="#10b981" stroke-width="2"/>
+            <circle cx="0" cy="18" r="3" fill="#10b981"/>
+            <text x="0" y="32" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#047857">Convex: 1 Global Min</text>
+          </g>
+          <!-- Non-Convex Landscape -->
+          <g transform="translate(195, 38)">
+            <path d="M -60 -10 Q -40 25 -20 0 Q 0 -25 20 15 Q 40 -5 60 -18" fill="none" stroke="#ef4444" stroke-width="2"/>
+            <circle cx="-32" cy="18" r="2.5" fill="#ef4444"/>
+            <circle cx="15" cy="12" r="2.5" fill="#ef4444"/>
+            <text x="0" y="32" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#b91c1c">Non-Convex: Saddles & Basins</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Convex Single Global Minimum vs Non-Convex Rugged Landscape with Saddles and Basins</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Analytical check for convexity: Verify Hessian is Positive Semi-Definite</span>
+x = sp.<span class="fn">Symbol</span>(<span class="str">'x'</span>)
+f_convex = x**<span class="num">4</span> + <span class="num">3</span>*x**<span class="num">2</span>
+second_deriv = sp.<span class="fn">diff</span>(f_convex, x, <span class="num">2</span>)  <span class="cm"># 12*x**2 + 6</span>
+<span class="cm"># Always >= 6 > 0 for all x in R => Strictly convex!</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>The Over-Parameterization Miracle in Deep Learning:</strong> In high dimensions, critical points are almost never poor local minima; they are saddle points. As network width increases, local minima cluster tightly around the global optimum (loss surface homogenization), eliminating the danger of getting stuck in catastrophic bad minima.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Saddle Points & Escaping Ravines -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Saddle Points & Escaping Ravines</span>
+        <span class="card-tag">Non-Convex Dynamics</span>
+      </div>
+      <p class="def-text">At a <strong>saddle point</strong>, the gradient vanishes (\(
+abla \mathcal{L} = \mathbf{0}\)), but the Hessian matrix \(\mathbf{H}\) is indefinite, having both strictly positive eigenvalues (curving upward) and negative eigenvalues (curving downward). Standard gradient descent slows down exponentially near saddle points. <strong>Stochastic noise</strong> in mini-batch SGD and <strong>Momentum</strong> provide the required kinetic perturbation along negative curvature directions to break out in polynomial time.</p>
+      <div class="formula-box">
+        $$
+abla \mathcal{L}(\boldsymbol{\theta}^*) = \mathbf{0}, \quad \lambda_{\min}(\mathbf{H}) < 0 < \lambda_{\max}(\mathbf{H}), \quad \text{Escape Direction } \mathbf{u} \text{ where } \mathbf{u}^T \mathbf{H} \mathbf{u} < 0$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Saddle Surface -->
+          <g transform="translate(140, 38)">
+            <!-- Hyperbolic paraboloid sketch -->
+            <path d="M -50 -10 Q 0 22 50 -10" fill="none" stroke="#8b5cf6" stroke-width="1.8"/>
+            <path d="M -15 25 Q 0 -25 15 25" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+            <!-- Stationary Point -->
+            <circle cx="0" cy="5" r="3" fill="#ef4444"/>
+            <text x="0" y="-3" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#b91c1c">∇L = 0 (Saddle)</text>
+            <!-- Escape vector downhill -->
+            <path d="M 0 5 Q 25 12 45 -5" fill="none" stroke="#10b981" stroke-width="2.2" marker-end="url(#arrow-emerald)"/>
+            <text x="35" y="16" font-size="7.5" font-weight="bold" fill="#047857">Escape Path (λ &lt; 0)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Saddle Surface: Zero Gradient Point with Negative Eigenvalue Downhill Escape Route</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">perturbed_gradient_step</span>(theta, grad_fn, lr=<span class="num">0.01</span>, noise_std=<span class="num">1e-4</span>):
+    g = grad_fn(theta)
+    <span class="kw">if</span> np.linalg.<span class="fn">norm</span>(g) < <span class="num">1e-5</span>:  <span class="cm"># Trapped in saddle point</span>
+        theta += np.random.<span class="fn">randn</span>(*theta.shape) * noise_std  <span class="cm"># Noise perturbation</span>
+    theta -= lr * g
+    <span class="kw">return</span> theta</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Saddle Points Vastly Outnumber Local Minima in High Dimensions:</strong> The probability that an unconstrained critical point has all positive Hessian eigenvalues scales as \(2^{-D}\). In a 1000-dimensional model, for every true local minimum, there are \(\approx 2^{1000}\) saddle points! Optimization algorithms must be robust against saddle stagnation.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Newton's Method & Quasi-Newton (L-BFGS) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Newton's Method & Quasi-Newton (L-BFGS)</span>
+        <span class="card-tag">Second-Order Optimization</span>
+      </div>
+      <p class="def-text"><strong>Newton-Raphson</strong> fits a local quadratic Taylor model, jumping directly to its vertex via inverse Hessian scaling: \(\boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - \mathbf{H}^{-1}
+abla \mathcal{L}\). It achieves quadratic convergence (\(e_{t+1} \propto e_t^2\)). Because \(\mathbf{H}^{-1}\) takes \(\mathcal{O}(N^3)\) compute, <strong>L-BFGS</strong> (Limited-Memory BFGS) approximates the inverse Hessian implicitly using the last \(m\) displacement vectors without storing matrices.</p>
+      <div class="formula-box">
+        $$\boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - [\mathbf{H}(\boldsymbol{\theta}_t)]^{-1} 
+abla \mathcal{L}(\boldsymbol{\theta}_t), \quad \text{L-BFGS Stores Last } m \text{ Pairs } (\mathbf{s}_k, \mathbf{y}_k) \text{ in } \mathcal{O}(mN)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Newton Leap -->
+          <g transform="translate(140, 38)">
+            <ellipse cx="0" cy="0" rx="60" ry="24" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+            <circle cx="0" cy="0" r="3" fill="#10b981"/>
+            <!-- Gradient descent small step -->
+            <line x1="50" y1="18" x2="35" y2="12" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow)"/>
+            <text x="42" y="24" font-size="7" fill="#ef4444">GD Step</text>
+            <!-- Newton single leap -->
+            <path d="M 50 18 Q 20 5 0 0" fill="none" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrow)"/>
+            <text x="25" y="-5" font-size="7.5" font-weight="bold" fill="#0284c7">Newton 1-Step Leap: -H⁻¹∇L</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Newton's Method Leaps Directly to the Paraboloid Minimum Using Curvature Inversion</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> scipy.optimize <span class="kw">import</span> minimize
+<span class="cm"># L-BFGS-B optimization on Rosenbrock function</span>
+res = <span class="fn">minimize</span>(
+    <span class="kw">lambda</span> x: (<span class="num">1</span> - x[<span class="num">0</span>])**<span class="num">2</span> + <span class="num">100</span>*(x[<span class="num">1</span>] - x[<span class="num">0</span>]**<span class="num">2</span>)**<span class="num">2</span>,
+    x0=np.<span class="fn">array</span>([-<span class="num">1.0</span>, <span class="num">1.0</span>]),
+    method=<span class="str">'L-BFGS-B'</span>
+)
+<span class="fn">print</span>(<span class="str">"Optimal x:"</span>, res.x)  <span class="cm"># Converges to [1.0, 1.0] in ~20 steps</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Newton's Method is Attracted to Saddle Points and Maxima:</strong> If the Hessian is not positive definite (\(\mathbf{H} 
+ot\succ 0\)), Newton's method will happily step towards local maxima and saddle points where \(
+abla f = \mathbf{0}\)! Second-order methods must be paired with trust-region strategies (Levenberg-Marquardt).</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Constrained Optimization & Lagrange Multipliers -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Constrained Optimization & Lagrange Multipliers</span>
+        <span class="card-tag">Constrained Optimization</span>
+      </div>
+      <p class="def-text">Solves equality-constrained minimization: \(\min_{\mathbf{x}} f(\mathbf{x})\) subject to \(g_i(\mathbf{x}) = 0\). At the optimal point \(\mathbf{x}^*\), the contour of \(f\) must be <strong>tangent</strong> to the constraint surface \(g(\mathbf{x})=0\); their gradients must be collinear: \(
+abla f(\mathbf{x}^*) = -\lambda 
+abla g(\mathbf{x}^*)\). Formulated via the <strong>Lagrangian</strong> \(\mathcal{L}(\mathbf{x}, \lambda) = f(\mathbf{x}) + \lambda g(\mathbf{x})\).</p>
+      <div class="formula-box">
+        $$\mathcal{L}(\mathbf{x}, \boldsymbol{\lambda}) = f(\mathbf{x}) + \sum_{i=1}^m \lambda_i g_i(\mathbf{x}), \quad 
+abla_{\mathbf{x}} \mathcal{L} = \mathbf{0}, \quad 
+abla_{\boldsymbol{\lambda}} \mathcal{L} = \mathbf{0} \implies g_i(\mathbf{x}) = 0$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Contours of f -->
+          <g transform="translate(140, 38)">
+            <ellipse cx="0" cy="0" rx="60" ry="24" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+            <ellipse cx="0" cy="0" rx="38" ry="15" fill="#eff6ff" stroke="#cbd5e1" stroke-width="1"/>
+            <!-- Constraint Line g(x) = 0 -->
+            <line x1="-50" y1="26" x2="50" y2="-26" stroke="#0284c7" stroke-width="2"/>
+            <text x="45" y="-16" font-size="7.5" font-weight="bold" fill="#0284c7">Constraint g(x)=0</text>
+            <!-- Tangency Point -->
+            <circle cx="-15" cy="8" r="3" fill="#ef4444"/>
+            <text x="-25" y="2" font-size="7.5" font-weight="bold" fill="#b91c1c">x* (Tangency)</text>
+            <!-- Collinear Gradients -->
+            <line x1="-15" y1="8" x2="5" y2="18" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow)"/>
+            <text x="12" y="24" font-size="7.5" fill="#b91c1c">∇f = -λ∇g</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Tangency Between Objective Level Curves and Constraint Surface Collinear Gradients</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> scipy.optimize <span class="kw">import</span> minimize
+<span class="cm"># Minimize f(x) = x[0]^2 + x[1]^2 subject to x[0] + x[1] = 1</span>
+cons = ({'type': 'eq', 'fun': <span class="kw">lambda</span> x: x[<span class="num">0</span>] + x[<span class="num">1</span>] - <span class="num">1.0</span>})
+res = <span class="fn">minimize</span>(<span class="kw">lambda</span> x: x[<span class="num">0</span>]**<span class="num">2</span> + x[<span class="num">1</span>]**<span class="num">2</span>, [<span class="num">0.0</span>, <span class="num">0.0</span>], constraints=cons)
+<span class="fn">print</span>(<span class="str">"Optimal x:"</span>, res.x)  <span class="cm"># [0.5, 0.5]</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Lagrange Multiplier as the Shadow Price:</strong> The optimal multiplier \(\lambda_i^* = -\frac{\partial f^*}{\partial c_i}\) represents the exact marginal improvement in the optimal objective value if constraint \(g_i(\mathbf{x}) = c_i\) is relaxed by one unit.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Karush-Kuhn-Tucker (KKT) Conditions -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Karush-Kuhn-Tucker (KKT) Conditions</span>
+        <span class="card-tag">Nonlinear Programming</span>
+      </div>
+      <p class="def-text">Generalizes Lagrange multipliers to handle <strong>inequality constraints</strong>: \(\min f(\mathbf{x})\) subject to \(g_i(\mathbf{x}) \le 0\). The 4 fundamental KKT first-order optimality conditions: 1. <strong>Stationarity:</strong> \(
+abla f + \sum \alpha_i 
+abla g_i = \mathbf{0}\); 2. <strong>Primal Feasibility:</strong> \(g_i(\mathbf{x}) \le 0\); 3. <strong>Dual Feasibility:</strong> \(\alpha_i \ge 0\); 4. <strong>Complementary Slackness:</strong> \(\alpha_i g_i(\mathbf{x}) = 0\). Foundation of Support Vector Machines (SVMs).</p>
+      <div class="formula-box">
+        $$\begin{matrix} 
+abla f(\mathbf{x}) + \sum_{i=1}^m \alpha_i 
+abla g_i(\mathbf{x}) = \mathbf{0} & \text{(Stationarity)} \\ g_i(\mathbf{x}) \le 0, \quad \alpha_i \ge 0 & \text{(Feasibility)} \\ \alpha_i g_i(\mathbf{x}) = 0 & \text{(Complementary Slackness)} \end{matrix}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Feasible Region -->
+          <g transform="translate(140, 38)">
+            <polygon points="-70,20 0,-25 70,20" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+            <text x="0" y="8" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#047857">Feasible g(x) ≤ 0</text>
+            <!-- Active Boundary Point -->
+            <circle cx="28" cy="-7" r="3" fill="#ef4444"/>
+            <text x="35" y="-12" font-size="7" font-weight="bold" fill="#b91c1c">Active: α &gt; 0, g = 0</text>
+            <!-- Inactive Interior Point -->
+            <circle cx="-20" cy="5" r="2.5" fill="#3b82f6"/>
+            <text x="-25" y="16" font-size="7" fill="#1e40af">Inactive: α = 0, g &lt; 0</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">KKT Complementary Slackness: Active Constraints on Boundary vs Inactive Interior Points</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># In Support Vector Machines (SVM dual problem):</span>
+<span class="cm"># Complementary slackness: alpha_i * (y_i * (w.T @ x_i + b) - 1) = 0</span>
+<span class="cm"># If point is inside margin: alpha_i = 0 (Not a support vector)</span>
+<span class="cm"># If point is ON margin: alpha_i > 0 (SUPPORT VECTOR that defines boundary!)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Why SVMs Are Sparse (Thanks to Complementary Slackness):</strong> Complementary slackness \(\alpha_i g_i(\mathbf{x}) = 0\) forces \(\alpha_i = 0\) for every data point that lies strictly within the safe margin boundary. Only points directly on or violating the margin have \(\alpha_i > 0\), allowing SVM decision boundaries to depend on a sparse subset of training samples!</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: PyTorch Optimization Production Pipeline -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> PyTorch Optimization Production Pipeline</span>
+        <span class="card-tag">Deep Learning Engineering</span>
+      </div>
+      <p class="def-text">Production-grade training loop integrating <strong>AdamW</strong>, <strong>Automatic Mixed Precision (AMP)</strong> via <code>GradScaler</code>, <strong>gradient accumulation</strong>, <strong>norm clipping</strong>, and dynamic learning rate schedulers. Maximizes tensor core compute throughput while preventing gradient underflow and GPU memory out-of-memory (OOM) errors.</p>
+      <div class="formula-box">
+        $$\mathbf{g}_{acc} \leftarrow \mathbf{g}_{acc} + \frac{1}{K}
+abla \mathcal{L}_k, \quad \text{scaler.step(optimizer)}, \quad \text{optimizer.zero\_grad(set\_to\_none=True)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Pipeline Stages -->
+          <rect x="5" y="24" width="38" height="26" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="24" y="36" font-size="6.5" text-anchor="middle" font-weight="bold" fill="#1e40af">Autocast</text>
+          <text x="24" y="45" font-size="6" text-anchor="middle" fill="#0284c7">Forward</text>
+          <path d="M 43 37 L 58 37" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="60" y="24" width="40" height="26" rx="3" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="80" y="36" font-size="6.5" text-anchor="middle" font-weight="bold" fill="#6b21a8">Scaled</text>
+          <text x="80" y="45" font-size="6" text-anchor="middle" fill="#7c3aed">Backward</text>
+          <path d="M 100 37 L 115 37" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrow-purple)"/>
+          <rect x="117" y="24" width="40" height="26" rx="3" fill="#fef3c7" stroke="#d97706"/>
+          <text x="137" y="36" font-size="6.5" text-anchor="middle" font-weight="bold" fill="#b45309">Clip</text>
+          <text x="137" y="45" font-size="6" text-anchor="middle" fill="#d97706">Grad Norm</text>
+          <path d="M 157 37 L 172 37" stroke="#d97706" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="174" y="24" width="44" height="26" rx="3" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="196" y="36" font-size="6.5" text-anchor="middle" font-weight="bold" fill="#065f46">Scaler</text>
+          <text x="196" y="45" font-size="6" text-anchor="middle" fill="#059669">Step</text>
+          <path d="M 218 37 L 233 37" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="235" y="24" width="40" height="26" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="255" y="36" font-size="6.5" text-anchor="middle" font-weight="bold" fill="#1e40af">ZeroGrad</text>
+          <text x="255" y="45" font-size="6" text-anchor="middle" fill="#0284c7">to None</text>
+        </svg>
+        <div class="diagram-caption">Production Deep Learning Loop: Mixed Precision → Scaled Backward → Clip → Step → Reset</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>scaler = torch.cuda.amp.<span class="fn">GradScaler</span>()
+<span class="kw">for</span> X, y <span class="kw">in</span> dataloader:
+    <span class="kw">with</span> torch.cuda.amp.<span class="fn">autocast</span>():
+        loss = criterion(model(X), y) / accum_steps
+    scaler.<span class="fn">scale</span>(loss).<span class="fn">backward</span>()
+    <span class="kw">if</span> (step + <span class="num">1</span>) % accum_steps == <span class="num">0</span>:
+        scaler.<span class="fn">unscale_</span>(optimizer)
+        torch.nn.utils.<span class="fn">clip_grad_norm_</span>(model.parameters(), <span class="num">1.0</span>)
+        scaler.<span class="fn">step</span>(optimizer); scaler.<span class="fn">update</span>()
+        optimizer.<span class="fn">zero_grad</span>(set_to_none=<span class="kw">True</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Performance Boost: optimizer.zero_grad(set_to_none=True):</strong> Setting <code>set_to_none=True</code> deletes the gradient tensor references rather than writing thousands of zeros to GPU VRAM. This saves memory bandwidth and yields an immediate 5–10% training speedup!</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

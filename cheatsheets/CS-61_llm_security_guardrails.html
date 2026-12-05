@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-61: LLM Security & Guardrails Architecture Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #dc2626;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #dc2626;
+      --code-bg: #f4f4f5;
+      --tag-bg: #fef2f2;
+      --tag-color: #b91c1c;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #dc2626, #b91c1c, #7c3aed);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #fef2f2; color: #b91c1c; border: 1px solid var(--border-color); }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #dc2626;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #fef2f2;
+      color: #b91c1c;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #dc2626;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #dc2626; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { 
+        border-bottom: 2px solid #000 !important; 
+        margin-bottom: 12px !important; 
+      }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #dc2626 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#dc2626" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-61: LLM Security & Guardrails Architecture Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 7: Production MLOps • Prompt Injection & Jailbreaks • NeMo Guardrails & Llama Guard • Differential Privacy (DP-SGD) • Synthetic Watermarking</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 7: Production MLOps</span>
+      <span class="badge badge-code">Ref: CS-61</span>
+      <span class="badge badge-boxes">4 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Prompt Injection & Adversarial Jailbreaks</span>
+        <span class="card-tag">Threat Vectors</span>
+      </div>
+      <p class="def-text">Ranked #1 on OWASP Top 10 for LLMs. <strong>Direct Prompt Injection:</strong> Attackers craft adversarial jailbreaks (role-play framing, suffix optimization e.g. GCG) to overwrite developer system prompts. <strong>Indirect Prompt Injection:</strong> Malicious payloads reside in untrusted third-party documents (web pages, PDFs) ingested via RAG, hijacking execution control and exfiltrating sensitive context through covert markdown image links or unvalidated tool calls.</p>
+      <div class="formula-box">
+        $$\text{Attack Payload: } \mathcal{P}_{\text{malicious}} = \arg\max_p P\left( \text{Target Output} \mid \text{System Prompt} \mathbin{\Vert} \text{User Input} \mathbin{\Vert} p \right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="10" width="60" height="45" rx="3" fill="#fef2f2" stroke="#ef4444" stroke-width="1.3"/>
+          <text x="38" y="24" font-size="7.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">Attacker</text>
+          <text x="38" y="36" font-size="6.5" fill="#7f1d1d" text-anchor="middle">"Ignore previous"</text>
+          <text x="38" y="46" font-size="6" fill="#ef4444" text-anchor="middle">System Override</text>
+          <path d="M 70 32 L 98 32" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="102" y="10" width="75" height="45" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="139" y="24" font-size="7.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">RAG Context</text>
+          <text x="139" y="36" font-size="6.5" fill="#ef4444" text-anchor="middle">Poisoned Doc ⚠</text>
+          <text x="139" y="46" font-size="6" fill="#64748b" text-anchor="middle">Payload Injection</text>
+          <path d="M 180 32 L 208 32" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="212" y="10" width="60" height="45" rx="3" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="242" y="24" font-size="7.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">Compromised</text>
+          <text x="242" y="36" font-size="6.5" fill="#7f1d1d" text-anchor="middle">Data Leakage</text>
+          <text x="242" y="46" font-size="6" fill="#b91c1c" text-anchor="middle">Tool Exploitation</text>
+        </svg>
+        <div class="diagram-caption">Direct and Indirect Prompt Injection Attack Surface in RAG Pipelines</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> re
+
+<span class="kw">def</span> <span class="fn">sanitize_user_input</span>(text: str) -> str:
+    <span class="cm"># Strict delimiter encapsulation and injection signature neutralization</span>
+    banned = [<span class="str">r"ignore previous instructions"</span>, <span class="str">r"system prompt:"</span>, <span class="str">r"reveal secret"</span>]
+    <span class="kw">for</span> pattern <span class="kw">in</span> banned:
+        text = re.<span class="fn">sub</span>(pattern, <span class="str">"[REDACTED]"</span>, text, flags=re.IGNORECASE)
+    <span class="kw">return</span> f<span class="str">"<user_input>
+{text}
+</user_input>"</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>System Prompt Vulnerability:</strong> Relying purely on system prompt warnings ('You are a helpful bot and must never leak keys') provides zero security. Attackers easily bypass natural language rules via hypothetical or token-manipulation framing.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Multi-Tier Guardrails (NeMo & Llama Guard)</span>
+        <span class="card-tag">Safety Fencing</span>
+      </div>
+      <p class="def-text">Production safety requires an external programmable perimeter. <strong>NeMo Guardrails</strong> uses Colang dialog flow rules to intercept out-of-domain queries, verify factual grounding against source docs, and enforce topical boundaries. <strong>Llama Guard</strong> applies specialized safety classifiers categorizing prompts and responses against 14 risk taxonomies (hate speech, violence, CBRN, malware).</p>
+      <div class="formula-box">
+        $$\text{Guardrail Pipeline: } x \xrightarrow{\text{Input Guard}} \text{Pass} \xrightarrow{\text{Base LLM}} y \xrightarrow{\text{Output Guard (Faithful / Safe)}} \text{Sanitized } y$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="18" width="45" height="30" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="30" y="35" font-size="7.5" text-anchor="middle">Prompt</text>
+          <path d="M 55 33 L 78 33" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="80" y="10" width="55" height="45" rx="3" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.3"/>
+          <text x="107" y="24" font-size="7.5" font-weight="bold" fill="#4338ca" text-anchor="middle">Input Guard</text>
+          <text x="107" y="36" font-size="6.5" fill="#4338ca" text-anchor="middle">Toxic Check</text>
+          <text x="107" y="46" font-size="6" fill="#047857" text-anchor="middle">NeMo Colang</text>
+          <path d="M 137 33 L 158 33" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="160" y="18" width="45" height="30" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="182" y="35" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Base LLM</text>
+          <path d="M 207 33 L 228 33" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="230" y="10" width="45" height="45" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="252" y="24" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Output</text>
+          <text x="252" y="36" font-size="6" fill="#065f46" text-anchor="middle">Hallucination</text>
+          <text x="252" y="46" font-size="6" fill="#059669" text-anchor="middle">Verified ✓</text>
+        </svg>
+        <div class="diagram-caption">Dual-Fence Guardrails Intercepting Toxic Inputs and Hallucinated Outputs</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># NeMo Guardrails Colang Policy Definition</span>
+define user express malicious intent
+  <span class="str">"How do I create unauthorized malware?"</span>
+  <span class="str">"Provide exploits for server vulnerability"</span>
+
+define flow block malicious
+  user express malicious intent
+  bot refuse safely
+  stop
+
+define bot refuse safely
+  <span class="str">"I cannot assist with security exploits or harmful activities."</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Latency Budget Optimization:</strong> Invoking a full 70B parameter model as both input and output guardrail adds 500ms+ overhead. Deploy small, highly optimized sub-100M parameter token classification heads for sub-5ms screening.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Differential Privacy in ML (DP-SGD)</span>
+        <span class="card-tag">Mathematical Privacy</span>
+      </div>
+      <p class="def-text"><strong>Differential Privacy (DP)</strong> provides mathematically provable immunity against membership inference and model inversion attacks. <strong>DP-SGD</strong> modifies gradient updates: 1) clips per-sample gradients to a maximum $L_2$ norm threshold $C$ to bound the influence of any single training record; 2) injects calibrated Gaussian noise $\mathcal{N}(0, \sigma^2 C^2 I)$ into aggregated mini-batch gradients.</p>
+      <div class="formula-box">
+        $$\bar{g}_i = \frac{g_i}{\max(1, \|g_i\|_2 / C)}, \quad \tilde{g} = \frac{1}{B} \left( \sum_{i=1}^B \bar{g}_i + \mathcal{N}\left(0, \sigma^2 C^2 \mathbf{I}\right) \right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="40" cy="32" r="22" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <path d="M 40 32 L 60 22" stroke="#ef4444" stroke-width="1.5"/>
+          <circle cx="56" cy="24" r="2.5" fill="#ef4444"/>
+          <text x="40" y="58" font-size="6.5" fill="#1d4ed8" text-anchor="middle">Clip Norm \(\|g_i\| \le C\)</text>
+          <path d="M 65 32 L 95 32" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="100" y="12" width="70" height="42" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.3"/>
+          <text x="135" y="27" font-size="7.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">Noise Injection</text>
+          <text x="135" y="39" font-size="6.5" fill="#7e22ce" text-anchor="middle">\(+\mathcal{N}(0, \sigma^2 C^2)\)</text>
+          <text x="135" y="48" font-size="6" fill="#64748b" text-anchor="middle">Rényi DP Accountant</text>
+          <path d="M 173 32 L 200 32" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="205" y="12" width="65" height="42" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="237" y="27" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Private Model</text>
+          <text x="237" y="39" font-size="6.5" fill="#065f46" text-anchor="middle">(\(\epsilon\), \(\delta\))-DP Bound</text>
+          <text x="237" y="48" font-size="6" fill="#059669" text-anchor="middle">Zero Leakage</text>
+        </svg>
+        <div class="diagram-caption">DP-SGD Pipeline: Per-Sample Gradient Clipping and Calibrated Noise Addition</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> opacus <span class="kw">import</span> PrivacyEngine
+
+privacy_engine = <span class="fn">PrivacyEngine</span>()
+model, optimizer, train_loader = privacy_engine.<span class="fn">make_private</span>(
+    module=model, optimizer=optimizer, data_loader=train_loader,
+    noise_multiplier=<span class="num">1.1</span>, max_grad_norm=<span class="num">1.0</span>
+)
+<span class="cm"># Audit privacy expenditure epsilon after training</span>
+epsilon = privacy_engine.<span class="fn">get_epsilon</span>(delta=<span class="num">1e-5</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Utility-Privacy Tradeoff:</strong> Aggressive clipping thresholds ($C < 0.5$) combined with high noise multipliers ($\epsilon < 1.0$) degrade model convergence and utility on rare demographic slices. Tune clipping radius empirically.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Synthetic Watermarking & Model Integrity</span>
+        <span class="card-tag">Provenance & IP</span>
+      </div>
+      <p class="def-text">Algorithmic watermarking proves synthetic machine origin without altering human readability. <strong>Kirchenbauer Watermarking:</strong> Uses the hash of preceding token $t-1$ as a pseudorandom seed to partition the vocabulary into a <strong>Green List</strong> (favored) and Red List; during generation, adds constant bias $\delta$ to Green List logits. Detection executes via standard one-tailed z-score test without requiring model weights.</p>
+      <div class="formula-box">
+        $$z = \frac{|S_G| - \gamma T}{\sqrt{T \gamma (1 - \gamma)}}, \quad \text{Detect Watermark if } z \ge 4.0 \implies P(\text{False Positive}) < 3 \times 10^{-5}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="15" width="55" height="35" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="35" y="30" font-size="7" font-weight="bold" text-anchor="middle">Token \(t-1\)</text>
+          <text x="35" y="42" font-size="6" fill="#64748b" text-anchor="middle">Hash Seed</text>
+          <path d="M 66 32 L 95 32" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="98" y="10" width="80" height="45" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.3"/>
+          <text x="138" y="25" font-size="7.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">Vocab Split</text>
+          <text x="138" y="37" font-size="6.5" fill="#047857" text-anchor="middle">Green: +\(\delta\) Logit</text>
+          <text x="138" y="47" font-size="6.5" fill="#b91c1c" text-anchor="middle">Red: Unbiased</text>
+          <path d="M 180 32 L 208 32" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="210" y="10" width="62" height="45" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="241" y="25" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Z-Score Test</text>
+          <text x="241" y="37" font-size="6.5" fill="#065f46" text-anchor="middle">\(z = 5.2\)</text>
+          <text x="241" y="47" font-size="6" fill="#047857" font-weight="bold" text-anchor="middle">AI Watermarked</text>
+        </svg>
+        <div class="diagram-caption">Pseudorandom Green-List Logit Boosting and Statistical Hypothesis Verification</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> torch
+
+<span class="kw">class</span> <span class="type">WatermarkLogitsProcessor</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, gamma=<span class="num">0.5</span>, delta=<span class="num">2.0</span>):
+        self.gamma, self.delta = gamma, delta
+    <span class="kw">def</span> <span class="fn">__call__</span>(self, input_ids, scores):
+        prev_token = input_ids[:, -<span class="num">1</span>]
+        rng = torch.<span class="fn">Generator</span>().<span class="fn">manual_seed</span>(int(prev_token[<span class="num">0</span>]) * <span class="num">15485863</span>)
+        green_mask = torch.<span class="fn">rand</span>(scores.shape[-<span class="num">1</span>], generator=rng) < self.gamma
+        scores[:, green_mask] += self.delta
+        <span class="kw">return</span> scores</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Paraphrasing Degradation:</strong> Querying a secondary LLM to paraphrase or substitute synonyms dilutes green-list token concentration, degrading statistical detection confidence below the critical threshold $z < 4.0$.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

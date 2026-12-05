@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-46: LLM Serving & Quantization Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Surfaces & Backgrounds - Strict Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #6366f1;
+      
+      /* Typography */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #4f46e5;
+      
+      /* Code & Syntax */
+      --code-bg: #f4f4f5;
+      
+      /* Tags & Badges */
+      --tag-bg: #eef2ff;
+      --tag-color: #4338ca;
+      
+      /* Callouts */
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 23px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1, #10b981);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #a78bfa;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #eef2ff;
+      color: #4f46e5;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #c7d2fe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11px;
+      color: #4338ca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 8.5pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000000 !important;
+        color: #000000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #cccccc !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-46: LLM Serving & Quantization Architecture</h1>
+      <div class="sheet-subtitle">High-Throughput Inference Engines: KV Caching, GQA, PagedAttention, Continuous Batching, FlashAttention & PTQ</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 6: GenAI & LLMs</span>
+      <span class="badge badge-code">AI-06 / CS-46</span>
+      <span class="badge badge-boxes">5 Topics / Standalone</span>
+      <button class="badge badge-print" onclick="window.print()">Print / PDF</button>
+    </div>
+  </header>
+
+  <!-- 5-Box Layout Container -->
+  <main class="grid-container">
+
+    <!-- Box 1: KV Cache Mechanics & Memory Footprint (Panoramic Header Card) -->
+    <section class="card col-span-3">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">01</span> KV Cache Mechanics & Memory Footprint</h2>
+        <span class="card-tag">Memory Wall</span>
+      </div>
+      <p class="def-text">
+        During autoregressive generation, each new token attends to all previous tokens. Caching Key and Value tensors eliminates redundant \(\mathcal{O}(T^2)\) matrix recomputation, turning each decode step into an \(\mathcal{O}(T)\) vector-matrix operation. However, the KV cache grows dynamically with batch size and context length, frequently consuming <strong>more VRAM than the model weights themselves</strong>.
+      </p>
+      <div class="formula-box">
+        $$\text{KV Cache Bytes} = 2 \times 2 \times n_{\text{layers}} \times n_{\text{heads\_kv}} \times d_{\text{head}} \times \text{seq\_len} \times \text{batch\_size}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 850 70" width="100%" height="70">
+          <!-- Prefill Phase -->
+          <g transform="translate(20, 8)">
+            <rect x="0" y="0" width="220" height="52" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+            <text x="110" y="16" font-size="9" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Prefill Phase (Prompt)</text>
+            <text x="110" y="30" font-size="8" fill="#334155" text-anchor="middle">Compute-Bound (Compute-Dense GEMM)</text>
+            <text x="110" y="44" font-size="7.5" fill="#64748b" text-anchor="middle">Processes all prompt tokens simultaneously in parallel</text>
+          </g>
+          
+          <path d="M 255 34 L 285 34" stroke="#6366f1" stroke-width="2" marker-end="url(#arrow)"/>
+          
+          <!-- Decode Phase with KV Cache Accumulation -->
+          <g transform="translate(295, 8)">
+            <rect x="0" y="0" width="270" height="52" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+            <text x="135" y="16" font-size="9" font-weight="bold" fill="#b45309" text-anchor="middle">Decode Phase (Generation)</text>
+            <text x="135" y="30" font-size="8" fill="#334155" text-anchor="middle">Memory-Bandwidth Bound (GEMV)</text>
+            <text x="135" y="44" font-size="7.5" font-weight="bold" fill="#d97706" text-anchor="middle">Loads entire KV Cache from VRAM for 1 new token</text>
+          </g>
+          
+          <path d="M 580 34 L 610 34" stroke="#6366f1" stroke-width="2" marker-end="url(#arrow)"/>
+          
+          <!-- VRAM Breakdown Scale -->
+          <g transform="translate(620, 8)">
+            <rect x="0" y="0" width="210" height="52" rx="4" fill="#fee2e2" stroke="#ef4444" stroke-width="1.2"/>
+            <text x="105" y="16" font-size="9" font-weight="bold" fill="#b91c1c" text-anchor="middle">LLaMA-70B (4k Context, Batch 32)</text>
+            <text x="105" y="30" font-size="8" fill="#334155" text-anchor="middle">Weights (FP16): 140 GB</text>
+            <text x="105" y="44" font-size="8" font-weight="bold" fill="#dc2626" text-anchor="middle">KV Cache: ~80 GB VRAM!</text>
+          </g>
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#6366f1"/>
+            </marker>
+          </defs>
+        </svg>
+        <div class="diagram-caption">Compute-Bound Prefill vs Memory-Bandwidth Bound Decode Phase</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡</span>
+        <div><strong>The "2 × 2" Factor:</strong> The first '2' accounts for storing both Keys and Values. The second '2' accounts for FP16/BF16 (2 bytes per precision element).</div>
+      </div>
+    </section>
+
+    <!-- Box 2: Attention Variants (MHA vs MQA vs GQA) -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">02</span> MHA vs MQA vs GQA</h2>
+        <span class="card-tag">Architectural Efficiency</span>
+      </div>
+      <p class="def-text">
+        <strong>MHA</strong> assigns independent KV heads per Q head (\(H_Q = H_{KV}\)). <strong>Multi-Query Attention (MQA)</strong> shares a <em>single</em> KV head across all Q heads, cutting KV memory by 8-32x but degrading quality. <strong>Grouped-Query Attention (GQA)</strong> groups Q heads to share \(G\) KV heads (e.g. 4:1 ratio), matching MHA accuracy while saving 75% KV memory.
+      </p>
+      <div class="formula-box">
+        $$\text{KV Memory Reduction} = 1 - \frac{H_{KV}}{H_Q} \quad (\text{e.g. } 1 - 8/32 = 75\%)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- MHA: 4 Q -> 4 KV -->
+          <g transform="translate(10, 6)">
+            <text x="35" y="10" font-size="7" font-weight="bold" text-anchor="middle">MHA (1:1)</text>
+            <rect x="0" y="16" width="30" height="15" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+            <text x="15" y="27" font-size="6" text-anchor="middle">4 Q</text>
+            <path d="M 30 23 L 42 23" stroke="#6366f1"/>
+            <rect x="42" y="16" width="30" height="15" rx="2" fill="#dcfce7" stroke="#10b981"/>
+            <text x="57" y="27" font-size="6" text-anchor="middle">4 KV</text>
+            <text x="35" y="44" font-size="6" fill="#64748b" text-anchor="middle">High VRAM</text>
+          </g>
+          <!-- GQA: 4 Q -> 2 KV -->
+          <g transform="translate(100, 6)">
+            <text x="40" y="10" font-size="7" font-weight="bold" fill="#4f46e5" text-anchor="middle">GQA (Grouped)</text>
+            <rect x="0" y="16" width="35" height="15" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+            <text x="17" y="27" font-size="6" text-anchor="middle">4 Q (2x2)</text>
+            <path d="M 35 23 L 47 23" stroke="#4f46e5" stroke-width="1.5"/>
+            <rect x="47" y="16" width="30" height="15" rx="2" fill="#dcfce7" stroke="#10b981"/>
+            <text x="62" y="27" font-size="6" text-anchor="middle">2 KV</text>
+            <text x="40" y="44" font-size="6" font-weight="bold" fill="#16a34a" text-anchor="middle">Optimal SOTA ✓</text>
+          </g>
+          <!-- MQA: 4 Q -> 1 KV -->
+          <g transform="translate(200, 6)">
+            <text x="35" y="10" font-size="7" font-weight="bold" text-anchor="middle">MQA (Many:1)</text>
+            <rect x="0" y="16" width="30" height="15" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+            <text x="15" y="27" font-size="6" text-anchor="middle">4 Q</text>
+            <path d="M 30 23 L 42 23" stroke="#6366f1"/>
+            <rect x="42" y="16" width="28" height="15" rx="2" fill="#dcfce7" stroke="#10b981"/>
+            <text x="56" y="27" font-size="6" text-anchor="middle">1 KV</text>
+            <text x="35" y="44" font-size="6" fill="#64748b" text-anchor="middle">Lowest Mem</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Head Ratio Topology: MHA vs GQA vs MQA</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡</span>
+        <div><strong>LLaMA-3 & Mistral:</strong> Adopt <strong>GQA</strong> with 32 Query heads and 8 Key/Value heads (4:1 grouping ratio), achieving 4x faster generation with zero degradation.</div>
+      </div>
+    </section>
+
+    <!-- Box 3: PagedAttention & Continuous Batching (vLLM) -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">03</span> PagedAttention & vLLM</h2>
+        <span class="card-tag">Inference Engine</span>
+      </div>
+      <p class="def-text">
+        Traditional serving pre-allocates contiguous memory for maximum context length, wasting 60-80% of VRAM in internal/external fragmentation. <strong>PagedAttention (vLLM)</strong> applies virtual memory paging to KV tensors, mapping non-contiguous physical blocks to logical tokens. <strong>Continuous Batching</strong> schedules at token iterations.
+      </p>
+      <div class="formula-box">
+        $$\text{Fragmentation}_{\text{PagedAttention}} < 4\% \implies 2\text{-}4\times \text{ Throughput Boost}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- Logical Sequence -->
+          <g transform="translate(10, 8)">
+            <text x="45" y="10" font-size="7" font-weight="bold" fill="#3b82f6" text-anchor="middle">Logical Token Blocks</text>
+            <rect x="5" y="16" width="22" height="16" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+            <text x="16" y="27" font-size="6.5" text-anchor="middle">B0</text>
+            <rect x="30" y="16" width="22" height="16" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+            <text x="41" y="27" font-size="6.5" text-anchor="middle">B1</text>
+            <rect x="55" y="16" width="22" height="16" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+            <text x="66" y="27" font-size="6.5" text-anchor="middle">B2</text>
+          </g>
+          <!-- Block Table Mapping -->
+          <g transform="translate(105, 8)">
+            <rect x="0" y="12" width="60" height="40" rx="3" fill="#f8fafc" stroke="#6366f1"/>
+            <text x="30" y="22" font-size="6.5" font-weight="bold" text-anchor="middle">Block Table</text>
+            <text x="30" y="33" font-size="6" text-anchor="middle">B0 -> Phys #7</text>
+            <text x="30" y="44" font-size="6" text-anchor="middle">B1 -> Phys #1</text>
+          </g>
+          <!-- Physical GPU RAM (Scattered) -->
+          <g transform="translate(180, 8)">
+            <text x="45" y="10" font-size="7" font-weight="bold" fill="#10b981" text-anchor="middle">Physical VRAM Pages</text>
+            <rect x="5" y="16" width="18" height="14" fill="#dcfce7" stroke="#10b981"/>
+            <text x="14" y="26" font-size="6" text-anchor="middle">#1</text>
+            <rect x="27" y="16" width="18" height="14" fill="#f1f5f9" stroke="#cbd5e1"/>
+            <rect x="49" y="16" width="18" height="14" fill="#dcfce7" stroke="#10b981"/>
+            <text x="58" y="26" font-size="6" text-anchor="middle">#7</text>
+            <rect x="71" y="16" width="18" height="14" fill="#f1f5f9" stroke="#cbd5e1"/>
+          </g>
+        </svg>
+        <div class="diagram-caption">PagedAttention Virtual-to-Physical Block Translation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <pre><code><span class="kw">from</span> vllm <span class="kw">import</span> LLM, SamplingParams
+llm = LLM(model=<span class="str">"meta-llama/Meta-Llama-3-8B-Instruct"</span>, max_num_seqs=<span class="num">256</span>)
+sampling_params = SamplingParams(temperature=<span class="num">0.7</span>, top_p=<span class="num">0.95</span>)
+outputs = llm.generate(prompts, sampling_params)</code></pre>
+      </div>
+    </section>
+
+    <!-- Box 4: FlashAttention & Speculative Decoding -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">04</span> FlashAttention & Speculative Decode</h2>
+        <span class="card-tag">Hardware & Algorithmic Speedup</span>
+      </div>
+      <p class="def-text">
+        <strong>FlashAttention (Dao et al.)</strong> avoids writing the \(S \times S\) attention matrix to GPU HBM (2 TB/s). By tiling \(Q, K, V\) into fast on-chip <strong>SRAM (20 TB/s)</strong> and updating softmax incrementally, it achieves a 2-4x speedup. <strong>Speculative Decoding</strong> has a 1B draft model generate \(K\) tokens cheaply; a 70B model verifies all \(K\) in 1 forward pass.
+      </p>
+      <div class="formula-box">
+        $$\text{SRAM Speed} \approx 10\times \text{HBM Speed}, \quad \text{Speedup}_{\text{Speculative}} = \frac{1 - \alpha^{K+1}}{(1-\alpha)(1 + \beta K)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- GPU SRAM vs HBM -->
+          <g transform="translate(10, 8)">
+            <rect x="0" y="0" width="115" height="48" rx="3" fill="#fef3c7" stroke="#d97706"/>
+            <text x="57" y="14" font-size="7" font-weight="bold" fill="#b45309" text-anchor="middle">FlashAttn: On-Chip SRAM</text>
+            <rect x="8" y="20" width="45" height="20" rx="2" fill="#fff" stroke="#d97706"/>
+            <text x="30" y="32" font-size="6" text-anchor="middle">Tile Q, K, V</text>
+            <text x="82" y="32" font-size="6.5" font-weight="bold" fill="#047857">Zero HBM</text>
+            <text x="82" y="41" font-size="6" fill="#047857">Write-backs ✓</text>
+          </g>
+          <line x1="135" y1="10" x2="135" y2="55" stroke="#e2e8f0" stroke-width="1.2"/>
+          <!-- Speculative Decoding -->
+          <g transform="translate(145, 8)">
+            <rect x="0" y="0" width="125" height="48" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+            <text x="62" y="14" font-size="7" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Speculative Decoding</text>
+            <text x="62" y="26" font-size="6" text-anchor="middle">Draft 1B emits 4 tokens</text>
+            <text x="62" y="38" font-size="6.5" font-weight="bold" fill="#16a34a" text-anchor="middle">Target 70B: 1 Parallel Pass ✓</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">FlashAttention IO Tiling & Speculative Verification</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡</span>
+        <div><strong>Mathematically Identical:</strong> Both FlashAttention and Speculative Decoding produce exact numerical / distribution outputs with zero loss in generative accuracy.</div>
+      </div>
+    </section>
+
+    <!-- Box 5: Post-Training Quantization (AWQ, GPTQ, SmoothQuant, bitsandbytes) (Full Width) -->
+    <section class="card col-span-3">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">05</span> Post-Training Quantization (PTQ): AWQ, GPTQ, SmoothQuant & bitsandbytes</h2>
+        <span class="card-tag">Precision Compression</span>
+      </div>
+      <p class="def-text">
+        <strong>Quantization</strong> maps FP16/BF16 (16-bit) weights and activations to INT8, INT4, or FP4 formats: \(q = \text{round}(x / S) + Z\). Modern PTQ techniques maintain perplexity within 0.1% while slashing memory by 50-75%. <strong>AWQ</strong> protects the top 1% salient weights based on activation magnitudes. <strong>GPTQ</strong> uses second-order Taylor expansion inverse Hessians \(H^{-1}\) to compensate for quantization errors. <strong>SmoothQuant</strong> migrates activation outlier spikes into weights via per-channel scaling factors.
+      </p>
+      <div class="formula-box">
+        $$W_{\text{quant}} = \text{clamp}\left(\text{round}\left(\frac{W}{S}\right) + Z, -2^{b-1}, 2^{b-1}-1\right), \quad \Delta W = -\frac{w_q - \hat{w}_q}{[H^{-1}]_{qq}} H^{-1}_{:, q}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 850 65" width="100%" height="65">
+          <!-- AWQ Column -->
+          <g transform="translate(15, 8)">
+            <rect x="0" y="0" width="190" height="48" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+            <text x="95" y="16" font-size="8.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">AWQ (Activation-Aware)</text>
+            <text x="95" y="30" font-size="7.5" fill="#334155" text-anchor="middle">Protects top 1% salient weight channels</text>
+            <text x="95" y="42" font-size="7.5" font-weight="bold" fill="#2563eb" text-anchor="middle">Optimal for: Memory-bound GPU generation</text>
+          </g>
+          
+          <!-- GPTQ Column -->
+          <g transform="translate(225, 8)">
+            <rect x="0" y="0" width="190" height="48" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+            <text x="95" y="16" font-size="8.5" font-weight="bold" fill="#b45309" text-anchor="middle">GPTQ (Second-Order Hessian)</text>
+            <text x="95" y="30" font-size="7.5" fill="#334155" text-anchor="middle">Compensates errors using inverse Hessian H⁻¹</text>
+            <text x="95" y="42" font-size="7.5" font-weight="bold" fill="#d97706" text-anchor="middle">Optimal for: Fast 4-bit offline compression</text>
+          </g>
+          
+          <!-- SmoothQuant Column -->
+          <g transform="translate(435, 8)">
+            <rect x="0" y="0" width="190" height="48" rx="4" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+            <text x="95" y="16" font-size="8.5" font-weight="bold" fill="#047857" text-anchor="middle">SmoothQuant (W8A8)</text>
+            <text x="95" y="30" font-size="7.5" fill="#334155" text-anchor="middle">Migrates activation outliers into weights</text>
+            <text x="95" y="42" font-size="7.5" font-weight="bold" fill="#059669" text-anchor="middle">Optimal for: Compute-bound batched throughput</text>
+          </g>
+          
+          <!-- bitsandbytes Column -->
+          <g transform="translate(645, 8)">
+            <rect x="0" y="0" width="190" height="48" rx="4" fill="#faf5ff" stroke="#a855f7" stroke-width="1.2"/>
+            <text x="95" y="16" font-size="8.5" font-weight="bold" fill="#7e22ce" text-anchor="middle">bitsandbytes (LLM.int8)</text>
+            <text x="95" y="30" font-size="7.5" fill="#334155" text-anchor="middle">Decomposes outlier vectors into FP16</text>
+            <text x="95" y="42" font-size="7.5" font-weight="bold" fill="#9333ea" text-anchor="middle">Optimal for: Zero-setup local consumer GPU run</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Post-Training Quantization Landscape Comparison</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡</span>
+        <div><strong>Weight-Only vs Weight-and-Activation (W8A8):</strong> For single-user interactive generation (batch size 1), inference is memory-bandwidth bound, so <strong>AWQ 4-bit weight-only</strong> delivers maximum speedups. For large enterprise batch serving, <strong>SmoothQuant W8A8</strong> accelerates Tensor Core matrix multiplies.</div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.parentElement.querySelector('pre code');
+      const text = codeBlock.innerText;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => fallbackCopy(text, btn));
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

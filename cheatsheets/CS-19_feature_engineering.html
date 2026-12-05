@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-19: Feature Engineering Reference Architecture</title>
+  
+  <!-- KaTeX for math formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #059669;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #047857;
+      --code-bg: #f4f4f5;
+      --tag-bg: #d1fae5;
+      --tag-color: #065f46;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #059669, #0891b2, #d97706);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #34d399;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #d1fae5;
+      color: #065f46;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #a7f3d0;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #047857;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #1e293b !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 { -webkit-text-fill-color: #000 !important; color: #000 !important; }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #1e293b !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #059669 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#059669" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-19: Feature Engineering Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 3: Data &amp; Features • Polynomial Crosses • Lag &amp; Cyclical Features • Entity Embeddings • Filter/Wrapper/Embedded Selection • Lakehouse &amp; Feature Stores</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 3: Data &amp; Features</span>
+      <span class="badge badge-code">Ref: CS-19</span>
+      <span class="badge badge-boxes">20 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+    <!-- Box 01 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Polynomial Features & Combinations</span>
+        <span class="card-tag">Basis Function Expansion</span>
+      </div>
+      <p class="def-text">Polynomial feature expansion maps input vector $\mathbf{x} \in \mathbb{R}^D$ to a higher-dimensional space containing all power terms ($x_i^d$) and cross-product interactions ($x_i x_j$). This enables linear estimators to fit complex parabolic and hyperbolic decision surfaces, but dimensionality scales combinatorially.</p>
+      <div class="formula-box">
+        $$\dim(\phi_d(\mathbf{x})) = \binom{D + d}{d}; \quad \mathbf{x} = [x_1, x_2] \xrightarrow{d=2} [x_1, x_2, x_1^2, x_1 x_2, x_2^2]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="75" height="48" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="52" y="32" fill="#1e40af" font-size="8.5" font-weight="bold" text-anchor="middle">2D Input Space</text>
+  <text x="52" y="46" fill="#475569" font-size="8" text-anchor="middle">[x₁, x₂]</text>
+  <path d="M 95 38 L 125 38" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="135" y="15" width="130" height="48" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="200" y="30" fill="#065f46" font-size="8.5" font-weight="bold" text-anchor="middle">5D Polynomial Basis</text>
+  <text x="200" y="44" fill="#047857" font-size="7.5" text-anchor="middle">[x₁, x₂, x₁², x₁x₂, x₂²]</text>
+  <text x="200" y="55" fill="#64748b" font-size="7" text-anchor="middle">Parabolic Curvature</text>
+</svg>
+        <div class="diagram-caption">Non-Linear Vector Space Mapping: Quadratic Basis Function Expansion</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> PolynomialFeatures
+<span class="cm"># interaction_only=True skips pure powers (x^2), generating only crosses</span>
+poly = <span class="fn">PolynomialFeatures</span>(degree=<span class="num">2</span>, interaction_only=<span class="kw">False</span>, include_bias=<span class="kw">False</span>)
+X_poly = poly.<span class="fn">fit_transform</span>(X)</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Curse of Dimensionality:</strong> With $D=100$ features and degree $d=3$, feature count explodes to $\binom{103}{3} = 176{,}851$ columns, consuming gigabytes of RAM and guaranteeing severe overfitting without L1/L2 regularization.</span></div>
+    </div>
+
+    <!-- Box 02 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Interaction Features & Feature Crosses</span>
+        <span class="card-tag">Non-Linear Synergy</span>
+      </div>
+      <p class="def-text">Feature crosses capture non-linear multiplicative relationships between independent predictors ($x_A \times x_B$ or $x_A / x_B$). In recommendation systems and click prediction, crossing user category with ad genre enables linear and logistic models to learn XOR-style personalized preferences without requiring deep networks.</p>
+      <div class="formula-box">
+        $$\hat{y} = \sigma\left(w_0 + w_A x_A + w_B x_B + w_{AB} (x_A \cdot x_B)\right); \quad \frac{\partial \hat{y}}{\partial x_A} = \sigma'(z)(w_A + w_{AB} x_B)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="15" width="100" height="50" fill="#fee2e2" stroke="#ef4444" stroke-width="1.2" rx="3"/>
+  <text x="70" y="32" fill="#b91c1c" font-size="8" font-weight="bold" text-anchor="middle">XOR Space (Linear Fail)</text>
+  <circle cx="45" cy="45" r="3" fill="#ef4444"/><circle cx="95" cy="45" r="3" fill="#3b82f6"/>
+  <path d="M 125 40 L 150 40" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="155" y="15" width="110" height="50" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2" rx="3"/>
+  <text x="210" y="32" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">Crossed Space (x₁ · x₂)</text>
+  <line x1="170" y1="58" x2="250" y2="28" stroke="#047857" stroke-width="1.5"/>
+  <text x="210" y="58" fill="#047857" font-size="7" text-anchor="middle">Linearly Separable Hyperplane</text>
+</svg>
+        <div class="diagram-caption">Non-Linear XOR Pattern Resolved into Linear Separability via Feature Cross</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="cm"># Domain-specific interaction term</span>
+df[<span class="str">'rev_per_user'</span>] = df[<span class="str">'revenue'</span>] / (df[<span class="str">'active_users'</span>] + <span class="num">1e-5</span>)
+<span class="cm"># Categorical feature cross:</span>
+df[<span class="str">'device_x_country'</span>] = df[<span class="str">'device'</span>].<span class="fn">astype</span>(<span class="str">'str'</span>) + <span class="str">'_'</span> + df[<span class="str">'country'</span>].<span class="fn">astype</span>(<span class="str">'str'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Epsilon Division Guard:</strong> When computing ratio features ($A / B$), always add a defensive numerical epsilon ($10^{-5}$) to the denominator to prevent ZeroDivisionError or infinite values.</span></div>
+    </div>
+
+    <!-- Box 03 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Binning & Discretization</span>
+        <span class="card-tag">Piecewise Non-Linearity</span>
+      </div>
+      <p class="def-text">Discretization partitions continuous features into discrete ordinal bins. <strong>Uniform Binning</strong> creates equal-width intervals; <strong>Quantile Binning</strong> creates equal-frequency buckets; <strong>K-Means Binning</strong> groups points by 1D cluster centers. Binning softens outlier sensitivity and allows linear models to capture non-monotonic step-functions.</p>
+      <div class="formula-box">
+        $$\text{Uniform: } w = \frac{x_{\max} - x_{\min}}{K}; \quad \text{Quantile: } b_k = Q\left(\frac{k}{K}\right) \implies N_{\text{bin } k} = \frac{N}{K}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 20 60 C 50 60, 60 20, 100 20 C 140 20, 180 60, 260 60" fill="none" stroke="#64748b" stroke-width="1.2"/>
+  <rect x="25" y="45" width="45" height="15" fill="#eff6ff" stroke="#3b82f6"/>
+  <rect x="70" y="20" width="55" height="40" fill="#eff6ff" stroke="#3b82f6"/>
+  <rect x="125" y="20" width="55" height="40" fill="#eff6ff" stroke="#3b82f6"/>
+  <rect x="180" y="45" width="75" height="15" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="47" y="55" fill="#1e40af" font-size="7" text-anchor="middle">Bin 1 (Q1)</text>
+  <text x="97" y="42" fill="#1e40af" font-size="7" text-anchor="middle">Bin 2 (Q2)</text>
+  <text x="152" y="42" fill="#1e40af" font-size="7" text-anchor="middle">Bin 3 (Q3)</text>
+  <text x="217" y="55" fill="#1e40af" font-size="7" text-anchor="middle">Bin 4 (Q4)</text>
+</svg>
+        <div class="diagram-caption">Equal-Frequency Quantile Binning: Piecewise Approximation of Non-Linear Curves</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> KBinsDiscretizer
+<span class="cm"># Discretize continuous age into 5 quantile bins, one-hot encoded</span>
+kbd = <span class="fn">KBinsDiscretizer</span>(n_bins=<span class="num">5</span>, encode=<span class="str">'onehot-dense'</span>, strategy=<span class="str">'quantile'</span>)
+age_binned = kbd.<span class="fn">fit_transform</span>(df[[<span class="str">'age'</span>]])</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Information Loss Trade-off:</strong> Discretizing destroys intra-bin variation and ordinal rank precision. Never bin continuous features if training gradient boosted decision trees (GBDTs), which optimize split thresholds natively!</span></div>
+    </div>
+
+    <!-- Box 04 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Time Series Lag Features</span>
+        <span class="card-tag">Autoregressive Framing</span>
+      </div>
+      <p class="def-text">Lag features reframe temporal sequences into supervised tabular structures by shifting historical time steps ($y_{t-1}, y_{t-7}$) into predictive feature vectors. Multi-horizon models require lag step alignment strictly behind the forecast origin $T$ to avoid temporal leakage.</p>
+      <div class="formula-box">
+        $$\hat{y}_{t+h} = f\left(y_t, y_{t-1}, y_{t-2}, \dots, y_{t-k}, \mathbf{x}_t, \mathbf{x}_{t-1}\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="15" width="70" height="50" rx="3" fill="#f8fafc" stroke="#64748b"/>
+  <text x="55" y="28" fill="#1e293b" font-size="8" font-weight="bold" text-anchor="middle">Time (t)</text>
+  <text x="55" y="42" fill="#475569" font-size="7.5" text-anchor="middle">t = 100</text>
+  <text x="55" y="55" fill="#475569" font-size="7.5" text-anchor="middle">t = 101</text>
+  <path d="M 95 40 L 120 40" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="125" y="15" width="135" height="50" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="192" y="28" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">Autoregressive Feature Vector</text>
+  <text x="192" y="42" fill="#047857" font-size="7.5" text-anchor="middle">Lag_1 (t-1) | Lag_7 (t-7)</text>
+  <text x="192" y="55" fill="#047857" font-size="7.5" text-anchor="middle">Lag_30 (Monthly Cycle)</text>
+</svg>
+        <div class="diagram-caption">Temporal Coordinate Lag Shifting: Transforming Sequences into Tabular Matrix</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="cm"># Vectorized autoregressive lag construction</span>
+<span class="kw">for</span> lag <span class="kw">in</span> [<span class="num">1</span>, <span class="num">2</span>, <span class="num">7</span>, <span class="num">14</span>, <span class="num">30</span>]:
+    df[<span class="str">f'lag_{lag}'</span>] = df[<span class="str">'demand'</span>].<span class="fn">shift</span>(lag)
+<span class="cm"># First max(lags) rows will contain NaNs and must be dropped</span>
+df = df.<span class="fn">dropna</span>()</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Forecasting Horizon Shift:</strong> If forecasting $h=7$ steps into the future, using $\text{Lag}_1(t-1)$ at training time is invalid because it will not be available at inference time. The minimum lag must be $\ge h$.</span></div>
+    </div>
+
+    <!-- Box 05 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Rolling Window Statistics</span>
+        <span class="card-tag">Moving Moments</span>
+      </div>
+      <p class="def-text">Rolling window statistics compute dynamic moving averages, moving standard deviations, and min/max extremes across historical sliding windows ($W$). <strong>Exponentially Weighted Moving Averages (EWMA)</strong> apply geometric decay weights $\alpha = \frac{2}{S+1}$, prioritizing recent market signals over distant history.</p>
+      <div class="formula-box">
+        $$\bar{x}_{t, W} = \frac{1}{W} \sum_{i=0}^{W-1} x_{t-i}; \quad \hat{x}_{t, \text{ewma}} = \alpha x_t + (1 - \alpha)\hat{x}_{t-1, \text{ewma}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 20 60 L 45 40 L 70 55 L 95 30 L 120 45 L 145 25 L 170 35 L 195 20 L 220 30 L 255 15" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="70" y="10" width="75" height="60" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-dasharray="3,3" opacity="0.6"/>
+  <path d="M 60 50 Q 110 38 150 28" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <text x="107" y="22" fill="#1e40af" font-size="7.5" font-weight="bold" text-anchor="middle">Window W=7</text>
+  <text x="210" y="55" fill="#047857" font-size="7.5" font-weight="bold">Rolling Mean Trajectory</text>
+</svg>
+        <div class="diagram-caption">Sliding Rolling Window Smoothing High-Frequency Volatility Spikes</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="cm"># Shift by 1 step to guarantee historical containment</span>
+df[<span class="str">'rolling_mean_7'</span>] = df[<span class="str">'val'</span>].<span class="fn">shift</span>(<span class="num">1</span>).<span class="fn">rolling</span>(window=<span class="num">7</span>).<span class="fn">mean</span>()
+df[<span class="str">'rolling_std_7'</span>]  = df[<span class="str">'val'</span>].<span class="fn">shift</span>(<span class="num">1</span>).<span class="fn">rolling</span>(window=<span class="num">7</span>).<span class="fn">std</span>()
+df[<span class="str">'ewma_span_14'</span>]   = df[<span class="str">'val'</span>].<span class="fn">shift</span>(<span class="num">1</span>).<span class="fn">ewm</span>(span=<span class="num">14</span>).<span class="fn">mean</span>()</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Zero-Lag Lookahead Leak:</strong> Calling `.rolling(7).mean()` directly on raw time series includes the current observation $x_t$ in its own moving window! Always prepend `.shift(1)` before computing rolling statistics.</span></div>
+    </div>
+
+    <!-- Box 06 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Date/Time Features & Cyclical Encoding</span>
+        <span class="card-tag">Temporal Geometry</span>
+      </div>
+      <p class="def-text">Calendar features capture seasonal rhythms (day-of-week, hour, month). Standard integer representations treat hour 23 and hour 0 as maximally distant ($|23 - 0| = 23$). <strong>Cyclical Trigonometric Encoding</strong> maps cyclical temporal indices onto continuous unit circle coordinates via sine and cosine projections.</p>
+      <div class="formula-box">
+        $$x_{\sin} = \sin\left(\frac{2\pi \cdot t}{T}\right); \quad x_{\cos} = \cos\left(\frac{2\pi \cdot t}{T}\right); \quad x_{\sin}^2 + x_{\cos}^2 = 1$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="70" cy="40" r="28" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+  <line x1="70" y1="40" x2="70" y2="15" stroke="#1d4ed8" stroke-width="1.5"/>
+  <line x1="70" y1="40" x2="90" y2="25" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="70" y="10" fill="#1e40af" font-size="7.5" font-weight="bold" text-anchor="middle">23:59 ~ 00:00 (Continuous)</text>
+  <path d="M 115 40 L 140 40" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="150" y="18" width="115" height="44" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="207" y="32" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">Sin / Cos Coordinates</text>
+  <text x="207" y="44" fill="#047857" font-size="7.5" text-anchor="middle">x_sin = sin(2π * hr / 24)</text>
+  <text x="207" y="54" fill="#047857" font-size="7.5" text-anchor="middle">x_cos = cos(2π * hr / 24)</text>
+</svg>
+        <div class="diagram-caption">Cyclical Trigonometric Projection Preserving Temporal Angular Continuity</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code>df[<span class="str">'hour'</span>] = df[<span class="str">'timestamp'</span>].dt.hour
+<span class="cm"># Dual coordinate cyclical mapping</span>
+df[<span class="str">'hour_sin'</span>] = np.<span class="fn">sin</span>(<span class="num">2</span> * np.pi * df[<span class="str">'hour'</span>] / <span class="num">24.0</span>)
+df[<span class="str">'hour_cos'</span>] = np.<span class="fn">cos</span>(<span class="num">2</span> * np.pi * df[<span class="str">'hour'</span>] / <span class="num">24.0</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Why Both Sin and Cos Are Required:</strong> Using only sine creates an ambiguous 2-to-1 mapping where 6:00 AM and 6:00 PM produce the identical sine value ($+1.0$). Both components are mandatory for unique phase angles.</span></div>
+    </div>
+
+    <!-- Box 07 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Text & NLP Feature Engineering</span>
+        <span class="card-tag">Shallow Text Modeling</span>
+      </div>
+      <p class="def-text">Prior to heavy Transformer fine-tuning, tabular models extract high-signal structural NLP features: character count, word count, token length, uppercase character ratio, and punctuation density. <strong>TF-IDF (Term Frequency-Inverse Document Frequency)</strong> penalizes ubiquitous stop words while isolating discriminant vocabulary.</p>
+      <div class="formula-box">
+        $$\text{TF-IDF}(t, d, D) = \text{TF}(t, d) \times \ln\left(\frac{1 + |D|}{1 + |\{d \in D : t \in d\}|}\right) + 1$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="18" width="70" height="44" rx="3" fill="#f8fafc" stroke="#64748b"/>
+  <text x="50" y="32" fill="#1e293b" font-size="8" font-weight="bold" text-anchor="middle">Raw Text</text>
+  <text x="50" y="44" fill="#64748b" font-size="7" text-anchor="middle">"Fast shipping!"</text>
+  <path d="M 90 40 L 115 40" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="120" y="15" width="145" height="50" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="192" y="28" fill="#1e40af" font-size="8" font-weight="bold" text-anchor="middle">Engineered Feature Tuple</text>
+  <text x="192" y="40" fill="#1e3a8a" font-size="7" text-anchor="middle">char_len: 14 | word_count: 2</text>
+  <text x="192" y="50" fill="#1e3a8a" font-size="7" text-anchor="middle">exclam_count: 1 | caps_ratio: 0.14</text>
+  <text x="192" y="60" fill="#1e3a8a" font-size="7" text-anchor="middle">TF-IDF Sparse Vector (Top 5K)</text>
+</svg>
+        <div class="diagram-caption">Text Transformation Pipeline: Structural Metrics + Sparse TF-IDF Vector</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.feature_extraction.text <span class="kw">import</span> TfidfVectorizer
+<span class="cm"># Extract structural tokens and TF-IDF</span>
+df[<span class="str">'char_count'</span>] = df[<span class="str">'review'</span>].<span class="fn">str</span>.<span class="fn">len</span>()
+df[<span class="str">'caps_ratio'</span>] = df[<span class="str">'review'</span>].<span class="fn">apply</span>(<span class="kw">lambda</span> s: <span class="fn">sum</span>(<span class="num">1</span> <span class="kw">for</span> c <span class="kw">in</span> s <span class="kw">if</span> c.isupper()) / (<span class="fn">len</span>(s) + <span class="num">1</span>))
+tfidf = <span class="fn">TfidfVectorizer</span>(max_features=<span class="num">1000</span>, stop_words=<span class="str">'english'</span>)
+X_tfidf = tfidf.<span class="fn">fit_transform</span>(df[<span class="str">'review'</span>])</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Sentiment Baseline:</strong> In sentiment analysis and fraud detection, punctuation frequency (e.g. `!`, `?`, `$$$`) and uppercase ratio often yield higher GBDT feature importance than thousands of unigram tokens.</span></div>
+    </div>
+
+    <!-- Box 08 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Group-Level Aggregations</span>
+        <span class="card-tag">Hierarchical Context</span>
+      </div>
+      <p class="def-text">Joining group-level summary statistics onto individual sample rows provides relative context. Standard patterns compute group mean ($\mu_g$), group standard deviation ($\sigma_g$), group difference ($x_i - \mu_g$), and <strong>Within-Group Z-Scores</strong> to measure how extreme an individual is relative to their peer cohort.</p>
+      <div class="formula-box">
+        $$z_{i \mid g} = \frac{x_i - \mu_g}{\sigma_g + \epsilon}; \quad \text{Ratio}_{i \mid g} = \frac{x_i}{\mu_g + \epsilon}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="75" height="50" rx="3" fill="#f8fafc" stroke="#64748b"/>
+  <text x="52" y="28" fill="#1e293b" font-size="8" font-weight="bold" text-anchor="middle">Transaction</text>
+  <text x="52" y="42" fill="#475569" font-size="7.5" text-anchor="middle">User: #42</text>
+  <text x="52" y="54" fill="#475569" font-size="7.5" text-anchor="middle">Amount: $850</text>
+  <path d="M 95 40 L 120 40" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="125" y="15" width="140" height="50" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="195" y="28" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">Cohort-Relative Feature</text>
+  <text x="195" y="42" fill="#047857" font-size="7.5" text-anchor="middle">User #42 Avg: $45 (σ=$15)</text>
+  <text x="195" y="55" fill="#b91c1c" font-size="8" font-weight="bold" text-anchor="middle">Group Z-Score: +53.6 (Anomaly!)</text>
+</svg>
+        <div class="diagram-caption">Cohort Aggregation Broadcast: Normalizing Sample Value Against Peer Group Distribution</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="cm"># Broadcast group mean and std back to original row indexes</span>
+group_stats = df.<span class="fn">groupby</span>(<span class="str">'user_id'</span>)[<span class="str">'amount'</span>].<span class="fn">transform</span>
+df[<span class="str">'user_mean_amount'</span>] = group_stats(<span class="str">'mean'</span>)
+df[<span class="str">'user_std_amount'</span>]  = group_stats(<span class="str">'std'</span>).<span class="fn">fillna</span>(<span class="num">0</span>)
+df[<span class="str">'amt_diff_from_user_mean'</span>] = df[<span class="str">'amount'</span>] - df[<span class="str">'user_mean_amount'</span>]</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Target Leakage in Group Aggs:</strong> Never compute group-level aggregations on the target variable $y$ (e.g. average churn per city) without strict cross-validation fold splitting. This reproduces target leakage bugs.</span></div>
+    </div>
+
+    <!-- Box 09 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Domain & Financial Ratios</span>
+        <span class="card-tag">Expert Formulation</span>
+      </div>
+      <p class="def-text">Domain-engineered ratio features scale raw volume figures into dimensionless financial risk metrics. In credit underwriting and financial modeling, features like <strong>Debt-to-Income (DTI)</strong>, <strong>Loan-to-Value (LTV)</strong>, and <strong>Log Returns</strong> normalize scale differences across heterogeneous customers.</p>
+      <div class="formula-box">
+        $$\text{DTI} = \frac{\text{Total Debt Payments}}{\text{Gross Monthly Income}}; \quad r_t = \ln\left(\frac{P_t}{P_{t-1}}\right) = \ln(P_t) - \ln(P_{t-1})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="18" width="95" height="44" rx="3" fill="#fef3c7" stroke="#d97706"/>
+  <text x="67" y="32" fill="#92400e" font-size="8" font-weight="bold" text-anchor="middle">Raw Volumetrics</text>
+  <text x="67" y="44" fill="#b45309" font-size="7.5" text-anchor="middle">Debt: $3,000 / Income: $6,000</text>
+  <path d="M 120 40 L 145 40" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="150" y="18" width="115" height="44" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="207" y="32" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">Dimensionless Ratio</text>
+  <text x="207" y="44" fill="#047857" font-size="7.5" text-anchor="middle">DTI = 0.50 (High Risk)</text>
+  <text x="207" y="54" fill="#047857" font-size="7.5" text-anchor="middle">Scale-Invariant Metric</text>
+</svg>
+        <div class="diagram-caption">Domain-Specific Normalization: Translating Raw Dollar Volumes into Risk Ratios</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code>df[<span class="str">'dti'</span>] = df[<span class="str">'monthly_debt'</span>] / (df[<span class="str">'monthly_income'</span>] + <span class="num">1.0</span>)
+df[<span class="str">'ltv'</span>] = df[<span class="str">'loan_amount'</span>] / (df[<span class="str">'property_value'</span>] + <span class="num">1.0</span>)
+<span class="cm"># Stationarizing prices into additive log-returns:</span>
+df[<span class="str">'log_return'</span>] = np.<span class="fn">log</span>(df[<span class="str">'close'</span>] / df[<span class="str">'close'</span>].<span class="fn">shift</span>(<span class="num">1</span>))</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Log Return Additivity:</strong> Simple percentage returns are not time-additive ($R_{0,2} 
+eq R_1 + R_2$). Log returns are strictly additive over arbitrary time intervals: $r_{0, T} = \sum_{t=1}^T r_t$.</span></div>
+    </div>
+
+    <!-- Box 10 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Categorical Entity Embeddings</span>
+        <span class="card-tag">Deep Representation</span>
+      </div>
+      <p class="def-text">Entity embeddings map discrete categories to low-dimensional continuous vector spaces ($\mathbb{R}^k$, typically $k \approx \min(50, \lceil |C|^{0.5} \rceil)$) via a trainable neural network embedding layer (`nn.Embedding`). Semantically similar categories (e.g. Paris and Rome) cluster naturally in the latent space.</p>
+      <div class="formula-box">
+        $$\mathbf{e}_c = \mathbf{E}[c, :], \quad \mathbf{E} \in \mathbb{R}^{|C| \times k}; \quad k \approx \min\left(50, \left\lceil \sqrt{|C|} \right\rceil\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="70" height="50" rx="3" fill="#f8fafc" stroke="#64748b"/>
+  <text x="50" y="28" fill="#1e293b" font-size="8" font-weight="bold" text-anchor="middle">Category</text>
+  <text x="50" y="42" fill="#475569" font-size="7.5" text-anchor="middle">Zip: 94102</text>
+  <text x="50" y="54" fill="#64748b" font-size="7.5" text-anchor="middle">(ID: #312)</text>
+  <path d="M 90 40 L 115 40" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="120" y="15" width="145" height="50" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="192" y="28" fill="#1e40af" font-size="8" font-weight="bold" text-anchor="middle">Dense Embedding Vector (k=8)</text>
+  <text x="192" y="42" fill="#1e3a8a" font-size="7" text-anchor="middle">[+0.42, -0.19, +0.88, ..., -0.05]</text>
+  <text x="192" y="55" fill="#2563eb" font-size="7" font-weight="bold" text-anchor="middle">Semantic Latent Space Coordinates</text>
+</svg>
+        <div class="diagram-caption">Trainable Entity Embedding: Discrete Cardinality Mapped to Continuous Geometry</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+num_categories, embed_dim = <span class="num">5000</span>, <span class="num">16</span>
+embedding_layer = nn.<span class="fn">Embedding</span>(num_categories, embed_dim)
+cat_tensor = torch.<span class="fn">tensor</span>([<span class="num">42</span>, <span class="num">108</span>])
+dense_vectors = <span class="fn">embedding_layer</span>(cat_tensor) <span class="cm"># Shape: [2, 16]</span></code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Tabular Export Trick:</strong> You can train a shallow neural net with entity embeddings, extract the learned weight matrix `embedding_layer.weight.data`, and concatenate these dense embedding vectors into GBDT tabular training sets!</span></div>
+    </div>
+
+    <!-- Box 11 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Feature Selection: Filter Methods</span>
+        <span class="card-tag">Univariate Screening</span>
+      </div>
+      <p class="def-text">Filter methods rank features using statistical scoring metrics computed independently of estimator training. Methods include <strong>VarianceThreshold</strong> (removes zero/near-zero variance columns), <strong>Pearson Correlation</strong>, <strong>ANOVA F-Score</strong> (`f_classif`), and <strong>Mutual Information</strong> (`SelectKBest`).</p>
+      <div class="formula-box">
+        $$\text{Var}(X) = \frac{1}{N}\sum (x_i-\mu)^2 \le \tau_{\text{thresh}} \implies \text{Prune Column}; \quad F = \frac{\text{MSB}}{\text{MSW}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="15" width="240" height="50" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="30" y="25" width="60" height="30" fill="#ecfdf5" stroke="#10b981"/><text x="60" y="43" fill="#065f46" font-size="7.5" font-weight="bold" text-anchor="middle">Top F-Scores</text>
+  <rect x="100" y="25" width="60" height="30" fill="#ecfdf5" stroke="#10b981"/><text x="130" y="43" fill="#065f46" font-size="7.5" font-weight="bold" text-anchor="middle">High MI Rank</text>
+  <line x1="170" y1="18" x2="170" y2="62" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="2,2"/>
+  <rect x="180" y="25" width="70" height="30" fill="#fee2e2" stroke="#ef4444"/><text x="215" y="43" fill="#b91c1c" font-size="7.5" font-weight="bold" text-anchor="middle">Low Variance (Drop)</text>
+</svg>
+        <div class="diagram-caption">Univariate Filter Cutoff: Pruning Low-Variance & Low-Information Predictors</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.feature_selection <span class="kw">import</span> VarianceThreshold, SelectKBest, f_classif
+<span class="cm"># Step 1: Remove quasiconstant features with &gt;99% identical values</span>
+vt = <span class="fn">VarianceThreshold</span>(threshold=(<span class="num">0.99</span> * (<span class="num">1</span> - <span class="num">0.99</span>)))
+X_vt = vt.<span class="fn">fit_transform</span>(X)
+<span class="cm"># Step 2: Select top 20 features by ANOVA F-statistic</span>
+kbest = <span class="fn">SelectKBest</span>(score_func=f_classif, k=<span class="num">20</span>).<span class="fn">fit</span>(X_vt, y)</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Feature Redundancy Blindspot:</strong> Filter methods evaluate each feature in isolation ($X_j$ vs $Y$). If two features are perfectly correlated duplicates ($r=1.0$), both will receive identical high scores and pass the filter.</span></div>
+    </div>
+
+    <!-- Box 12 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Feature Selection: Wrapper Methods</span>
+        <span class="card-tag">Iterative Search</span>
+      </div>
+      <p class="def-text">Wrapper methods use an ML model as an evaluation engine to test feature subsets. <strong>Recursive Feature Elimination (RFE)</strong> fits a base estimator, ranks features by weight magnitude, prunes the weakest features, and repeats. <strong>RFECV</strong> uses cross-validation to identify the optimal subset size.</p>
+      <div class="formula-box">
+        $$S^* = \arg\max_{S \subseteq \mathcal{F}} \text{CV}_{\text{score}}(f_S); \quad \text{Complexity} = \mathcal{O}\left(K \cdot D^2\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 30 65 Q 120 18 160 22 T 255 45" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <circle cx="160" cy="22" r="4" fill="#10b981"/>
+  <line x1="160" y1="22" x2="160" y2="70" stroke="#059669" stroke-dasharray="2,2"/>
+  <text x="160" y="15" fill="#065f46" font-size="7.5" font-weight="bold" text-anchor="middle">Optimal: k = 18 Features</text>
+  <text x="30" y="73" fill="#64748b" font-size="7">k=1</text>
+  <text x="255" y="73" fill="#64748b" font-size="7">k=100 (Overfit)</text>
+</svg>
+        <div class="diagram-caption">RFECV Validation Curve: Balancing Feature Parsimony and Accuracy Peak</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.feature_selection <span class="kw">import</span> RFECV
+<span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> LogisticRegression
+
+estimator = <span class="fn">LogisticRegression</span>(max_iter=<span class="num">1000</span>)
+selector = <span class="fn">RFECV</span>(estimator, step=<span class="num">1</span>, cv=<span class="num">5</span>, scoring=<span class="str">'roc_auc'</span>)
+selector.<span class="fn">fit</span>(X_train, y_train)
+<span class="fn">print</span>(<span class="str">'Optimal feature count:'</span>, selector.n_features_)</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Computational Cost:</strong> RFE requires retraining the estimator hundreds of times. On large datasets ($N &gt; 100k, D &gt; 500$), use Embedded L1 regularization or Tree Importance instead.</span></div>
+    </div>
+
+    <!-- Box 13 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Feature Selection: Embedded Methods</span>
+        <span class="card-tag">Intrinsically Regularized</span>
+      </div>
+      <p class="def-text">Embedded methods execute feature selection natively during optimization. <strong>Lasso (L1 Regularization)</strong> adds a penalty $\lambda \sum |w_j|$, driving uninformative coefficients to exact zero. <strong>Tree-based Importance</strong> measures total Gini impurity reduction or LightGBM gain across all ensemble splits.</p>
+      <div class="formula-box">
+        $$\mathcal{L}_{\text{Lasso}}(\mathbf{w}) = \mathcal{L}(\mathbf{w}) + \lambda \sum_{j=1}^D |w_j|; \quad \text{Gain}(j) = \sum_{T} \sum_{t \in T : v(t)=j} \Delta I(t)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <line x1="25" y1="40" x2="255" y2="40" stroke="#cbd5e1" stroke-width="1.5"/>
+  <path d="M 30 18 L 80 25 L 140 38 L 180 40 L 250 40" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+  <path d="M 30 62 L 90 55 L 150 42 L 190 40 L 250 40" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+  <path d="M 30 10 L 100 15 L 180 25 L 250 32" fill="none" stroke="#10b981" stroke-width="1.8"/>
+  <text x="210" y="36" fill="#b91c1c" font-size="7.5" font-weight="bold">Zeroed Weights (L1)</text>
+  <text x="250" y="24" fill="#065f46" font-size="7.5" font-weight="bold">Retained</text>
+</svg>
+        <div class="diagram-caption">Lasso L1 Regularization Shrinkage Path: Sparse Weight Collapse to Zero</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.feature_selection <span class="kw">import</span> SelectFromModel
+<span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> LassoCV
+
+lasso = <span class="fn">LassoCV</span>(cv=<span class="num">5</span>).<span class="fn">fit</span>(X_train, y_train)
+model_sel = <span class="fn">SelectFromModel</span>(lasso, prefit=<span class="kw">True</span>)
+X_selected = model_sel.<span class="fn">transform</span>(X_train)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Tree Split Bias Warning:</strong> Default `feature_importances_` in random forests strongly favor continuous and high-cardinality features. Always compute Permutation Importance (`permutation_importance`) on test data for unbiased verification.</span></div>
+    </div>
+
+    <!-- Box 14 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Principal Component Analysis (PCA)</span>
+        <span class="card-tag">Linear Compression</span>
+      </div>
+      <p class="def-text">PCA finds an orthogonal linear transformation that maximizes projected variance. Eigenvectors of sample covariance matrix $\mathbf{X}^T\mathbf{X}$ form principal directions $\mathbf{w}_j$, ordered by eigenvalues $\lambda_j$. The <strong>Scree Plot</strong> and cumulative variance ratio determine the minimal component retention threshold (e.g. 95%).</p>
+      <div class="formula-box">
+        $$\boldsymbol{\Sigma} = \frac{1}{N}\mathbf{X}^T\mathbf{X} = \mathbf{V}\boldsymbol{\Lambda}\mathbf{V}^T; \quad \text{Explained Variance Ratio: } \frac{\lambda_k}{\sum_{j=1}^D \lambda_j}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 30 65 Q 60 25 100 18 L 150 15 L 250 12" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <line x1="20" y1="20" x2="260" y2="20" stroke="#ef4444" stroke-dasharray="2,2"/>
+  <text x="220" y="16" fill="#b91c1c" font-size="7.5" font-weight="bold">95% Variance Threshold</text>
+  <circle cx="100" cy="18" r="3.5" fill="#10b981"/>
+  <text x="100" y="30" fill="#065f46" font-size="7.5" font-weight="bold" text-anchor="middle">Elbow Cutoff (k=4)</text>
+</svg>
+        <div class="diagram-caption">Scree Plot Cumulative Explained Variance: Selecting Minimal Orthogonal Basis</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.decomposition <span class="kw">import</span> PCA
+<span class="cm"># Automatically retain enough components to explain 95% total variance</span>
+pca = <span class="fn">PCA</span>(n_components=<span class="num">0.95</span>, svd_solver=<span class="str">'full'</span>)
+X_pca = pca.<span class="fn">fit_transform</span>(X_scaled)
+<span class="fn">print</span>(<span class="str">f'Compressed from {X_scaled.shape[1]} to {pca.n_components_} dimensions'</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Interpretability Sacrifice:</strong> Principal components are linear combinations of all original features (e.g. $0.4\cdot\text{Age} - 0.7\cdot\text{Income}$). PCA destroys domain feature interpretability required in regulated industries (credit, healthcare).</span></div>
+    </div>
+
+    <!-- Box 15 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> t-SNE (t-Distributed SNE)</span>
+        <span class="card-tag">Non-Linear Manifold</span>
+      </div>
+      <p class="def-text">t-SNE models pairwise affinities using Gaussian probabilities in high-dimensional space and Student-t distributions (1 degree of freedom) in low-dimensional space. The heavy tails of the Student-t kernel resolve the <strong>crowding problem</strong>, creating crisp visual cluster boundaries.</p>
+      <div class="formula-box">
+        $$p_{j|i} = \frac{\exp(-\|x_i-x_j\|^2/2\sigma_i^2)}{\sum_{k 
+eq i} \exp(-\|x_i-x_k\|^2/2\sigma_i^2)}; \quad q_{ij} = \frac{(1 + \|y_i-y_j\|^2)^{-1}}{\sum_k \sum_{l 
+eq k} (1 + \|y_k-y_l\|^2)^{-1}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="60" cy="35" r="18" fill="#eff6ff" stroke="#3b82f6"/>
+  <circle cx="55" cy="30" r="2.5" fill="#1d4ed8"/><circle cx="65" cy="40" r="2.5" fill="#1d4ed8"/><circle cx="58" cy="42" r="2.5" fill="#1d4ed8"/>
+  <circle cx="140" cy="55" r="15" fill="#ecfdf5" stroke="#10b981"/>
+  <circle cx="138" cy="52" r="2.5" fill="#047857"/><circle cx="145" cy="58" r="2.5" fill="#047857"/>
+  <circle cx="215" cy="30" r="20" fill="#fef3c7" stroke="#d97706"/>
+  <circle cx="210" cy="25" r="2.5" fill="#b45309"/><circle cx="225" cy="32" r="2.5" fill="#b45309"/><circle cx="215" cy="38" r="2.5" fill="#b45309"/>
+</svg>
+        <div class="diagram-caption">t-SNE Non-Linear Manifold Embedding: Segregated Cluster Islands</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.manifold <span class="kw">import</span> TSNE
+<span class="cm"># For visualization only! (Perplexity balances local vs global topology)</span>
+tsne = <span class="fn">TSNE</span>(n_components=<span class="num">2</span>, perplexity=<span class="num">30.0</span>, random_state=<span class="num">42</span>)
+X_embedded = tsne.<span class="fn">fit_transform</span>(X_pca)</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>DO NOT USE FOR PREDICTIVE ML:</strong> t-SNE does not preserve global distances (inter-cluster distance is meaningless), lacks an out-of-sample `.transform()` method for test points, and overfits noise. Use it solely for EDA!</span></div>
+    </div>
+
+    <!-- Box 16 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> UMAP Manifold Projection</span>
+        <span class="card-tag">Topological Reduction</span>
+      </div>
+      <p class="def-text">UMAP (Uniform Manifold Approximation & Projection) builds upon Riemannian geometry and fuzzy simplicial sets. It preserves both local and global manifold structure, runs up to 20x faster than t-SNE, and crucially provides a true out-of-sample `.transform()` method, enabling its use as a feature transformer in production pipelines.</p>
+      <div class="formula-box">
+        $$\mu(e) = \exp\left(-\max(0, d(x_i, x_j) - \rho_i) / \sigma_i\right); \quad \mathcal{L}_{\text{CE}} = \sum \mu \ln\left(\frac{\mu}{
+u}\right) + (1-\mu)\ln\left(\frac{1-\mu}{1-
+u}\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 40 40 L 70 25 L 110 35 L 85 60 Z" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+  <path d="M 170 30 L 210 20 L 245 45 L 200 65 Z" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <line x1="110" y1="35" x2="170" y2="30" stroke="#64748b" stroke-dasharray="2,2"/>
+  <text x="140" y="25" fill="#64748b" font-size="7" font-weight="bold" text-anchor="middle">Global Topology</text>
+  <text x="75" y="45" fill="#1e40af" font-size="7.5" font-weight="bold" text-anchor="middle">Manifold A</text>
+  <text x="210" y="45" fill="#065f46" font-size="7.5" font-weight="bold" text-anchor="middle">Manifold B</text>
+</svg>
+        <div class="diagram-caption">UMAP Fuzzy Simplicial Graph: Preserving Both Local Density & Global Geodesics</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">import</span> umap
+<span class="cm"># UMAP can be fit on train and applied out-of-sample to test data!</span>
+reducer = umap.<span class="fn">UMAP</span>(n_neighbors=<span class="num">15</span>, min_dist=<span class="num">0.1</span>, n_components=<span class="num">5</span>)
+X_train_umap = reducer.<span class="fn">fit_transform</span>(X_train)
+X_test_umap  = reducer.<span class="fn">transform</span>(X_test)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Supervised Metric Learning:</strong> Calling `umap.UMAP().fit_transform(X, y)` incorporates target labels, pulling samples of the same class together in the projection space to boost downstream classification.</span></div>
+    </div>
+
+    <!-- Box 17 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Autoencoder Bottleneck Extraction</span>
+        <span class="card-tag">Unsupervised Deep Encoding</span>
+      </div>
+      <p class="def-text">An autoencoder compresses input vectors through an architectural bottleneck layer ($z \in \mathbb{R}^k$), then reconstructs original inputs using a decoder network. Once trained using mean squared error ($\|x - \hat{x}\|^2$), the decoder is discarded and bottleneck activations serve as rich non-linear features.</p>
+      <div class="formula-box">
+        $$\mathbf{z} = \sigma(\mathbf{W}_e \mathbf{x} + \mathbf{b}_e); \quad \hat{\mathbf{x}} = \sigma(\mathbf{W}_d \mathbf{z} + \mathbf{b}_d); \quad \mathcal{L}_{\text{rec}} = \frac{1}{2}\|\mathbf{x} - \hat{\mathbf{x}}\|^2$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="15" width="25" height="50" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="32" y="42" fill="#1e40af" font-size="7" font-weight="bold" text-anchor="middle">In (100D)</text>
+  <path d="M 45 35 L 75 38" stroke="#64748b"/>
+  <rect x="75" y="22" width="25" height="36" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="87" y="42" fill="#1e40af" font-size="7" text-anchor="middle">50D</text>
+  <path d="M 100 40 L 130 40" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="130" y="28" width="25" height="24" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="142" y="42" fill="#065f46" font-size="7" font-weight="bold" text-anchor="middle">z (8D)</text>
+  <path d="M 155 40 L 185 40" stroke="#64748b"/>
+  <rect x="185" y="22" width="25" height="36" rx="3" fill="#f8fafc" stroke="#64748b"/>
+  <text x="197" y="42" fill="#64748b" font-size="7" text-anchor="middle">50D</text>
+  <path d="M 210 38 L 240 35" stroke="#64748b"/>
+  <rect x="240" y="15" width="25" height="50" rx="3" fill="#f8fafc" stroke="#64748b"/>
+  <text x="252" y="42" fill="#64748b" font-size="7" text-anchor="middle">Out</text>
+</svg>
+        <div class="diagram-caption">Hourglass Bottleneck Compression: Extracting Non-Linear Latent Representation z</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">class</span> <span class="type">Autoencoder</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, in_dim, latent_dim):
+        <span class="fn">super</span>().__init__()
+        self.encoder = nn.<span class="fn">Sequential</span>(nn.<span class="fn">Linear</span>(in_dim, <span class="num">64</span>), nn.<span class="fn">ReLU</span>(), nn.<span class="fn">Linear</span>(<span class="num">64</span>, latent_dim))
+        self.decoder = nn.<span class="fn">Sequential</span>(nn.<span class="fn">Linear</span>(latent_dim, <span class="num">64</span>), nn.<span class="fn">ReLU</span>(), nn.<span class="fn">Linear</span>(<span class="num">64</span>, in_dim))
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x): <span class="kw">return</span> self.<span class="fn">decoder</span>(self.<span class="fn">encoder</span>(x))</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Anomaly Feature Engineering:</strong> In fraud detection, compute the sample reconstruction error $e_i = \|x_i - \hat{x}_i\|^2$ as a high-octane scalar feature. Anomalies produce massive reconstruction errors!</span></div>
+    </div>
+
+    <!-- Box 18 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> Modern Feature Stores</span>
+        <span class="card-tag">Enterprise Architecture</span>
+      </div>
+      <p class="def-text">Feature stores (Feast, Hopsworks, Tecton) provide a centralized registry for defining, computing, and sharing features across teams. They solve training-serving skew through <strong>Dual-Path Storage</strong>: an <strong>Offline Store</strong> (Parquet/Snowflake) for point-in-time training joins and an <strong>Online Store</strong> (Redis/DynamoDB) for sub-10ms inference.</p>
+      <div class="formula-box">
+        $$\text{AS-OF Join: } \mathbf{x}_{\text{train}} = \text{Entity} \bowtie_{\text{id}} \text{Feature}_{\tau \le t_{\text{event}}}; \quad \text{Latency}_{\text{online}} &lt; 10\text{ms}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="25" width="60" height="30" rx="3" fill="#fef3c7" stroke="#d97706"/>
+  <text x="45" y="43" fill="#92400e" font-size="7.5" font-weight="bold" text-anchor="middle">Feature Repo</text>
+  <path d="M 75 32 L 105 20" stroke="#3b82f6" stroke-width="1.5"/>
+  <path d="M 75 48 L 105 60" stroke="#10b981" stroke-width="1.5"/>
+  <rect x="110" y="8" width="85" height="24" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="152" y="23" fill="#1e40af" font-size="7.5" text-anchor="middle">Offline (Parquet/S3)</text>
+  <rect x="110" y="48" width="85" height="24" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="152" y="63" fill="#065f46" font-size="7.5" text-anchor="middle">Online (Redis KV)</text>
+  <path d="M 195 20 L 225 20" stroke="#3b82f6" stroke-width="1.2"/>
+  <path d="M 195 60 L 225 60" stroke="#10b981" stroke-width="1.2"/>
+  <text x="245" y="23" fill="#1e40af" font-size="7.5" font-weight="bold">Model Training</text>
+  <text x="245" y="63" fill="#065f46" font-size="7.5" font-weight="bold">Live REST API</text>
+</svg>
+        <div class="diagram-caption">Dual-Path Feature Store Architecture: Offline Batch Parquet vs Online Low-Latency KV</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> feast <span class="kw">import</span> FeatureStore
+store = <span class="fn">FeatureStore</span>(repo_path=<span class="str">"."</span>)
+<span class="cm"># Point-in-time correct training join: zero leakage!</span>
+training_df = store.<span class="fn">get_historical_features</span>(
+    entity_df=entity_df, features=[<span class="str">'user_stats:click_rate_7d'</span>]
+).<span class="fn">to_df</span>()</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Point-in-Time Correctness:</strong> Feature stores execute "As-Of" temporal joins, ensuring that for a training event that occurred on June 1st at 3 PM, only feature values logged prior to that exact timestamp are joined.</span></div>
+    </div>
+
+    <!-- Box 19 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> ETL vs ELT Data Pipelines</span>
+        <span class="card-tag">Data Engineering Patterns</span>
+      </div>
+      <p class="def-text">Traditional <strong>ETL (Extract, Transform, Load)</strong> transforms data on an intermediate compute server prior to loading into storage. Modern <strong>ELT (Extract, Load, Transform)</strong> loads raw data directly into scalable cloud warehouses (Snowflake, BigQuery), executing transformations in-database using SQL engines like <strong>dbt</strong>.</p>
+      <div class="formula-box">
+        $$\text{ETL: } \text{Source} \xrightarrow{E} \text{Engine}_{\text{RAM}} \xrightarrow{T} \text{Target}_{\text{DB}}; \quad \text{ELT: } \text{Source} \xrightarrow{E} \text{Warehouse}_{\text{Raw}} \xrightarrow{T(\text{dbt})} \text{Warehouse}_{\text{Prod}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="15" width="50" height="20" fill="#f8fafc" stroke="#64748b"/><text x="35" y="28" fill="#475569" font-size="7" text-anchor="middle">Extract</text>
+  <path d="M 60 25 L 80 25" stroke="#ef4444" stroke-width="1.2"/>
+  <rect x="80" y="15" width="60" height="20" fill="#fee2e2" stroke="#ef4444"/><text x="110" y="28" fill="#b91c1c" font-size="7" font-weight="bold" text-anchor="middle">Transform (RAM)</text>
+  <path d="M 140 25 L 160 25" stroke="#64748b" stroke-width="1.2"/>
+  <rect x="160" y="15" width="50" height="20" fill="#f8fafc" stroke="#64748b"/><text x="185" y="28" fill="#475569" font-size="7" text-anchor="middle">Load DB</text>
+  <text x="240" y="28" fill="#b91c1c" font-size="7.5" font-weight="bold">Legacy ETL</text>
+  <rect x="10" y="48" width="50" height="20" fill="#f8fafc" stroke="#64748b"/><text x="35" y="61" fill="#475569" font-size="7" text-anchor="middle">Extract</text>
+  <path d="M 60 58 L 80 58" stroke="#10b981" stroke-width="1.2"/>
+  <rect x="80" y="48" width="60" height="20" fill="#ecfdf5" stroke="#10b981"/><text x="110" y="61" fill="#065f46" font-size="7" text-anchor="middle">Load Lake</text>
+  <path d="M 140 58 L 160 58" stroke="#10b981" stroke-width="1.2"/>
+  <rect x="160" y="48" width="60" height="20" fill="#d1fae5" stroke="#059669"/><text x="190" y="61" fill="#065f46" font-size="7" font-weight="bold" text-anchor="middle">dbt Transform</text>
+  <text x="240" y="61" fill="#065f46" font-size="7.5" font-weight="bold">Modern ELT</text>
+</svg>
+        <div class="diagram-caption">Pipeline Evolution: Compute-Constrained ETL vs Cloud Warehouse ELT with dbt</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="cm">-- dbt SQL Transformation in Cloud Warehouse:</span>
+<span class="kw">SELECT</span>
+    user_id,
+    <span class="fn">AVG</span>(amount) <span class="kw">OVER</span> (PARTITION <span class="kw">BY</span> user_id) <span class="kw">AS</span> user_mean_spend,
+    <span class="fn">DATEDIFF</span>(<span class="str">'day'</span>, last_login, <span class="fn">CURRENT_TIMESTAMP</span>()) <span class="kw">AS</span> days_inactive
+<span class="kw">FROM</span> {{ ref(<span class="str">'raw_events'</span>) }}</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Data Lineage & Reproducibility:</strong> With ELT and dbt, raw untransformed data is permanently preserved in the lake. If business logic changes, historical features can be recomputed retrospectively without re-extracting from sources.</span></div>
+    </div>
+
+    <!-- Box 20 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">20</span> Data Lakehouse & Medallion Architecture</span>
+        <span class="card-tag">Storage Architecture</span>
+      </div>
+      <p class="def-text">The Lakehouse combines data lake cost efficiency (object storage) with data warehouse ACID transaction integrity (Delta Lake, Apache Iceberg). The <strong>Medallion Architecture</strong> stages data into three tiers: <strong>Bronze</strong> (raw ingestion append-only logs), <strong>Silver</strong> (cleaned, deduplicated, conformant entities), and <strong>Gold</strong> (business-level aggregated feature stores).</p>
+      <div class="formula-box">
+        $$\text{Bronze (Raw Logs)} \xrightarrow{\text{Cleaning}} \text{Silver (Conformant Tables)} \xrightarrow{\text{Aggregations}} \text{Gold (Curated ML Features)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="18" width="65" height="44" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <text x="47" y="32" fill="#92400e" font-size="8" font-weight="bold" text-anchor="middle">Bronze Tier</text>
+  <text x="47" y="44" fill="#b45309" font-size="7" text-anchor="middle">Raw Ingest Logs</text>
+  <text x="47" y="54" fill="#b45309" font-size="7" text-anchor="middle">Append-Only</text>
+  <path d="M 85 40 L 105 40" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="110" y="18" width="65" height="44" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
+  <text x="142" y="32" fill="#334155" font-size="8" font-weight="bold" text-anchor="middle">Silver Tier</text>
+  <text x="142" y="44" fill="#475569" font-size="7" text-anchor="middle">Cleaned &amp; Deduped</text>
+  <text x="142" y="54" fill="#475569" font-size="7" text-anchor="middle">Standard Schema</text>
+  <path d="M 180 40 L 200 40" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="205" y="18" width="65" height="44" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="237" y="32" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">Gold Tier</text>
+  <text x="237" y="44" fill="#047857" font-size="7" text-anchor="middle">Aggregated Feats</text>
+  <text x="237" y="54" fill="#047857" font-size="7" font-weight="bold" text-anchor="middle">ML-Ready Tables</text>
+</svg>
+        <div class="diagram-caption">Medallion Architecture: Bronze Raw Ingestion to Curated Gold Feature Tables</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="cm"># Write cleaned Silver table to Delta Lake with ACID guarantees</span>
+df_silver.<span class="fn">write</span>.<span class="fn">format</span>(<span class="str">'delta'</span>).<span class="fn">mode</span>(<span class="str">'overwrite'</span>).<span class="fn">save</span>(<span class="str">'s3://lakehouse/silver/users'</span>)
+<span class="cm"># Time-travel queries for reproducible experiment snapshots:</span>
+df_historical = spark.<span class="fn">read</span>.<span class="fn">format</span>(<span class="str">'delta'</span>).<span class="fn">option</span>(<span class="str">'versionAsOf'</span>, <span class="num">3</span>).<span class="fn">load</span>(<span class="str">'s3://lakehouse/silver/users'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Experiment Reproducibility:</strong> Delta Lake and Iceberg enable ACID time-travel queries (`versionAsOf`). You can reproduce the exact training dataset state that existed 6 months ago down to the second.</span></div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

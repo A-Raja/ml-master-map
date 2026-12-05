@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-10: Linear Algebra Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\\\(', right: '\\\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Surfaces & Backgrounds - 100% Light Theme */
+      --bg-primary: #f8fafc;      /* Slate-50 canvas */
+      --bg-card: #ffffff;         /* Pure white card */
+      --bg-card-hover: #f1f5f9;   /* Slate-100 hover */
+      
+      /* Borders */
+      --border-color: #e2e8f0;    /* Slate-200 */
+      --border-accent: #0284c7;   /* Phase 2 Sky/Cyan Accent */
+      
+      /* Typography */
+      --text-main: #334155;       /* Slate-700 primary body */
+      --text-muted: #64748b;      /* Slate-500 secondary */
+      --text-accent: #0369a1;     /* Sky-700 highlighted */
+      
+      /* Code & Syntax */
+      --code-bg: #f4f4f5;         /* Zinc-100 code surface */
+      
+      /* Tags & Badges */
+      --tag-bg: #e0f2fe;          /* Sky-100 tag */
+      --tag-color: #0369a1;       /* Sky-700 tag text */
+      
+      /* Callouts */
+      --gotcha-bg: #fef2f2;       /* Red-50 */
+      --gotcha-border: #ef4444;   /* Red-500 */
+      --tip-bg: #f0fdf4;          /* Emerald-50 */
+      --tip-border: #10b981;      /* Emerald-500 */
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #0284c7, #2563eb, #7c3aed);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #38bdf8;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #e0f2fe;
+      color: #0284c7;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #bae6fd;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #0369a1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #0284c7 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#0284c7" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-10: Linear Algebra Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 2: Mathematics Engine • Vectors • Matrix Factorization • Eigen-Decomposition • SVD • Subspaces • Projections</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 2: Mathematics</span>
+      <span class="badge badge-code">Ref: CS-10</span>
+      <span class="badge badge-boxes">20 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 20 Boxes -->
+  <div class="grid-container">
+    <!-- BOX 01: Scalars, Vectors, Matrices -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Scalars, Vectors, Matrices</span>
+        <span class="card-tag">Linear Spaces</span>
+      </div>
+      <p class="def-text">Fundamental algebraic entities in vector space \(\mathbb{R}^d\). A <strong>scalar</strong> \(s \in \mathbb{R}\) represents magnitude. A <strong>vector</strong> \(\mathbf{x} \in \mathbb{R}^d\) represents direction and magnitude, algebraically structured as a \(d \times 1\) column vector. A <strong>matrix</strong> \(\mathbf{A} \in \mathbb{R}^{m \times n}\) represents a linear mapping \(f: \mathbb{R}^n \to \mathbb{R}^m\). In ML, design matrices \(\mathbf{X} \in \mathbb{R}^{N \times D}\) store \(N\) sample vectors of dimension \(D\).</p>
+      <div class="formula-box">
+        $$\mathbf{x} = \begin{bmatrix} x_1 \\ x_2 \\ \vdots \\ x_d \end{bmatrix} \in \mathbb{R}^{d \times 1}, \quad \mathbf{A} = \begin{bmatrix} a_{11} & a_{12} & \dots & a_{1n} \\ a_{21} & a_{22} & \dots & a_{2n} \\ \vdots & \vdots & \ddots & \vdots \\ a_{m1} & a_{m2} & \dots & a_{mn} \end{bmatrix} \in \mathbb{R}^{m \times n}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="58" x2="260" y2="58" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="40" y1="68" x2="40" y2="10" stroke="#cbd5e1" stroke-width="1.2"/>
+          <!-- Grid lines -->
+          <line x1="100" y1="68" x2="100" y2="10" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="2,2"/>
+          <line x1="160" y1="68" x2="160" y2="10" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="2,2"/>
+          <line x1="220" y1="68" x2="220" y2="10" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="2,2"/>
+          <!-- Basis e1, e2 -->
+          <line x1="40" y1="58" x2="100" y2="58" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrow)"/>
+          <text x="70" y="52" font-size="9" font-weight="bold" fill="#0284c7">e₁ [1, 0]</text>
+          <line x1="40" y1="58" x2="40" y2="22" stroke="#8b5cf6" stroke-width="2.2" marker-end="url(#arrow-purple)"/>
+          <text x="45" y="24" font-size="9" font-weight="bold" fill="#8b5cf6">e₂ [0, 1]</text>
+          <!-- Vector v -->
+          <line x1="40" y1="58" x2="190" y2="18" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+          <text x="140" y="28" font-size="9.5" font-weight="bold" fill="#047857">v = 2.5e₁ + 1.1e₂</text>
+        </svg>
+        <div class="diagram-caption">Standard Basis Vectors e₁, e₂ Spanning R² Space</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+s = <span class="num">4.2</span>                    <span class="cm"># 0D Scalar</span>
+v = np.<span class="fn">array</span>([<span class="num">2.0</span>, <span class="num">3.0</span>, <span class="num">1.0</span>])   <span class="cm"># 1D array, shape (3,)</span>
+v_col = v[:, np.newaxis]      <span class="cm"># 2D Column vector, shape (3, 1)</span>
+A = np.<span class="fn">array</span>([[<span class="num">1</span>, <span class="num">2</span>], [<span class="num">3</span>, <span class="num">4</span>]])  <span class="cm"># 2D Matrix, shape (2, 2)</span>
+<span class="fn">print</span>(v_col.shape, A.shape)      <span class="cm"># (3, 1), (2, 2)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>1D Array vs Column Vector Trap:</strong> A 1D array <code>shape (N,)</code> has rank-1 and behaves differently under matrix operations than a true column vector <code>shape (N, 1)</code>. <code>v.T</code> does nothing on 1D arrays; always enforce 2D shapes for strict linear algebra!</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Vector Operations & Inner Products -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Vector Operations & Inner Products</span>
+        <span class="card-tag">Vector Algebra</span>
+      </div>
+      <p class="def-text">Vectors support element-wise addition \(\mathbf{u} + \mathbf{v}\), scalar scaling \(c\mathbf{u}\), and the <strong>dot product</strong> (inner product). The dot product \(\mathbf{u}^T \mathbf{v} = \sum_{i=1}^d u_i v_i = \|\mathbf{u}\|\|\mathbf{v}\|\cos\theta\) measures directional alignment and geometric projection. Two non-zero vectors are <strong>orthogonal</strong> if and only if \(\mathbf{u}^T \mathbf{v} = 0\). Cross product \(\mathbf{u} \times \mathbf{v}\) produces an orthogonal vector in \(\mathbb{R}^3\).</p>
+      <div class="formula-box">
+        $$\mathbf{u}^T \mathbf{v} = \|\mathbf{u}\|_2 \|\mathbf{v}\|_2 \cos\theta, \quad \cos\theta = \frac{\mathbf{u}^T \mathbf{v}}{\|\mathbf{u}\|_2 \|\mathbf{v}\|_2}, \quad \mathbf{u} \perp \mathbf{v} \iff \mathbf{u}^T \mathbf{v} = 0$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Vector u and v -->
+          <line x1="30" y1="55" x2="160" y2="55" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="140" y="67" font-size="9.5" font-weight="bold" fill="#0284c7">v</text>
+          <line x1="30" y1="55" x2="120" y2="15" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arrow-purple)"/>
+          <text x="70" y="24" font-size="9.5" font-weight="bold" fill="#8b5cf6">u</text>
+          <!-- Projection line -->
+          <line x1="120" y1="15" x2="120" y2="55" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3,3"/>
+          <rect x="112" y="47" width="8" height="8" fill="none" stroke="#64748b" stroke-width="1"/>
+          <!-- Projected segment -->
+          <line x1="30" y1="55" x2="120" y2="55" stroke="#10b981" stroke-width="3"/>
+          <text x="50" y="48" font-size="8.5" font-weight="bold" fill="#047857">proj_v(u) = ||u|| cos θ</text>
+          <!-- Angle theta -->
+          <path d="M 50 55 A 20 20 0 0 0 45 48" fill="none" stroke="#d97706" stroke-width="1.5"/>
+          <text x="52" y="44" font-size="8.5" fill="#b45309">θ</text>
+        </svg>
+        <div class="diagram-caption">Dot Product as Orthogonal Projection of u onto v</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>u = np.<span class="fn">array</span>([<span class="num">1.0</span>, <span class="num">2.0</span>, <span class="num">3.0</span>])
+v = np.<span class="fn">array</span>([<span class="num">4.0</span>, <span class="num">5.0</span>, <span class="num">6.0</span>])
+dot = np.<span class="fn">dot</span>(u, v)             <span class="cm"># u @ v = 1*4 + 2*5 + 3*6 = 32.0</span>
+cos_sim = dot / (np.linalg.<span class="fn">norm</span>(u) * np.linalg.<span class="fn">norm</span>(v))
+cross = np.<span class="fn">cross</span>(u, v)         <span class="cm"># Orthogonal in R3</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Cosine Similarity in NLP & Embeddings:</strong> In vector search and semantic embeddings, cosine similarity ignores document/token length by normalizing vectors: <code>sim = np.dot(u, v) / (||u|| ||v||)</code>. When pre-normalized (\(\|u\|_2=1\)), cosine similarity simplifies to a blazing fast single GEMM dot product!</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Vector Norms & Geometric Unit Balls -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Vector Norms & Geometric Unit Balls</span>
+        <span class="card-tag">Norms & Regularization</span>
+      </div>
+      <p class="def-text">A <strong>norm</strong> \(\|\mathbf{x}\|\) assigns a strictly non-negative length to vectors, satisfying positivity, scalability \(\|\alpha \mathbf{x}\| = |\alpha| \|\mathbf{x}\|\), and the triangle inequality \(\|\mathbf{u}+\mathbf{v}\| \le \|\mathbf{u}\| + \|\mathbf{v}\|\). In ML: <strong>\(L_1\) norm</strong> (Manhattan) promotes sparse weights (Lasso); <strong>\(L_2\) norm</strong> (Euclidean) penalizes large weights uniformly (Ridge); <strong>\(L_\infty\) norm</strong> bounds maximum coordinate error.</p>
+      <div class="formula-box">
+        $$\|\mathbf{x}\|_p = \left(\sum_{i=1}^d |x_i|^p\right)^{1/p}, \quad \|\mathbf{x}\|_1 = \sum_{i=1}^d |x_i|, \quad \|\mathbf{x}\|_2 = \sqrt{\sum_{i=1}^d x_i^2}, \quad \|\mathbf{x}\|_\infty = \max_{1 \le i \le d} |x_i|$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- L1 Diamond -->
+          <g transform="translate(45, 38)">
+            <line x1="-30" y1="0" x2="30" y2="0" stroke="#cbd5e1" stroke-width="1"/>
+            <line x1="0" y1="-30" x2="0" y2="30" stroke="#cbd5e1" stroke-width="1"/>
+            <polygon points="0,-22 22,0 0,22 -22,0" fill="#fef2f2" stroke="#ef4444" stroke-width="1.8"/>
+            <text x="0" y="32" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#ef4444">L₁ Diamond</text>
+          </g>
+          <!-- L2 Circle -->
+          <g transform="translate(140, 38)">
+            <line x1="-30" y1="0" x2="30" y2="0" stroke="#cbd5e1" stroke-width="1"/>
+            <line x1="0" y1="-30" x2="0" y2="30" stroke="#cbd5e1" stroke-width="1"/>
+            <circle cx="0" cy="0" r="22" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+            <text x="0" y="32" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#3b82f6">L₂ Circle</text>
+          </g>
+          <!-- L_inf Square -->
+          <g transform="translate(235, 38)">
+            <line x1="-30" y1="0" x2="30" y2="0" stroke="#cbd5e1" stroke-width="1"/>
+            <line x1="0" y1="-30" x2="0" y2="30" stroke="#cbd5e1" stroke-width="1"/>
+            <rect x="-20" y="-20" width="40" height="40" fill="#f0fdf4" stroke="#10b981" stroke-width="1.8"/>
+            <text x="0" y="32" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#10b981">L∞ Square</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Unit Balls: L₁ Diamond (Sparse Vertices) vs L₂ Circle vs L∞ Box</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>x = np.<span class="fn">array</span>([<span class="num">3.0</span>, -<span class="num">4.0</span>])
+l1 = np.linalg.<span class="fn">norm</span>(x, ord=<span class="num">1</span>)        <span class="cm"># |3| + |-4| = 7.0</span>
+l2 = np.linalg.<span class="fn">norm</span>(x, ord=<span class="num">2</span>)        <span class="cm"># sqrt(9 + 16) = 5.0</span>
+linf = np.linalg.<span class="fn">norm</span>(x, ord=np.inf) <span class="cm"># max(|3|, |-4|) = 4.0</span>
+l0_approx = np.<span class="fn">count_nonzero</span>(x)       <span class="cm"># 2 non-zero elements</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Why L1 Induces Sparsity (Geometry of Corners):</strong> Contour lines of quadratic loss intersect the sharp corners of the \(L_1\) diamond precisely on coordinate axes where weights equal zero (\(w_i = 0\)). The smooth \(L_2\) circle has no sharp corners, so weights shrink towards zero but rarely become exactly zero.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Matrix Multiplication & GEMM Architecture -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Matrix Multiplication & GEMM Architecture</span>
+        <span class="card-tag">Matrix Algebra</span>
+      </div>
+      <p class="def-text">For \(\mathbf{A} \in \mathbb{R}^{m \times k}\) and \(\mathbf{B} \in \mathbb{R}^{k \times n}\), their product \(\mathbf{C} = \mathbf{A}\mathbf{B} \in \mathbb{R}^{m \times n}\) computes each entry as the dot product between row \(i\) of \(\mathbf{A}\) and column \(j\) of \(\mathbf{B}\). Matrix multiplication is associative \(\mathbf{A(BC)} = \mathbf{(AB)C}\), distributive, but strictly <strong>non-commutative</strong> (\(\mathbf{AB} 
+e \mathbf{BA}\)). GEMM (General Matrix Multiply) forms \(\approx 95\%\) of deep learning compute.</p>
+      <div class="formula-box">
+        $$C_{ij} = \sum_{r=1}^k A_{ir} B_{rj} = \mathbf{a}_{i,:}^T \mathbf{b}_{:,j}, \quad [m \times k] \times [k \times n] \to [m \times n], \quad \mathcal{O}(mkn) \text{ operations}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Matrix A -->
+          <rect x="20" y="15" width="55" height="45" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="47" y="28" font-size="8.5" text-anchor="middle" fill="#1e293b" font-weight="bold">A (m×k)</text>
+          <rect x="22" y="34" width="51" height="12" rx="2" fill="#dbeafe" stroke="#2563eb" stroke-width="1.2"/>
+          <text x="47" y="43" font-size="8" text-anchor="middle" fill="#1e40af">Row i</text>
+          <!-- Multiplication Sign -->
+          <text x="85" y="42" font-size="14" text-anchor="middle" fill="#64748b" font-weight="bold">×</text>
+          <!-- Matrix B -->
+          <rect x="98" y="15" width="60" height="45" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="128" y="28" font-size="8.5" text-anchor="middle" fill="#1e293b" font-weight="bold">B (k×n)</text>
+          <rect x="122" y="17" width="12" height="41" rx="2" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="128" y="52" font-size="7.5" text-anchor="middle" fill="#6b21a8" transform="rotate(-90 128 52)">Col j</text>
+          <!-- Equals -->
+          <text x="170" y="42" font-size="14" text-anchor="middle" fill="#64748b" font-weight="bold">=</text>
+          <!-- Matrix C -->
+          <rect x="183" y="15" width="65" height="45" rx="3" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+          <text x="215" y="28" font-size="8.5" text-anchor="middle" fill="#1e293b" font-weight="bold">C (m×n)</text>
+          <rect x="210" y="34" width="12" height="12" rx="2" fill="#bbf7d0" stroke="#059669" stroke-width="1.5"/>
+          <text x="216" y="43" font-size="7.5" text-anchor="middle" fill="#065f46" font-weight="bold">C_ij</text>
+        </svg>
+        <div class="diagram-caption">Row-by-Column Dot Product Matrix Multiplication Layout</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>A = np.<span class="fn">array</span>([[<span class="num">1</span>, <span class="num">2</span>], [<span class="num">3</span>, <span class="num">4</span>], [<span class="num">5</span>, <span class="num">6</span>]])  <span class="cm"># (3, 2)</span>
+B = np.<span class="fn">array</span>([[<span class="num">7</span>, <span class="num">8</span>, <span class="num">9</span>], [<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>]])  <span class="cm"># (2, 3)</span>
+C = A @ B                        <span class="cm"># (3, 3) algebraic GEMM</span>
+C_matmul = np.<span class="fn">matmul</span>(A, B)      <span class="cm"># Identical to A @ B</span>
+<span class="cm"># NOTE: A * B is Hadamard (element-wise), NOT matrix product!</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Algebraic (@) vs Element-wise (*) Multiplication:</strong> Writing <code>A * B</code> executes element-wise multiplication with broadcasting, requiring compatible shapes. Matrix multiplication requires inner dimensions to match (\(k = k\)) and must be written with the <code>@</code> operator or <code>np.matmul()</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Transpose & Matrix Symmetries -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Transpose & Matrix Symmetries</span>
+        <span class="card-tag">Matrix Operations</span>
+      </div>
+      <p class="def-text">The <strong>transpose</strong> \(\mathbf{A}^T\) swaps rows and columns: \((\mathbf{A}^T)_{ij} = A_{ji}\). Reversal rule holds for products: \((\mathbf{AB})^T = \mathbf{B}^T \mathbf{A}^T\). A square matrix is <strong>symmetric</strong> if \(\mathbf{A} = \mathbf{A}^T\) and <strong>skew-symmetric</strong> if \(\mathbf{A} = -\mathbf{A}^T\). In Transformer self-attention, transpose enables computing pairwise query-key alignment matrices: \(\mathbf{S} = \mathbf{Q}\mathbf{K}^T\).</p>
+      <div class="formula-box">
+        $$(\mathbf{A}\mathbf{B})^T = \mathbf{B}^T \mathbf{A}^T, \quad (\mathbf{A}^T)^{-1} = (\mathbf{A}^{-1})^T, \quad \text{Attention}(\mathbf{Q},\mathbf{K}) = \text{softmax}\left(\frac{\mathbf{Q}\mathbf{K}^T}{\sqrt{d_k}}\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Original Matrix -->
+          <g transform="translate(30, 15)">
+            <rect x="0" y="0" width="60" height="45" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+            <text x="30" y="14" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#1e40af">Matrix A</text>
+            <text x="15" y="30" font-size="8.5" text-anchor="middle" fill="#0284c7">A₁₂</text>
+            <text x="45" y="38" font-size="8.5" text-anchor="middle" fill="#d97706">A₂₁</text>
+            <line x1="5" y1="5" x2="55" y2="40" stroke="#64748b" stroke-width="1" stroke-dasharray="2,2"/>
+          </g>
+          <!-- Reflection arrow -->
+          <path d="M 110 37 L 160 37" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="135" y="30" font-size="8.5" text-anchor="middle" fill="#0284c7" font-weight="bold">Swap i ↔ j</text>
+          <!-- Transposed Matrix -->
+          <g transform="translate(180, 15)">
+            <rect x="0" y="0" width="60" height="45" rx="3" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+            <text x="30" y="14" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#065f46">Matrix Aᵀ</text>
+            <text x="15" y="30" font-size="8.5" text-anchor="middle" fill="#d97706">A₂₁</text>
+            <text x="45" y="38" font-size="8.5" text-anchor="middle" fill="#0284c7">A₁₂</text>
+            <line x1="5" y1="5" x2="55" y2="40" stroke="#64748b" stroke-width="1" stroke-dasharray="2,2"/>
+          </g>
+        </svg>
+        <div class="diagram-caption">Transpose Reflects Matrix Entries Across the Main Diagonal</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>A = np.<span class="fn">array</span>([[<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>], [<span class="num">4</span>, <span class="num">5</span>, <span class="num">6</span>]])  <span class="cm"># Shape (2, 3)</span>
+At = A.T                           <span class="cm"># Shape (3, 2)</span>
+Gram = A @ A.T                     <span class="cm"># Symmetric (2, 2)</span>
+is_sym = np.<span class="fn">allclose</span>(Gram, Gram.T)  <span class="cm"># True: (AA^T)^T = AA^T</span>
+<span class="cm"># Self-attention similarity matrix: Q (N, d) @ K.T (d, N) -> (N, N)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Gram Matrix AAᵀ is Always Symmetric & Positive Semi-Definite:</strong> The Gram matrix \(\mathbf{G} = \mathbf{X}\mathbf{X}^T\) or covariance \(\mathbf{C} = \mathbf{X}^T\mathbf{X}\) is always symmetric and positive semi-definite (PSD). Its eigenvalues are real and non-negative, enabling stable eigendecomposition.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Identity, Inverse & Linear Solvers -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Identity, Inverse & Linear Solvers</span>
+        <span class="card-tag">Matrix Inversion</span>
+      </div>
+      <p class="def-text">The <strong>identity matrix</strong> \(\mathbf{I}_n\) is the neutral multiplicative element. A square matrix \(\mathbf{A}\) is <strong>invertible</strong> (non-singular) if there exists \(\mathbf{A}^{-1}\) such that \(\mathbf{A}\mathbf{A}^{-1} = \mathbf{A}^{-1}\mathbf{A} = \mathbf{I}\). Invertibility requires non-zero determinant (\(\det(\mathbf{A}) 
+e 0\)) and full rank. For systems \(\mathbf{Ax}=\mathbf{b}\), solution is \(\mathbf{x} = \mathbf{A}^{-1}\mathbf{b}\).</p>
+      <div class="formula-box">
+        $$\mathbf{A} \mathbf{A}^{-1} = \mathbf{I}_n, \quad (\mathbf{A}\mathbf{B})^{-1} = \mathbf{B}^{-1}\mathbf{A}^{-1}, \quad \mathbf{A}\mathbf{x} = \mathbf{b} \iff \mathbf{x} = \mathbf{A}^{-1}\mathbf{b}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Invertible Transform -->
+          <g transform="translate(45, 38)">
+            <circle cx="0" cy="0" r="22" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="0" y="4" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#1e40af">Space R²</text>
+          </g>
+          <path d="M 75 30 Q 140 10 200 30" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="140" y="16" font-size="8.5" text-anchor="middle" fill="#0284c7" font-weight="bold">Action: A</text>
+          <!-- Inverse Transform -->
+          <path d="M 200 46 Q 140 66 75 46" fill="none" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+          <text x="140" y="66" font-size="8.5" text-anchor="middle" fill="#047857" font-weight="bold">Inverse: A⁻¹</text>
+          <g transform="translate(230, 38)">
+            <ellipse cx="0" cy="0" rx="26" ry="16" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+            <text x="0" y="4" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#065f46">Transformed</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Invertible Mapping Preserves Dimension (Bijective Space Morphism)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>A = np.<span class="fn">array</span>([[<span class="num">2.0</span>, <span class="num">1.0</span>], [<span class="num">1.0</span>, <span class="num">3.0</span>]])
+b = np.<span class="fn">array</span>([<span class="num">4.0</span>, <span class="num">7.0</span>])
+<span class="cm"># BAD PRACTICE: x = np.linalg.inv(A) @ b (Slow & Numerically Unstable)</span>
+<span class="cm"># PRODUCTION PRACTICE: Use LAPACK linear solver (LU decomposition)</span>
+x = np.linalg.<span class="fn">solve</span>(A, b)         <span class="cm"># Returns array([1., 2.])</span>
+cond = np.linalg.<span class="fn">cond</span>(A)           <span class="cm"># Condition number: ~2.6 (Well-conditioned)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Never Invert Matrices in Production: Use np.linalg.solve():</strong> Computing <code>np.linalg.inv(A) @ b</code> performs redundant operations and amplifies floating-point rounding errors. <code>np.linalg.solve()</code> uses direct LU/Cholesky factorization, running \(3\times\) faster and maintaining optimal numerical stability.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Determinants & Volume Distortion -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Determinants & Volume Distortion</span>
+        <span class="card-tag">Matrix Invariants</span>
+      </div>
+      <p class="def-text">The <strong>determinant</strong> \(\det(\mathbf{A}) \in \mathbb{R}\) measures the scaling factor by which a linear transformation alters the volume of an \(n\)-dimensional geometric region. If \(\det(\mathbf{A}) = 0\), the transformation squashes space into a lower dimension (singular matrix, non-invertible). The sign of \(\det(\mathbf{A})\) indicates orientation preservation (\(>0\)) or reversal (\(<0\), mirror reflection). Multiplicative property: \(\det(\mathbf{AB}) = \det(\mathbf{A})\det(\mathbf{B})\).</p>
+      <div class="formula-box">
+        $$\det\begin{bmatrix} a & b \\ c & d \end{bmatrix} = ad - bc, \quad \det(\mathbf{A}\mathbf{B}) = \det(\mathbf{A})\det(\mathbf{B}), \quad \det(\mathbf{A}) = \prod_{i=1}^n \lambda_i$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Unit Square -->
+          <g transform="translate(30, 20)">
+            <rect x="0" y="0" width="35" height="35" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+            <text x="17" y="22" font-size="8.5" text-anchor="middle" fill="#0369a1" font-weight="bold">Area = 1</text>
+            <text x="17" y="48" font-size="8" text-anchor="middle" fill="#64748b">Unit Square</text>
+          </g>
+          <!-- Transform Arrow -->
+          <path d="M 85 37 L 135 37" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="110" y="30" font-size="8.5" text-anchor="middle" fill="#0284c7" font-weight="bold">Matrix A</text>
+          <!-- Tilted Parallelogram -->
+          <g transform="translate(160, 15)">
+            <polygon points="0,35 45,35 65,5 20,5" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+            <text x="32" y="24" font-size="8.5" text-anchor="middle" fill="#b45309" font-weight="bold">Area = |det(A)|</text>
+            <text x="32" y="52" font-size="8" text-anchor="middle" fill="#64748b">Tilted Parallelogram</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Linear Transform Stretches Unit Area by Factor |det(A)|</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>A = np.<span class="fn">array</span>([[<span class="num">3.0</span>, <span class="num">1.0</span>], [<span class="num">0.0</span>, <span class="num">2.0</span>]])
+det = np.linalg.<span class="fn">det</span>(A)             <span class="cm"># 3*2 - 1*0 = 6.0</span>
+<span class="cm"># For high dimensions: Avoid underflow using log-determinant</span>
+sign, logdet = np.linalg.<span class="fn">slogdet</span>(A)  <span class="cm"># sign=1, logdet=ln(6)</span>
+<span class="cm"># Gaussian log-likelihood uses logdet to prevent numeric underflow!</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Use slogdet() to Prevent Catastrophic Floating Underflow:</strong> In high dimensions (\(D > 100\)), calculating \(\det(\mathbf{A})\) directly causes floating-point overflow or underflows to \(0.0\). In multivariate Gaussians, always compute log-determinant via <code>np.linalg.slogdet()</code>!</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Matrix Rank & Dimensionality Collapse -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Matrix Rank & Dimensionality Collapse</span>
+        <span class="card-tag">Vector Subspaces</span>
+      </div>
+      <p class="def-text">The <strong>rank</strong> \(\text{rank}(\mathbf{A})\) is the maximal number of linearly independent columns (or rows). Column rank equals row rank: \(\text{rank}(\mathbf{A}) \le \min(m, n)\). A matrix is <strong>full rank</strong> if rank equals \(\min(m, n)\); otherwise it is <strong>rank-deficient</strong>. Rank reveals data redundancy: if \(\text{rank}(\mathbf{X}) < D\), features are perfectly collinear, causing ordinary least squares to become ill-posed.</p>
+      <div class="formula-box">
+        $$\text{rank}(\mathbf{A}) + \text{nullity}(\mathbf{A}) = n \quad (\text{Rank-Nullity Theorem}), \quad \mathbf{A} \in \mathbb{R}^{m \times n}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- 3D Cube -->
+          <g transform="translate(30, 18)">
+            <polygon points="10,35 35,35 45,20 20,20" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+            <polygon points="10,35 10,15 20,0 20,20" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+            <polygon points="20,0 45,0 45,20 20,20" fill="#bfdbfe" stroke="#3b82f6" stroke-width="1"/>
+            <text x="25" y="47" font-size="8" text-anchor="middle" fill="#1e40af" font-weight="bold">Rank 3 (Volume)</text>
+          </g>
+          <path d="M 85 32 L 115 32" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <!-- 2D Plane -->
+          <g transform="translate(125, 18)">
+            <polygon points="5,35 45,35 55,10 15,10" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+            <text x="30" y="47" font-size="8" text-anchor="middle" fill="#6b21a8" font-weight="bold">Rank 2 (Plane)</text>
+          </g>
+          <path d="M 190 32 L 215 32" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <!-- 1D Line -->
+          <g transform="translate(225, 18)">
+            <line x1="5" y1="35" x2="45" y2="10" stroke="#ef4444" stroke-width="2.5"/>
+            <text x="25" y="47" font-size="8" text-anchor="middle" fill="#b91c1c" font-weight="bold">Rank 1 (Line)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Dimensionality Collapse: Full Rank (3D) to Rank-Deficient (2D Plane & 1D Line)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>A = np.<span class="fn">array</span>([[<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>], [<span class="num">2</span>, <span class="num">4</span>, <span class="num">6</span>], [<span class="num">0</span>, <span class="num">1</span>, <span class="num">5</span>]])  <span class="cm"># Row 2 = 2 * Row 1</span>
+r = np.linalg.<span class="fn">matrix_rank</span>(A)       <span class="cm"># rank = 2 (Deficient, max was 3)</span>
+<span class="cm"># Low-rank approximation via SVD:</span>
+U, S, Vt = np.linalg.<span class="fn">svd</span>(A)
+A_rank1 = S[<span class="num">0</span>] * np.<span class="fn">outer</span>(U[:, <span class="num">0</span>], Vt[<span class="num">0</span>, :])  <span class="cm"># Best rank-1 fit</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Low-Rank Matrix Factorization (LoRA & Recommendation):</strong> Matrix completion (Netflix prize) and LoRA (parameter-efficient LLM fine-tuning) approximate high-dimensional weight updates \(\Delta \mathbf{W} \in \mathbb{R}^{d \times k}\) as the product of low-rank matrices \(\mathbf{B}\mathbf{A}\) with rank \(r \ll d\), compressing millions of parameters to a few thousand!</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Linear Independence, Basis & Span -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Linear Independence, Basis & Span</span>
+        <span class="card-tag">Vector Subspaces</span>
+      </div>
+      <p class="def-text">A set of vectors \(\{\mathbf{v}_1, \dots, \mathbf{v}_k\}\) is <strong>linearly independent</strong> if no vector can be written as a linear combination of the others: \(\sum c_i \mathbf{v}_i = \mathbf{0} \implies c_i = 0\, \forall i\). The <strong>span</strong> is the set of all possible linear combinations. A <strong>basis</strong> is a minimal spanning set of linearly independent vectors; the number of basis vectors defines the <strong>dimension</strong> of the subspace.</p>
+      <div class="formula-box">
+        $$c_1 \mathbf{v}_1 + c_2 \mathbf{v}_2 + \dots + c_k \mathbf{v}_k = \mathbf{0} \iff c_1 = c_2 = \dots = c_k = 0, \quad \text{span}(\mathcal{V}) = \left\{ \sum_{i=1}^k c_i \mathbf{v}_i \mid c_i \in \mathbb{R} \right\}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Independent Basis -->
+          <g transform="translate(50, 40)">
+            <line x1="0" y1="0" x2="45" y2="0" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow)"/>
+            <line x1="0" y1="0" x2="25" y2="-30" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arrow-purple)"/>
+            <polygon points="0,0 45,0 70,-30 25,-30" fill="#f0fdf4" opacity="0.6"/>
+            <text x="35" y="16" font-size="8" text-anchor="middle" fill="#047857" font-weight="bold">Independent: Spans R²</text>
+          </g>
+          <!-- Dependent Vectors -->
+          <g transform="translate(190, 40)">
+            <line x1="-35" y1="15" x2="45" y2="-20" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="2,2"/>
+            <line x1="0" y1="0" x2="25" y2="-11" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow)"/>
+            <line x1="0" y1="0" x2="50" y2="-22" stroke="#b91c1c" stroke-width="2.5" marker-end="url(#arrow)"/>
+            <text x="15" y="16" font-size="8" text-anchor="middle" fill="#b91c1c" font-weight="bold">Dependent: Stuck on 1D Line</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Linearly Independent Vectors Span 2D Surface vs Collinear Redundancy</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>V = np.<span class="fn">array</span>([[<span class="num">1</span>, <span class="num">0</span>, <span class="num">2</span>], [<span class="num">0</span>, <span class="num">1</span>, <span class="num">1</span>], [<span class="num">1</span>, <span class="num">1</span>, <span class="num">3</span>]])  <span class="cm"># Col 3 = Col 1 + Col 2</span>
+is_independent = (np.linalg.<span class="fn">matrix_rank</span>(V) == V.shape[<span class="num">1</span>])
+<span class="fn">print</span>(<span class="str">"Independent?"</span>, is_independent)  <span class="cm"># False!</span>
+<span class="cm"># Collinear features cause multi-collinearity: inflates variance in OLS</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Multi-Collinearity Destroys Regression Interpretability:</strong> Linearly dependent features make \(\mathbf{X}^T\mathbf{X}\) singular, preventing inversion. Even near-collinear features make \(\mathbf{X}^T\mathbf{X}\) ill-conditioned, causing model weights to explode into wildly oscillating, uninterpretable values.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Null Space & Column Space (Strang's 4 Subspaces) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Null Space & Column Space (Strang's 4 Subspaces)</span>
+        <span class="card-tag">Fundamental Theorem</span>
+      </div>
+      <p class="def-text">The <strong>Fundamental Theorem of Linear Algebra</strong> states that any matrix \(\mathbf{A} \in \mathbb{R}^{m \times n}\) decomposes input and output spaces into 4 orthogonal subspaces: <strong>Column Space</strong> \(\mathcal{C}(\mathbf{A})\) (range of \(\mathbf{A}\)), <strong>Null Space</strong> \(\mathcal{N}(\mathbf{A})\) (solutions to \(\mathbf{Ax}=\mathbf{0}\)), <strong>Row Space</strong> \(\mathcal{C}(\mathbf{A}^T)\), and <strong>Left Null Space</strong> \(\mathcal{N}(\mathbf{A}^T)\). Crucially, \(\mathcal{C}(\mathbf{A}^T) \perp \mathcal{N}(\mathbf{A})\) in \(\mathbb{R}^n\) and \(\mathcal{C}(\mathbf{A}) \perp \mathcal{N}(\mathbf{A}^T)\) in \(\mathbb{R}^m\).</p>
+      <div class="formula-box">
+        $$\mathcal{N}(\mathbf{A}) = \{\mathbf{x} \in \mathbb{R}^n \mid \mathbf{A}\mathbf{x} = \mathbf{0}\}, \quad \mathcal{C}(\mathbf{A}) = \{\mathbf{A}\mathbf{x} \mid \mathbf{x} \in \mathbb{R}^n\}, \quad \mathbb{R}^n = \mathcal{C}(\mathbf{A}^T) \oplus \mathcal{N}(\mathbf{A})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- R^n Domain -->
+          <g transform="translate(15, 10)">
+            <rect x="0" y="0" width="85" height="52" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+            <text x="42" y="14" font-size="8" text-anchor="middle" font-weight="bold" fill="#1e40af">Domain Rⁿ</text>
+            <rect x="5" y="20" width="75" height="13" rx="2" fill="#dbeafe"/>
+            <text x="42" y="30" font-size="7.5" text-anchor="middle" fill="#1d4ed8">Row Space C(Aᵀ)</text>
+            <rect x="5" y="35" width="75" height="13" rx="2" fill="#f1f5f9"/>
+            <text x="42" y="45" font-size="7.5" text-anchor="middle" fill="#475569">Null Space N(A)</text>
+          </g>
+          <!-- Mapping Arrow -->
+          <path d="M 108 36 L 165 36" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="136" y="28" font-size="9" text-anchor="middle" font-weight="bold" fill="#0284c7">A</text>
+          <!-- R^m Codomain -->
+          <g transform="translate(175, 10)">
+            <rect x="0" y="0" width="90" height="52" rx="4" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+            <text x="45" y="14" font-size="8" text-anchor="middle" font-weight="bold" fill="#6b21a8">Codomain Rᵐ</text>
+            <rect x="5" y="20" width="80" height="13" rx="2" fill="#f3e8ff"/>
+            <text x="45" y="30" font-size="7.5" text-anchor="middle" fill="#7c3aed">Col Space C(A)</text>
+            <rect x="5" y="35" width="80" height="13" rx="2" fill="#f1f5f9"/>
+            <text x="45" y="45" font-size="7.5" text-anchor="middle" fill="#475569">Left Null N(Aᵀ)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Strang's 4 Fundamental Subspaces: Orthogonal Complements in Domain and Codomain</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> scipy.linalg <span class="kw">import</span> null_space
+A = np.<span class="fn">array</span>([[<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>], [<span class="num">2</span>, <span class="num">4</span>, <span class="num">6</span>]])    <span class="cm"># (2, 3) matrix</span>
+ns = <span class="fn">null_space</span>(A)                   <span class="cm"># Basis for N(A), shape (3, 2)</span>
+<span class="cm"># Verification: Ax = 0 for any null space basis vector</span>
+residual = A @ ns[:, <span class="num">0</span>]             <span class="cm"># [0., 0.]</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Null Space in Model Indeterminacy:</strong> If weights \(\mathbf{w}\) satisfy a model and \(\mathbf{v} \in \mathcal{N}(\mathbf{X})\), then \(\mathbf{X}(\mathbf{w} + \mathbf{v}) = \mathbf{X}\mathbf{w} + \mathbf{0} = \hat{\mathbf{y}}\). Any perturbation in the null space yields identical predictions! Weight regularization (\(L_2\)) fixes this by selecting the unique solution with minimal norm.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Eigenvalues & Eigenvectors -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Eigenvalues & Eigenvectors</span>
+        <span class="card-tag">Spectral Theory</span>
+      </div>
+      <p class="def-text">For a square matrix \(\mathbf{A} \in \mathbb{R}^{n \times n}\), an <strong>eigenvector</strong> \(\mathbf{v} 
+e \mathbf{0}\) is a direction that is purely scaled (not rotated) by \(\mathbf{A}\): \(\mathbf{Av} = \lambda \mathbf{v}\), where scalar \(\lambda\) is the <strong>eigenvalue</strong>. Found via characteristic equation \(\det(\mathbf{A} - \lambda \mathbf{I}) = 0\). If \(\mathbf{A}\) has \(n\) linearly independent eigenvectors, it can be diagonalized: \(\mathbf{A} = \mathbf{V}\mathbf{\Lambda}\mathbf{V}^{-1}\).</p>
+      <div class="formula-box">
+        $$\mathbf{A}\mathbf{v} = \lambda \mathbf{v} \iff (\mathbf{A} - \lambda \mathbf{I})\mathbf{v} = \mathbf{0}, \quad \mathbf{A} = \mathbf{V} \mathbf{\Lambda} \mathbf{V}^{-1}, \quad \mathbf{\Lambda} = \text{diag}(\lambda_1, \dots, \lambda_n)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="40" x2="260" y2="40" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Rotated generic vector -->
+          <line x1="140" y1="40" x2="190" y2="15" stroke="#94a3b8" stroke-width="1.5"/>
+          <path d="M 190 15 Q 195 28 200 35" fill="none" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="2,2"/>
+          <text x="210" y="24" font-size="8" fill="#ef4444">Rotated: Not Eigen</text>
+          <!-- Eigenvector v1 -->
+          <line x1="40" y1="65" x2="240" y2="15" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <line x1="140" y1="40" x2="180" y2="30" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrow)"/>
+          <text x="160" y="24" font-size="8.5" font-weight="bold" fill="#0284c7">v₁</text>
+          <line x1="140" y1="40" x2="230" y2="17.5" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+          <text x="215" y="13" font-size="8.5" font-weight="bold" fill="#047857">Av₁ = λ₁v₁</text>
+        </svg>
+        <div class="diagram-caption">Eigenvectors Maintain Invariant Direction Under Transformation Action A</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>A = np.<span class="fn">array</span>([[<span class="num">4.0</span>, <span class="num">1.0</span>], [<span class="num">2.0</span>, <span class="num">3.0</span>]])
+eigenvals, eigenvecs = np.linalg.<span class="fn">eig</span>(A)
+<span class="cm"># Verification for first eigenpair:</span>
+lam0, v0 = eigenvals[<span class="num">0</span>], eigenvecs[:, <span class="num">0</span>]
+np.<span class="fn">allclose</span>(A @ v0, lam0 * v0)    <span class="cm"># True!</span>
+<span class="cm"># For symmetric matrices, ALWAYS use eigh (guarantees real orthogonal basis)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Use eigh() for Real Symmetric Matrices (Covariance / Hessians):</strong> <code>np.linalg.eig()</code> is a general non-symmetric solver that may return complex numbers with machine precision noise. For symmetric matrices (covariance, kernel, Hessians), always use <code>np.linalg.eigh()</code>, which is faster, numerically stable, and guarantees real eigenvalues and orthonormal eigenvectors.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Singular Value Decomposition (SVD) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Singular Value Decomposition (SVD)</span>
+        <span class="card-tag">Matrix Factorization</span>
+      </div>
+      <p class="def-text">The <strong>SVD</strong> is the crown jewel of linear algebra, factoring ANY matrix \(\mathbf{A} \in \mathbb{R}^{m \times n}\) into \(\mathbf{A} = \mathbf{U}\mathbf{\Sigma}\mathbf{V}^T\). \(\mathbf{U} \in \mathbb{R}^{m \times m}\) contains left-singular vectors (eigenvectors of \(\mathbf{AA}^T\)), \(\mathbf{V} \in \mathbb{R}^{n \times n}\) contains right-singular vectors (eigenvectors of \(\mathbf{A}^T\mathbf{A}\)), and \(\mathbf{\Sigma}\) contains non-negative singular values \(\sigma_1 \ge \sigma_2 \ge \dots \ge 0\). Geometrically: <em>Rotation \(\to\) Scaling \(\to\) Rotation</em>.</p>
+      <div class="formula-box">
+        $$\mathbf{A} = \mathbf{U} \mathbf{\Sigma} \mathbf{V}^T = \sum_{i=1}^r \sigma_i \mathbf{u}_i \mathbf{v}_i^T, \quad \mathbf{U}^T\mathbf{U} = \mathbf{I}, \quad \mathbf{V}^T\mathbf{V} = \mathbf{I}, \quad \sigma_i = \sqrt{\lambda_i(\mathbf{A}^T\mathbf{A})}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Step 1: Unit Sphere -->
+          <g transform="translate(30, 38)">
+            <circle cx="0" cy="0" r="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+            <text x="0" y="3" font-size="7" text-anchor="middle" fill="#1e40af">Unit Ball</text>
+            <text x="0" y="28" font-size="7.5" text-anchor="middle" fill="#64748b">x ∈ Rⁿ</text>
+          </g>
+          <path d="M 55 38 L 85 38" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="70" y="30" font-size="8" text-anchor="middle" fill="#0284c7" font-weight="bold">Vᵀ</text>
+          <!-- Step 2: Aligned Ellipse -->
+          <g transform="translate(115, 38)">
+            <ellipse cx="0" cy="0" rx="24" ry="12" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+            <text x="0" y="3" font-size="7" text-anchor="middle" fill="#6b21a8">Scaled (Σ)</text>
+            <text x="0" y="28" font-size="7.5" text-anchor="middle" fill="#64748b">σ₁ ≥ σ₂</text>
+          </g>
+          <path d="M 145 38 L 175 38" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="160" y="30" font-size="8" text-anchor="middle" fill="#0284c7" font-weight="bold">U</text>
+          <!-- Step 3: Rotated Hyperellipsoid -->
+          <g transform="translate(215, 38)">
+            <ellipse cx="0" cy="0" rx="25" ry="14" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2" transform="rotate(-25)"/>
+            <text x="0" y="3" font-size="7" text-anchor="middle" fill="#065f46">Ellipsoid</text>
+            <text x="0" y="28" font-size="7.5" text-anchor="middle" fill="#64748b">Ax ∈ Rᵐ</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Geometric Action of SVD: Rotate (Vᵀ) → Scale along Axes (Σ) → Rotate (U)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>A = np.<span class="fn">array</span>([[<span class="num">1.0</span>, <span class="num">2.0</span>], [<span class="num">3.0</span>, <span class="num">4.0</span>], [<span class="num">5.0</span>, <span class="num">6.0</span>]])  <span class="cm"># (3, 2)</span>
+U, S, Vt = np.linalg.<span class="fn">svd</span>(A, full_matrices=<span class="kw">False</span>)
+<span class="cm"># Shapes: U=(3, 2), S=(2,), Vt=(2, 2)</span>
+A_reconstructed = U @ np.<span class="fn">diag</span>(S) @ Vt
+np.<span class="fn">allclose</span>(A, A_reconstructed)  <span class="cm"># True! Exact reconstruction</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>NumPy Returns Vt (V Transpose), Not V!:</strong> <code>np.linalg.svd</code> returns <code>Vt</code>, which is already transposed! If writing low-rank reconstruction or projection \(\mathbf{X}\mathbf{V}\), take <code>Vt.T</code>. Forgetting this transposes your projection axes!</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Principal Component Analysis (PCA) via SVD -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Principal Component Analysis (PCA) via SVD</span>
+        <span class="card-tag">Dimensionality Reduction</span>
+      </div>
+      <p class="def-text"><strong>PCA</strong> seeks orthogonal axes maximizing sample variance. Given zero-mean centered data \(\mathbf{X}_c \in \mathbb{R}^{N \times D}\), the sample covariance is \(\mathbf{C} = \frac{1}{N-1}\mathbf{X}_c^T \mathbf{X}_c\). Rather than forming \(\mathbf{C}\) directly, performing SVD on \(\mathbf{X}_c = \mathbf{U}\mathbf{\Sigma}\mathbf{V}^T\) reveals principal directions directly in the rows of \(\mathbf{V}^T\), with eigenvalues \(\lambda_i = \sigma_i^2 / (N-1)\). Projected data: \(\mathbf{Z} = \mathbf{X}_c \mathbf{V}_k\).</p>
+      <div class="formula-box">
+        $$\mathbf{C} = \frac{1}{N-1}\mathbf{X}_c^T \mathbf{X}_c = \mathbf{V} \left(\frac{\mathbf{\Sigma}^2}{N-1}\right) \mathbf{V}^T, \quad \mathbf{Z}_k = \mathbf{X}_c \mathbf{V}_k = \mathbf{U}_k \mathbf{\Sigma}_k, \quad \text{Explained Var} = \frac{\sigma_i^2}{\sum \sigma_j^2}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Scatter points -->
+          <g transform="translate(140, 38)">
+            <!-- Scatter Cloud -->
+            <ellipse cx="0" cy="0" rx="45" ry="18" fill="#eff6ff" stroke="#cbd5e1" stroke-dasharray="2,2" transform="rotate(-30)"/>
+            <circle cx="-25" cy="12" r="2" fill="#94a3b8"/>
+            <circle cx="-10" cy="5" r="2" fill="#94a3b8"/>
+            <circle cx="15" cy="-8" r="2" fill="#94a3b8"/>
+            <circle cx="28" cy="-15" r="2" fill="#94a3b8"/>
+            <!-- PC1 Axis -->
+            <line x1="-50" y1="28" x2="50" y2="-28" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrow)"/>
+            <text x="56" y="-24" font-size="8.5" font-weight="bold" fill="#0284c7">PC1 (Max Var)</text>
+            <!-- PC2 Axis -->
+            <line x1="-12" y1="-22" x2="12" y2="22" stroke="#8b5cf6" stroke-width="2.2" marker-end="url(#arrow-purple)"/>
+            <text x="18" y="24" font-size="8.5" font-weight="bold" fill="#8b5cf6">PC2 (Orthogonal)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">PCA Identifies Orthogonal Axes of Maximal Variance via SVD</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>X = np.<span class="fn">random</span>.<span class="fn">randn</span>(<span class="num">1000</span>, <span class="num">50</span>)      <span class="cm"># 1000 samples, 50 features</span>
+X_c = X - X.<span class="fn">mean</span>(axis=<span class="num">0</span>)            <span class="cm"># 1. ALWAYS ZERO-CENTER DATA!</span>
+U, S, Vt = np.linalg.<span class="fn">svd</span>(X_c, full_matrices=<span class="kw">False</span>)
+k = <span class="num">5</span>                              <span class="cm"># Top 5 components</span>
+X_pca = X_c @ Vt[:k].T             <span class="cm"># Project to 5D: (1000, 5)</span>
+var_exp = (S**<span class="num">2</span>) / np.<span class="fn">sum</span>(S**<span class="num">2</span>)       <span class="cm"># Variance ratios</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Forgetting to Center Data Breaks PCA Completely:</strong> If you fail to subtract column means (\(\mathbf{X} - \boldsymbol{\mu}\)) before running SVD, the first principal component \(\mathbf{v}_1\) will simply point toward the dataset's centroid offset from the origin instead of capturing true sample variance.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Ordinary Least Squares (OLS) & Normal Equations -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Ordinary Least Squares (OLS) & Normal Equations</span>
+        <span class="card-tag">Linear Regression</span>
+      </div>
+      <p class="def-text">When fitting linear models \(\mathbf{X}\boldsymbol{\beta} \approx \mathbf{y}\) where \(N > D\), no exact solution exists. Ordinary Least Squares minimizes the residual sum of squares \(\|\mathbf{y} - \mathbf{X}\boldsymbol{\beta}\|_2^2\). The residual vector \(\mathbf{e} = \mathbf{y} - \mathbf{X}\boldsymbol{\beta}\) must be orthogonal to the column space \(\mathcal{C}(\mathbf{X})\): \(\mathbf{X}^T(\mathbf{y} - \mathbf{X}\boldsymbol{\beta}) = \mathbf{0}\), yielding the celebrated <strong>Normal Equations</strong>.</p>
+      <div class="formula-box">
+        $$\mathbf{X}^T \mathbf{X} \boldsymbol{\beta}^* = \mathbf{X}^T \mathbf{y} \implies \boldsymbol{\beta}^* = (\mathbf{X}^T \mathbf{X})^{-1}\mathbf{X}^T \mathbf{y} = \mathbf{X}^\dagger \mathbf{y}, \quad \hat{\mathbf{y}} = \mathbf{X}\boldsymbol{\beta}^* = \mathbf{P}_{\mathbf{X}}\mathbf{y}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Col Space Plane -->
+          <polygon points="20,60 170,60 220,30 70,30" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="60" y="52" font-size="8.5" fill="#1e40af" font-weight="bold">Col Space C(X)</text>
+          <!-- Vector y -->
+          <line x1="100" y1="45" x2="160" y2="12" stroke="#8b5cf6" stroke-width="2.2" marker-end="url(#arrow-purple)"/>
+          <text x="135" y="16" font-size="9" font-weight="bold" fill="#8b5cf6">Target y</text>
+          <!-- Orthogonal Error -->
+          <line x1="160" y1="12" x2="160" y2="45" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="2,2"/>
+          <rect x="152" y="37" width="8" height="8" fill="none" stroke="#ef4444" stroke-width="1"/>
+          <text x="175" y="28" font-size="8.5" font-weight="bold" fill="#b91c1c">e = y - ŷ ⊥ C(X)</text>
+          <!-- Projected y_hat -->
+          <line x1="100" y1="45" x2="160" y2="45" stroke="#10b981" stroke-width="2.5" marker-end="url(#arrow-emerald)"/>
+          <text x="125" y="55" font-size="9" font-weight="bold" fill="#047857">ŷ = Xβ*</text>
+        </svg>
+        <div class="diagram-caption">Least Squares as Orthogonal Projection of Target y onto Column Space C(X)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>X = np.<span class="fn">array</span>([[<span class="num">1</span>, <span class="num">1</span>], [<span class="num">1</span>, <span class="num">2</span>], [<span class="num">1</span>, <span class="num">3</span>], [<span class="num">1</span>, <span class="num">4</span>]])  <span class="cm"># Design matrix</span>
+y = np.<span class="fn">array</span>([<span class="num">2.2</span>, <span class="num">2.8</span>, <span class="num">3.6</span>, <span class="num">4.5</span>])
+<span class="cm"># Direct pseudo-inverse / lstsq solver via QR/SVD:</span>
+beta, residuals, rank, s = np.linalg.<span class="fn">lstsq</span>(X, y, rcond=<span class="kw">None</span>)
+<span class="fn">print</span>(<span class="str">"Intercept & Slope:"</span>, beta)  <span class="cm"># ~[1.45, 0.75]</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Never Form (XᵀX)⁻¹ Directly: Condition Number Squaring:</strong> Directly calculating <code>inv(X.T @ X) @ X.T @ y</code> squares the matrix condition number: \(\kappa(\mathbf{X}^T\mathbf{X}) = [\kappa(\mathbf{X})]^2\). If \(\kappa(\mathbf{X}) = 10^8\), squaring it produces \(10^{16}\), instantly exceeding IEEE-754 double precision! Always use <code>np.linalg.lstsq</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: Orthogonal Projections & Projector Matrices -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Orthogonal Projections & Projector Matrices</span>
+        <span class="card-tag">Geometric Projections</span>
+      </div>
+      <p class="def-text">A <strong>projector matrix</strong> \(\mathbf{P}\) projects any vector \(\mathbf{y}\) onto subspace \(\mathcal{S}\). It is characterized algebraically by being <strong>idempotent</strong> (\(\mathbf{P}^2 = \mathbf{P}\), projecting twice changes nothing) and <strong>symmetric</strong> (\(\mathbf{P}^T = \mathbf{P}\) for orthogonal projections). The orthogonal complement projector is \(\mathbf{M} = \mathbf{I} - \mathbf{P}\). Every vector decomposes uniquely as \(\mathbf{y} = \mathbf{P}\mathbf{y} + (\mathbf{I}-\mathbf{P})\mathbf{y}\).</p>
+      <div class="formula-box">
+        $$\mathbf{P} = \mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T, \quad \mathbf{P}^2 = \mathbf{P}, \quad \mathbf{P}^T = \mathbf{P}, \quad (\mathbf{I}-\mathbf{P})\mathbf{y} \perp \mathbf{P}\mathbf{y}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Line / Subspace S -->
+          <line x1="20" y1="58" x2="250" y2="58" stroke="#0284c7" stroke-width="1.8"/>
+          <text x="240" y="52" font-size="8.5" fill="#0284c7" font-weight="bold">Subspace S</text>
+          <!-- Vector y -->
+          <line x1="50" y1="58" x2="160" y2="18" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arrow-purple)"/>
+          <text x="100" y="32" font-size="9" font-weight="bold" fill="#8b5cf6">y</text>
+          <!-- Projection drop -->
+          <line x1="160" y1="18" x2="160" y2="58" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <rect x="152" y="50" width="8" height="8" fill="none" stroke="#64748b" stroke-width="1"/>
+          <text x="180" y="36" font-size="8.5" font-weight="bold" fill="#b91c1c">(I - P)y ⊥ S</text>
+          <!-- Py vector -->
+          <line x1="50" y1="58" x2="160" y2="58" stroke="#10b981" stroke-width="3" marker-end="url(#arrow-emerald)"/>
+          <text x="105" y="69" font-size="9" font-weight="bold" fill="#047857">Py ∈ S</text>
+        </svg>
+        <div class="diagram-caption">Vector y Decomposes into Subspace Component Py and Orthogonal Residual (I-P)y</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>X = np.<span class="fn">array</span>([[<span class="num">1.0</span>], [<span class="num">2.0</span>], [<span class="num">2.0</span>]])    <span class="cm"># Subspace basis in R3</span>
+P = X @ np.linalg.<span class="fn">inv</span>(X.T @ X) @ X.T  <span class="cm"># Projection matrix (3, 3)</span>
+np.<span class="fn">allclose</span>(P @ P, P)               <span class="cm"># True: Idempotent</span>
+np.<span class="fn">allclose</span>(P.T, P)                 <span class="cm"># True: Symmetric</span>
+<span class="cm"># The trace of any projection matrix equals subspace dimension:</span>
+<span class="fn">print</span>(<span class="str">"Subspace Dim:"</span>, np.<span class="fn">trace</span>(P))    <span class="cm"># Exactly 1.0</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Eigenvalues of Projection Matrices Are Strictly 0 or 1:</strong> Because \(\mathbf{P}^2 = \mathbf{P}\), any eigenvalue must satisfy \(\lambda^2 = \lambda \implies \lambda \in \{0, 1\}\). The number of eigenvalues equal to 1 equals \(\text{rank}(\mathbf{P}) = \text{tr}(\mathbf{P})\), the dimension of the subspace!</span>
+      </div>
+    </div>
+
+    <!-- BOX 16: Gram-Schmidt & QR Decomposition -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> Gram-Schmidt & QR Decomposition</span>
+        <span class="card-tag">Orthogonal Factorization</span>
+      </div>
+      <p class="def-text">The <strong>Gram-Schmidt process</strong> orthogonalizes a set of linearly independent vectors by iteratively projecting each vector onto the span of preceding vectors and subtracting the projection. Matrix representation yields <strong>QR Decomposition</strong>: \(\mathbf{A} = \mathbf{Q}\mathbf{R}\), where \(\mathbf{Q} \in \mathbb{R}^{m \times n}\) has orthonormal columns (\(\mathbf{Q}^T\mathbf{Q} = \mathbf{I}\)) and \(\mathbf{R} \in \mathbb{R}^{n \times n}\) is upper-triangular.</p>
+      <div class="formula-box">
+        $$\mathbf{u}_k = \mathbf{a}_k - \sum_{j=1}^{k-1} (\mathbf{q}_j^T \mathbf{a}_k)\mathbf{q}_j, \quad \mathbf{q}_k = \frac{\mathbf{u}_k}{\|\mathbf{u}_k\|_2}, \quad \mathbf{A} = \mathbf{Q}\mathbf{R}, \quad \mathbf{R} = \mathbf{Q}^T\mathbf{A}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Step 1: a1 -> q1 -->
+          <g transform="translate(30, 48)">
+            <line x1="0" y1="0" x2="60" y2="0" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow)"/>
+            <text x="30" y="14" font-size="8" text-anchor="middle" font-weight="bold" fill="#0284c7">q₁ = a₁ / ||a₁||</text>
+          </g>
+          <!-- Step 2: a2 orthogonalized -->
+          <g transform="translate(140, 48)">
+            <line x1="0" y1="0" x2="60" y2="0" stroke="#cbd5e1" stroke-width="1.2"/>
+            <line x1="0" y1="0" x2="45" y2="-35" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"/>
+            <text x="52" y="-30" font-size="8" fill="#64748b">a₂</text>
+            <line x1="45" y1="-35" x2="45" y2="0" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="2,2"/>
+            <!-- Vector q2 -->
+            <line x1="0" y1="0" x2="0" y2="-35" stroke="#10b981" stroke-width="2.2" marker-end="url(#arrow-emerald)"/>
+            <text x="-15" y="-18" font-size="8" font-weight="bold" fill="#047857">q₂ ⊥ q₁</text>
+            <rect x="0" y="-8" width="8" height="8" fill="none" stroke="#64748b" stroke-width="1"/>
+          </g>
+        </svg>
+        <div class="diagram-caption">Sequential Orthogonalization: Stripping Parallel Projections to Create Orthonormal Basis</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>A = np.<span class="fn">array</span>([[<span class="num">1.0</span>, <span class="num">2.0</span>], [<span class="num">1.0</span>, <span class="num">0.0</span>], [<span class="num">0.0</span>, <span class="num">1.0</span>]])
+Q, R = np.linalg.<span class="fn">qr</span>(A)             <span class="cm"># Householder QR factorization</span>
+np.<span class="fn">allclose</span>(Q.T @ Q, np.<span class="fn">eye</span>(<span class="num">2</span>))       <span class="cm"># True: Orthonormal columns</span>
+<span class="cm"># Solving least squares via QR: Rx = Q^T y (Fast Back-substitution)</span>
+y = np.<span class="fn">array</span>([<span class="num">1.0</span>, <span class="num">2.0</span>, <span class="num">3.0</span>])
+x = np.linalg.<span class="fn">solve</span>(R, Q.T @ y)     <span class="cm"># No matrix inversion!</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>QR is the Gold Standard for Solving Least Squares:</strong> Instead of forming \(\mathbf{X}^T\mathbf{X}\), QR factors \(\mathbf{X} = \mathbf{Q}\mathbf{R}\). The normal equations become \(\mathbf{R}^T\mathbf{Q}^T\mathbf{Q}\mathbf{R}\boldsymbol{\beta} = \mathbf{R}^T\mathbf{Q}^T\mathbf{y} \implies \mathbf{R}\boldsymbol{\beta} = \mathbf{Q}^T\mathbf{y}\). Since \(\mathbf{R}\) is triangular, this solves via fast back-substitution without squaring the condition number!</span>
+      </div>
+    </div>
+
+    <!-- BOX 17: Matrix Trace & Cyclic Invariance -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Matrix Trace & Cyclic Invariance</span>
+        <span class="card-tag">Matrix Invariants</span>
+      </div>
+      <p class="def-text">The <strong>trace</strong> \(\text{tr}(\mathbf{A}) = \sum_{i=1}^n A_{ii}\) is the sum of diagonal entries of a square matrix. Fundamental invariant: equals the sum of eigenvalues \(\text{tr}(\mathbf{A}) = \sum \lambda_i\). The trace satisfies <strong>cyclic commutativity</strong>: \(\text{tr}(\mathbf{ABC}) = \text{tr}(\mathbf{BCA}) = \text{tr}(\mathbf{CAB})\). Powers the Frobenius norm \(\|\mathbf{A}\|_F^2 = \text{tr}(\mathbf{A}^T\mathbf{A})\) and multivariate normal log-likelihoods.</p>
+      <div class="formula-box">
+        $$\text{tr}(\mathbf{A}) = \sum_{i=1}^n A_{ii} = \sum_{i=1}^n \lambda_i, \quad \text{tr}(\mathbf{A}\mathbf{B}\mathbf{C}) = \text{tr}(\mathbf{B}\mathbf{C}\mathbf{A}) = \text{tr}(\mathbf{C}\mathbf{A}\mathbf{B}), \quad \|\mathbf{A}\|_F^2 = \text{tr}(\mathbf{A}^T\mathbf{A})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Trace Diagonal Highlighting -->
+          <g transform="translate(35, 15)">
+            <rect x="0" y="0" width="55" height="45" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+            <rect x="5" y="4" width="12" height="10" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/>
+            <rect x="22" y="17" width="12" height="10" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/>
+            <rect x="38" y="30" width="12" height="10" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/>
+            <text x="28" y="53" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#1e40af">Sum of Diagonals</text>
+          </g>
+          <!-- Cyclic Permutation Ring -->
+          <g transform="translate(180, 36)">
+            <circle cx="0" cy="0" r="22" fill="none" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="3,3"/>
+            <circle cx="0" cy="-22" r="7" fill="#e0f2fe" stroke="#0284c7"/>
+            <text x="0" y="-19" font-size="8" text-anchor="middle" font-weight="bold" fill="#0369a1">A</text>
+            <circle cx="19" cy="11" r="7" fill="#f3e8ff" stroke="#7c3aed"/>
+            <text x="19" y="14" font-size="8" text-anchor="middle" font-weight="bold" fill="#6b21a8">B</text>
+            <circle cx="-19" cy="11" r="7" fill="#f0fdf4" stroke="#10b981"/>
+            <text x="-19" y="14" font-size="8" text-anchor="middle" font-weight="bold" fill="#047857">C</text>
+            <text x="0" y="32" font-size="7.5" text-anchor="middle" fill="#64748b">tr(ABC) = tr(BCA)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Main Diagonal Elements & Cyclic Invariance: Permuting Factors in Closed Loop</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>A = np.<span class="fn">random</span>.<span class="fn">randn</span>(<span class="num">3</span>, <span class="num">4</span>)
+B = np.<span class="fn">random</span>.<span class="fn">randn</span>(<span class="num">4</span>, <span class="num">3</span>)
+tr_AB = np.<span class="fn">trace</span>(A @ B)
+tr_BA = np.<span class="fn">trace</span>(B @ A)
+np.<span class="fn">isclose</span>(tr_AB, tr_BA)           <span class="cm"># True! tr(AB) == tr(BA)</span>
+<span class="cm"># Warning: Non-cyclic permutations like tr(ABC) vs tr(BAC) are NOT equal!</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Trace is Invariant to CYCLIC Permutations Only:</strong> \(\text{tr}(\mathbf{ABC}) = \text{tr}(\mathbf{BCA}) = \text{tr}(\mathbf{CAB})\). However, arbitrary non-cyclic permutations do NOT preserve trace: \(\text{tr}(\mathbf{ABC}) 
+e \text{tr}(\mathbf{BAC})\) in general!</span>
+      </div>
+    </div>
+
+    <!-- BOX 18: Positive Definite Matrices & Cholesky -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> Positive Definite Matrices & Cholesky</span>
+        <span class="card-tag">Definiteness & Quadratic Forms</span>
+      </div>
+      <p class="def-text">A symmetric matrix \(\mathbf{A} \in \mathbb{R}^{n \times n}\) is <strong>Positive Definite</strong> (\(\mathbf{A} \succ 0\)) if its quadratic form \(\mathbf{x}^T\mathbf{A}\mathbf{x} > 0\) for all \(\mathbf{x} 
+e \mathbf{0}\). Equivalently: all eigenvalues \(\lambda_i > 0\). Defines convex bowl-shaped energy surfaces and valid Mahalanobis distance metrics. Allows exact <strong>Cholesky Factorization</strong>: \(\mathbf{A} = \mathbf{L}\mathbf{L}^T\), computing matrix square roots in \(\mathcal{O}(n^3/3)\) time.</p>
+      <div class="formula-box">
+        $$\mathbf{x}^T \mathbf{A} \mathbf{x} > 0 \quad \forall \mathbf{x} 
+e \mathbf{0} \iff \lambda_i(\mathbf{A}) > 0 \quad \forall i, \quad \mathbf{A} = \mathbf{L} \mathbf{L}^T \quad (\mathbf{L} \text{ Lower-Triangular})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Convex Elliptical Bowl Contours -->
+          <g transform="translate(140, 38)">
+            <ellipse cx="0" cy="0" rx="60" ry="25" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+            <ellipse cx="0" cy="0" rx="42" ry="18" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+            <ellipse cx="0" cy="0" rx="24" ry="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+            <circle cx="0" cy="0" r="3" fill="#ef4444"/>
+            <text x="0" y="-3" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#b91c1c">Minimum x*=0</text>
+            <text x="0" y="22" font-size="7.5" text-anchor="middle" fill="#1e40af">Strictly Convex Bowl xᵀAx &gt; 0</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Strictly Positive Definite Quadratic Form Forms a Convex Energy Bowl with Unique Minimum</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Construct symmetric positive definite matrix</span>
+M = np.<span class="fn">random</span>.<span class="fn">randn</span>(<span class="num">3</span>, <span class="num">3</span>)
+A = M.T @ M + <span class="num">1e-4</span> * np.<span class="fn">eye</span>(<span class="num">3</span>)    <span class="cm"># Strictly positive definite</span>
+is_pd = np.<span class="fn">all</span>(np.linalg.<span class="fn">eigvalsh</span>(A) > <span class="num">0</span>)  <span class="cm"># True!</span>
+L = np.linalg.<span class="fn">cholesky</span>(A)            <span class="cm"># A = L @ L.T (Twice as fast as LU)</span>
+np.<span class="fn">allclose</span>(A, L @ L.T)              <span class="cm"># True</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Sample Covariance Matrices When N < D are Only Semi-Definite:</strong> When you have fewer samples than features (\(N < D\)), \(\mathbf{X}^T\mathbf{X}\) has rank \(\le N\) and has \(D - N\) zero eigenvalues (positive semi-definite, NOT positive definite). Inverting it directly crashes; you MUST apply Ridge shrinkage: \(\mathbf{\Sigma}_{reg} = \mathbf{\Sigma} + \lambda \mathbf{I}\).</span>
+      </div>
+    </div>
+
+    <!-- BOX 19: Matrix Norms (Frobenius, Spectral, Nuclear) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> Matrix Norms (Frobenius, Spectral, Nuclear)</span>
+        <span class="card-tag">Matrix Norms</span>
+      </div>
+      <p class="def-text">Matrix norms measure the magnitude and transformation power of matrices. <strong>Frobenius norm</strong> \(\|\mathbf{A}\|_F\) treats matrix as a flat vector (Euclidean entry sum). <strong>Spectral norm</strong> (induced \(L_2\) norm) \(\|\mathbf{A}\|_2 = \sigma_{\max}(\mathbf{A})\) measures maximum vector stretching (Lipschitz constant). <strong>Nuclear norm</strong> \(\|\mathbf{A}\|_* = \sum \sigma_i\) is the sum of singular values, serving as the convex surrogate for matrix rank.</p>
+      <div class="formula-box">
+        $$\|\mathbf{A}\|_F = \sqrt{\sum_{i=1}^m \sum_{j=1}^n A_{ij}^2} = \sqrt{\sum_{i=1}^r \sigma_i^2}, \quad \|\mathbf{A}\|_2 = \sigma_1, \quad \|\mathbf{A}\|_* = \sum_{i=1}^r \sigma_i$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Operator mapping unit circle to ellipse -->
+          <g transform="translate(50, 38)">
+            <circle cx="0" cy="0" r="22" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+            <text x="0" y="3" font-size="7.5" text-anchor="middle" fill="#1e40af">||x||₂ = 1</text>
+          </g>
+          <path d="M 85 38 L 135 38" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="110" y="30" font-size="8.5" text-anchor="middle" fill="#0284c7" font-weight="bold">Action A</text>
+          <g transform="translate(195, 38)">
+            <ellipse cx="0" cy="0" rx="38" ry="16" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+            <!-- Semi-major axis (sigma 1) -->
+            <line x1="0" y1="0" x2="38" y2="0" stroke="#059669" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+            <text x="20" y="-4" font-size="8" font-weight="bold" fill="#065f46">||A||₂ = σ₁</text>
+            <text x="0" y="26" font-size="7.5" text-anchor="middle" fill="#64748b">Transformed Ellipsoid</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Induced Spectral Norm Measures Maximum Vector Expansion Factor along Semi-Major Axis</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>A = np.<span class="fn">array</span>([[<span class="num">1.0</span>, <span class="num">2.0</span>], [<span class="num">3.0</span>, <span class="num">4.0</span>]])
+norm_fro = np.linalg.<span class="fn">norm</span>(A, <span class="str">'fro'</span>)   <span class="cm"># sqrt(1+4+9+16) = 5.477</span>
+norm_spec = np.linalg.<span class="fn">norm</span>(A, <span class="num">2</span>)       <span class="cm"># Largest singular value: 5.465</span>
+norm_nuc = np.linalg.<span class="fn">norm</span>(A, <span class="str">'nuc'</span>)   <span class="cm"># Sum of singular values: 5.83</span>
+<span class="cm"># Spectral Normalization in GANs enforces ||W||_2 <= 1 for 1-Lipschitz</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Spectral Normalization Stabilizes Neural Networks:</strong> Spectral Normalization divides weight matrices by their spectral norm \(\mathbf{W}_{SN} = \mathbf{W} / \sigma_{\max}(\mathbf{W})\), guaranteeing the layer is 1-Lipschitz. This prevents exploding gradients, stabilizes Wasserstein GAN discriminators, and bounds error propagation in deep architectures.</span>
+      </div>
+    </div>
+
+    <!-- BOX 20: NumPy Linear Algebra API & Solver Decision Tree -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">20</span> NumPy Linear Algebra API & Solver Decision Tree</span>
+        <span class="card-tag">Computational Routines</span>
+      </div>
+      <p class="def-text">Practical architectural guide mapping linear algebra operations to high-performance BLAS/LAPACK routines in <code>np.linalg</code> and <code>scipy.linalg</code>. Choosing the correct algorithm based on matrix properties (General, Symmetric, Triangular, Positive Definite, Sparse) yields orders-of-magnitude faster execution and guarantees numerical stability.</p>
+      <div class="formula-box">
+        $$\begin{array}{|l|l|l|l|} \hline \textbf{Problem} & \textbf{Matrix Type} & \textbf{NumPy Routine} & \textbf{Complexity} \\ \hline \mathbf{Ax}=\mathbf{b} & \text{General Non-Singular} & \texttt{np.linalg.solve(A, b)} & \mathcal{O}(n^3/3) \\ \mathbf{Ax}=\mathbf{b} & \text{Symmetric Pos-Def} & \texttt{scipy.linalg.cho\_solve()} & \mathcal{O}(n^3/6) \\ \mathbf{Ax}\approx\mathbf{b} & \text{Rectangular } m \times n & \texttt{np.linalg.lstsq(A, b)} & \mathcal{O}(mn^2) \\ \mathbf{Av}=\lambda\mathbf{v} & \text{Symmetric} & \texttt{np.linalg.eigh(A)} & \mathcal{O}(n^3) \\ \mathbf{A}=\mathbf{U\Sigma V}^T & \text{Any Rectangular} & \texttt{np.linalg.svd(A)} & \mathcal{O}(mn^2) \\ \hline \end{array}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Flowchart Decision Tree -->
+          <rect x="10" y="24" width="55" height="26" rx="3" fill="#e0f2fe" stroke="#0284c7"/>
+          <text x="37" y="36" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#0369a1">Matrix A</text>
+          <text x="37" y="45" font-size="7" text-anchor="middle" fill="#0284c7">Symmetric?</text>
+          <path d="M 65 32 L 105 18" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <text x="80" y="20" font-size="7" fill="#047857" font-weight="bold">Yes (SPD)</text>
+          <rect x="110" y="8" width="65" height="20" rx="3" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="142" y="21" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#065f46">Cholesky (2x Fast)</text>
+          <path d="M 65 42 L 105 56" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <text x="80" y="56" font-size="7" fill="#475569" font-weight="bold">No (General)</text>
+          <rect x="110" y="46" width="65" height="20" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="142" y="59" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#1e40af">LU Solver (GESV)</text>
+          <path d="M 175 37 L 210 37" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrow-purple)"/>
+          <rect x="215" y="24" width="55" height="26" rx="3" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="242" y="36" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#6b21a8">Overdetermined</text>
+          <text x="242" y="46" font-size="7" text-anchor="middle" fill="#7c3aed">QR / SVD lstsq</text>
+        </svg>
+        <div class="diagram-caption">Solver Decision Pipeline: Selecting Optimal LAPACK Driver Based on Matrix Structure</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Production cheat sheet for np.linalg functions:</span>
+x = np.linalg.<span class="fn">solve</span>(A, b)        <span class="cm"># Exact solve: LU factorization</span>
+c, _, _, _ = np.linalg.<span class="fn">lstsq</span>(X, y) <span class="cm"># Least squares: SVD/QR</span>
+w, v = np.linalg.<span class="fn">eigh</span>(Cov)         <span class="cm"># Symmetric eigenvalues</span>
+U, S, Vt = np.linalg.<span class="fn">svd</span>(A)        <span class="cm"># Singular value decomposition</span>
+Q, R = np.linalg.<span class="fn">qr</span>(A)             <span class="cm"># QR orthonormalization</span>
+L = np.linalg.<span class="fn">cholesky</span>(SPD)        <span class="cm"># Cholesky factorization</span>
+pA = np.linalg.<span class="fn">pinv</span>(A)             <span class="cm"># Moore-Penrose pseudo-inverse</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>For Large Sparse Matrices: Use scipy.sparse.linalg:</strong> <code>np.linalg</code> only operates on dense arrays. For graphs, NLP term matrices, and finite element grids with \(>99\%\) zeros, converting to dense causes out-of-memory errors! Use <code>scipy.sparse.linalg.eigsh()</code> or <code>svds()</code> to compute top \(k\) singular pairs in \(\mathcal{O}(k \cdot \text{nnz})\) time.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

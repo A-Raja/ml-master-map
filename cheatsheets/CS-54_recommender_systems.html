@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-54: Recommender Systems Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '', right: '', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #8b5cf6;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #7c3aed;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f3e8ff;
+      --tag-color: #6b21a8;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #7e22ce, #9333ea, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #c4b5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #faf5ff;
+      color: #9333ea;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e9d5ff;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #7e22ce;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { 
+        border-bottom: 2px solid #000 !important; 
+        margin-bottom: 12px !important; 
+      }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #7c3aed !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-54: Recommender Systems Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 6: Modern AI & LLMs • Collaborative Filtering • Matrix Factorization • Two-Tower Deep Retrieval • Ranking Funnels • Cold-Start Bandits</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 6: Modern AI</span>
+      <span class="badge badge-code">Ref: CS-54</span>
+      <span class="badge badge-boxes">5 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 5 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Collaborative Filtering -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Collaborative Filtering & Neighborhoods</span>
+        <span class="card-tag">Heuristic Memory</span>
+      </div>
+      <p class="def-text">
+        <strong>Collaborative Filtering (CF)</strong> predicts unknown user preferences from historical collective behavior without requiring domain metadata.
+        <strong>User-Based CF</strong> identifies top-$ peer users with aligned rating histories via Pearson similarity or Cosine distance.
+        <strong>Item-Based CF</strong> computes static item co-occurrence similarities, offering vastly superior computational stability in production when $|Items| \ll |Users|$.
+      </p>
+      <div class="formula-box">
+        \hat{r}_{u,i} = ar{r}_u + rac{\sum_{v \in \mathcal{N}(u)} 	ext{sim}(u, v) \cdot (r_{v,i} - ar{r}_v)}{\sum_{v \in \mathcal{N}(u)} |	ext{sim}(u, v)|}
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="8" width="60" height="48" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="40" y="24" font-size="8.5" font-weight="bold" text-anchor="middle">User \(u\)</text>
+          <text x="40" y="38" font-size="7.5" fill="#64748b" text-anchor="middle">[5, 0, 4, 1, ?]</text>
+          <path d="M 75 32 L 110 20" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <path d="M 75 32 L 110 44" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="115" y="8" width="65" height="22" rx="3" fill="#f8fafc" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="147" y="22" font-size="7.5" text-anchor="middle">Peer \(v_1\) (sim=0.92)</text>
+          <rect x="115" y="34" width="65" height="22" rx="3" fill="#f8fafc" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="147" y="48" font-size="7.5" text-anchor="middle">Peer \(v_2\) (sim=0.87)</text>
+          <path d="M 185 32 L 210 32" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="215" y="14" width="55" height="36" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="242" y="30" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">Pred \(\hat{r}_{u,i}\)</text>
+          <text x="242" y="42" font-size="9" font-weight="bold" fill="#059669" text-anchor="middle">4.6 ★</text>
+        </svg>
+        <div class="diagram-caption">User-Item Sparse Matrix Neighborhood Interpolation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> scipy.spatial.distance <span class="kw">import</span> cosine
+
+<span class="cm"># Vectorized Pearson similarity centered on user mean ratings</span>
+r_u_centered = r_u - np.<span class="fn">nanmean</span>(r_u)
+r_v_centered = r_v - np.<span class="fn">nanmean</span>(r_v)
+sim_uv = <span class="num">1.0</span> - <span class="fn">cosine</span>(np.<span class="fn">nan_to_num</span>(r_u_centered), np.<span class="fn">nan_to_num</span>(r_v_centered))</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Scalability Bottleneck:</strong> User-User CF requires \(O(|U|^2)\) pairwise similarity updates. Production engines precalculate Item-Item cosine similarity \(O(|I|^2)\) offline or deploy vector indexing.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Matrix Factorization -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Matrix Factorization (SVD, ALS & BPR)</span>
+        <span class="card-tag">Latent Factors</span>
+      </div>
+      <p class="def-text">
+        <strong>Matrix Factorization (MF)</strong> maps users and items to a joint latent feature space of dimensionality \(k \ll \min(|U|, |I|)\).
+        The rating matrix is decomposed as \(R pprox P \cdot Q^T\).
+        <strong>Alternating Least Squares (ALS)</strong> optimizes non-convex objectives by alternatingly fixing \(P\) to solve convex quadratic problems for \(Q\) and vice versa.
+        <strong>BPR</strong> optimizes pairwise ranking order for implicit clicks.
+      </p>
+      <div class="formula-box">
+        \min_{P, Q} \sum_{(u, i) \in \Omega} (r_{ui} - p_u q_i^T)^2 + \lambda (\|p_u\|_2^2 + \|q_i\|_2^2)
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="10" width="45" height="45" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="37" y="35" font-size="9" font-weight="bold" text-anchor="middle">\(R_{m \times n}\)</text>
+          <text x="72" y="37" font-size="12" font-weight="bold" fill="#64748b" text-anchor="middle">≈</text>
+          <rect x="85" y="10" width="22" height="45" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.3"/>
+          <text x="96" y="35" font-size="8.5" font-weight="bold" text-anchor="middle">\(P_{m \times k}\)</text>
+          <text x="119" y="37" font-size="11" font-weight="bold" fill="#64748b" text-anchor="middle">×</text>
+          <rect x="130" y="10" width="55" height="22" rx="3" fill="#f0fdf4" stroke="#10b981" stroke-width="1.3"/>
+          <text x="157" y="24" font-size="8.5" font-weight="bold" text-anchor="middle">\(Q^T_{k \times n}\)</text>
+          <path d="M 195 24 L 225 24" stroke="#0891b2" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="230" y="8" width="42" height="48" rx="3" fill="#f8fafc" stroke="#0891b2" stroke-width="1.2"/>
+          <text x="251" y="26" font-size="7.5" font-weight="bold" text-anchor="middle">Latent \(k\)</text>
+          <text x="251" y="42" font-size="7" fill="#64748b" text-anchor="middle">Vectors</text>
+        </svg>
+        <div class="diagram-caption">Low-Rank Singular Decomposition \(R \approx P \cdot Q^T\)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> implicit
+
+<span class="cm"># Implicit feedback ALS with confidence matrix c_ui = 1 + alpha * r_ui</span>
+model = implicit.als.<span class="fn">AlternatingLeastSquares</span>(
+    factors=<span class="num">64</span>, regularization=<span class="num">0.05</span>, iterations=<span class="num">20</span>
+)
+model.<span class="fn">fit</span>(user_item_csr * <span class="num">40.0</span>) <span class="cm"># alpha=40 confidence weighting</span>
+recs = model.<span class="fn">recommend</span>(userid=<span class="num">128</span>, user_items=user_item_csr[<span class="num">128</span>])</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Popularity Skew:</strong> Highly viral items dominate matrix dot products, starving niche long-tail items. Remedy with inverse frequency weighting and BPR negative sampling debiasing.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Two-Tower Neural Retrievers -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Two-Tower Deep Retrieval</span>
+        <span class="card-tag">Candidate Generation</span>
+      </div>
+      <p class="def-text">
+        Modern deep retrieval isolates query and candidate domains into dual encoders.
+        The <strong>User/Query Tower</strong> embeds real-time context and watch history; the <strong>Item/Candidate Tower</strong> embeds catalog features into the identical \(d\)-dimensional metric space.
+        Dot product \(\langle u, v \rangle\) enables sub-millisecond retrieval of top-1,000 candidates via HNSW vector indexes.
+      </p>
+      <div class="formula-box">
+        \mathcal{L} = -rac{1}{B} \sum_{i=1}^B \log rac{\exp(\langle u_i, v_i 
+angle / 	au)}{\sum_{j=1}^B \exp(\langle u_i, v_j 
+angle / 	au)}
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="8" width="60" height="22" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="38" y="22" font-size="7.5" font-weight="bold" text-anchor="middle">User Context</text>
+          <rect x="8" y="34" width="60" height="22" rx="3" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+          <text x="38" y="48" font-size="7.5" font-weight="bold" text-anchor="middle">Item Catalog</text>
+          <path d="M 70 19 L 105 19" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <path d="M 70 45 L 105 45" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="110" y="8" width="65" height="22" rx="3" fill="#dbeafe" stroke="#2563eb" stroke-width="1.2"/>
+          <text x="142" y="22" font-size="7.5" font-weight="bold" text-anchor="middle">Query Tower \(f(u)\)</text>
+          <rect x="110" y="34" width="65" height="22" rx="3" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2"/>
+          <text x="142" y="48" font-size="7.5" font-weight="bold" text-anchor="middle">Item Tower \(g(v)\)</text>
+          <path d="M 180 32 L 205 32" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrow-purple)"/>
+          <circle cx="230" cy="32" r="14" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.3"/>
+          <text x="230" y="35" font-size="8" font-weight="bold" text-anchor="middle">\(u^T v\)</text>
+          <text x="260" y="35" font-size="7.5" fill="#059669" font-weight="bold">ANN Top-K</text>
+        </svg>
+        <div class="diagram-caption">Dual-Encoder Representation & Dot Product Metric Space</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+<span class="kw">class</span> <span class="type">TwoTower</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">forward</span>(self, user_feat, item_feat, tau=<span class="num">0.07</span>):
+        u = nn.functional.<span class="fn">normalize</span>(self.user_tower(user_feat), dim=-<span class="num">1</span>)
+        v = nn.functional.<span class="fn">normalize</span>(self.item_tower(item_feat), dim=-<span class="num">1</span>)
+        sim_matrix = torch.<span class="fn">matmul</span>(u, v.T) / tau
+        labels = torch.<span class="fn">arange</span>(u.size(<span class="num">0</span>), device=u.device)
+        <span class="kw">return</span> nn.functional.<span class="fn">cross_entropy</span>(sim_matrix, labels)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>In-Batch Negative Correction:</strong> In-batch sampling penalizes viral items excessively. Subtract streaming \(\log(p_{	ext{sampled}})\) frequency estimates from logits before Softmax.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Industrial Multi-Stage Funnel -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Multi-Stage Industrial Ranking Funnel</span>
+        <span class="card-tag">End-to-End Pipeline</span>
+      </div>
+      <p class="def-text">
+        Production systems balance computational complexity across a multi-stage funnel.
+        <strong>Stage 1 (Retrieval):</strong> Casts a wide net (1M $	o$ 1,000 items) using lightweight ANN algorithms in $<10	ext{ms}$.
+        <strong>Stage 2 (Scoring / Ranking):</strong> Applies heavy feature interaction networks (DLRM / DeepFM) predicting pCTR/pCVR in $<30	ext{ms}$.
+        <strong>Stage 3 (Re-ranking):</strong> Enforces diversity (MMR), freshness, and business constraints in $<5	ext{ms}$.
+      </p>
+      <div class="formula-box">
+        	ext{MMR} = rg\max_{D_i \in R \setminus S} \left[ \lambda \cdot 	ext{Rel}(D_i) - (1-\lambda) \max_{D_j \in S} 	ext{Sim}(D_i, D_j) 
+ight]
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Funnel Polygon Shapes -->
+          <polygon points="10,8 80,18 80,46 10,56" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="40" y="30" font-size="7.5" font-weight="bold" text-anchor="middle">Retrieval</text>
+          <text x="40" y="40" font-size="7" fill="#64748b" text-anchor="middle">1,000,000</text>
+          
+          <polygon points="85,19 155,24 155,40 85,45" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="120" y="31" font-size="7.5" font-weight="bold" text-anchor="middle">DLRM Rank</text>
+          <text x="120" y="40" font-size="6.5" fill="#64748b" text-anchor="middle">1,000 → 100</text>
+          
+          <polygon points="160,24 220,27 220,37 160,40" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+          <text x="190" y="32" font-size="7" font-weight="bold" text-anchor="middle">Re-Ranking</text>
+          
+          <rect x="225" y="24" width="48" height="17" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="249" y="35" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Top 10 Feed</text>
+        </svg>
+        <div class="diagram-caption">Cascaded Funnel Architecture with Bounded SLA Latency</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">DLRMInteractions</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">forward</span>(self, dense_x, sparse_embeds):
+        <span class="cm"># Concatenate dense representations with all sparse field embeddings</span>
+        all_embeddings = torch.<span class="fn">cat</span>([dense_x.<span class="fn">unsqueeze</span>(<span class="num">1</span>), sparse_embeds], dim=<span class="num">1</span>)
+        dot_products = torch.<span class="fn">bmm</span>(all_embeddings, all_embeddings.<span class="fn">transpose</span>(<span class="num">1</span>, <span class="num">2</span>))
+        <span class="cm"># Extract lower triangular pairwise interaction tensor</span>
+        tril_indices = torch.<span class="fn">tril_indices</span>(dot_products.size(<span class="num">1</span>), dot_products.size(<span class="num">2</span>), offset=-<span class="num">1</span>)
+        <span class="kw">return</span> dot_products[:, tril_indices[<span class="num">0</span>], tril_indices[<span class="num">1</span>]]</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Feedback Loop Bubble:</strong> Recommending exclusively high-pCTR items starves new items of feedback. Introduce \(5\%\) randomized exploration slots or diversity objectives via MMR.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Cold-Start & Multi-Armed Bandits -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Cold-Start Dilemma & Exploration Bandits</span>
+        <span class="card-tag">Active Exploration</span>
+      </div>
+      <p class="def-text">
+        <strong>Cold-Start</strong> occurs when new users or items have zero historical interaction records.
+        Remedies include content-based metadata projection (LLM embeddings, genre tags) and <strong>Multi-Armed Bandits</strong>.
+        <strong>Thompson Sampling</strong> maintains Bayesian posterior distributions \(	ext{Beta}(lpha, eta)\) over item reward probabilities, naturally balancing exploitation of winning items with exploration of uncertain new items.
+      </p>
+      <div class="formula-box">
+        	heta_i \sim 	ext{Beta}(lpha_i + 1, \, eta_i + 1), \quad 	ext{action} = rg\max_{i} 	heta_i
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Cold Item Beta -->
+          <path d="M 15 50 C 40 45, 60 25, 95 25 C 130 25, 150 45, 175 50" fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="3,3"/>
+          <text x="95" y="18" font-size="7.5" fill="#d97706" font-weight="bold" text-anchor="middle">New Item (Wide Prior Beta(1,1))</text>
+          
+          <!-- Mature Item Beta -->
+          <path d="M 160 50 C 190 48, 205 10, 215 10 C 225 10, 240 48, 270 50" fill="none" stroke="#10b981" stroke-width="2.2"/>
+          <text x="215" y="25" font-size="7.5" fill="#047857" font-weight="bold" text-anchor="middle">Mature Item (Tight Beta(80, 20))</text>
+          <line x1="10" y1="52" x2="270" y2="52" stroke="#94a3b8" stroke-width="1.2"/>
+        </svg>
+        <div class="diagram-caption">Bayesian Posterior Uncertainty Contraction in Thompson Sampling</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="kw">class</span> <span class="type">ThompsonSampling</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, n_items):
+        self.alpha = np.<span class="fn">ones</span>(n_items)  <span class="cm"># Success counts</span>
+        self.beta = np.<span class="fn">ones</span>(n_items)   <span class="cm"># Failure counts</span>
+    <span class="kw">def</span> <span class="fn">select</span>(self):
+        samples = np.random.<span class="fn">beta</span>(self.alpha, self.beta)
+        <span class="kw">return</span> np.<span class="fn">argmax</span>(samples)
+    <span class="kw">def</span> <span class="fn">update</span>(self, item, clicked):
+        <span class="kw">if</span> clicked: self.alpha[item] += <span class="num">1</span>
+        <span class="kw">else</span>: self.beta[item] += <span class="num">1</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Contextual Bandits:</strong> LinUCB incorporates user feature vectors \(x_{u,t}\), calculating ridge-regression confidence intervals \(x^T \hat{	heta} + lpha \sqrt{x^T A^{-1} x}\) for personalized cold exploration.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

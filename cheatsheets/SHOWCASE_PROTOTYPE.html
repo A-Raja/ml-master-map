@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Golden Master Cheat Sheet Prototype — Transformer Architecture & Attention</title>
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <!-- Mermaid for dynamic flowcharts -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: 'dark' });</script>
+
+  <style>
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-card: #111827;
+      --bg-card-hover: #172133;
+      --border-color: #1f293d;
+      --border-accent: #3b82f6;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --text-accent: #60a5fa;
+      --code-bg: #070a11;
+      --tag-bg: rgba(59, 130, 246, 0.12);
+      --tag-color: #93c5fd;
+      --gotcha-bg: rgba(239, 68, 68, 0.1);
+      --gotcha-border: #ef4444;
+      --tip-bg: rgba(16, 185, 129, 0.1);
+      --tip-border: #10b981;
+      --accent-purple: #a855f7;
+      --accent-amber: #f59e0b;
+      --accent-cyan: #06b6d4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 13px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #60a5fa, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #3b82f6; color: #fff; }
+    .badge-code { background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .card:hover {
+      border-color: #3b82f655;
+      background-color: var(--bg-card-hover);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 8px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f9fafb;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #1e293b;
+      color: #93c5fd;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #3b82f644;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #d1d5db;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .formula-box {
+      background: #0d1322;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 12px;
+      color: #93c5fd;
+      margin: 4px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #080d1a;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-caption {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #1a2234;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      color: #e5e7eb;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #1f2937;
+      color: #9ca3af;
+      border: 1px solid #374151;
+      border-radius: 3px;
+      padding: 2px 6px;
+      font-size: 9px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .kw { color: #f472b6; font-weight: 600; }
+    .fn { color: #60a5fa; }
+    .str { color: #34d399; }
+    .cm { color: #6b7280; font-style: italic; }
+    .num { color: #fbbf24; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #fca5a5;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #6ee7b7;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #172236;
+      color: #93c5fd;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #24314c;
+    }
+    .compact-table td {
+      padding: 4px 6px;
+      border: 1px solid #1f2b42;
+      color: #cbd5e1;
+    }
+    .compact-table tr:nth-child(even) td { background: #0c1220; }
+
+    /* Print Optimization (@media print) */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+        padding: 0 !important;
+        font-size: 10pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 10px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #d1d5db !important;
+        color: #111827 !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        box-shadow: none !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f3f4f6 !important;
+        border: 1px solid #e5e7eb !important;
+        color: #111827 !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #2563eb !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+      }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>AI-02: Transformers & Attention Mechanisms</h1>
+      <div class="sheet-subtitle">Complete Reference Card • Visual Architecture • Tensor Dimensions • Mathematical Derivations • Production PyTorch</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 6: Modern AI</span>
+      <span class="badge badge-code">Ref: CS-AI-02</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+
+    <!-- BOX 1: Master Architecture Diagram (Spans 2 columns) -->
+    <div class="card col-span-2">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> The Complete Transformer Architecture (Encoder-Decoder)</span>
+        <span class="card-tag">Core Architecture</span>
+      </div>
+      <p class="def-text">
+        The canonical architecture proposed by Vaswani et al. (2017). Eliminates recurrent connections in favor of stacked multi-head self-attention and pointwise feed-forward sublayers with residual connections.
+      </p>
+
+      <div class="diagram-wrap">
+        <!-- Crisp Custom SVG Diagram -->
+        <svg viewBox="0 0 760 270" width="100%" height="220" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gradEnc" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1e3a8a" /><stop offset="100%" stop-color="#2563eb" />
+            </linearGradient>
+            <linearGradient id="gradDec" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#581c87" /><stop offset="100%" stop-color="#9333ea" />
+            </linearGradient>
+            <linearGradient id="gradAttn" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#047857" /><stop offset="100%" stop-color="#10b981" />
+            </linearGradient>
+            <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 8 5 L 0 9 z" fill="#93c5fd" />
+            </marker>
+          </defs>
+
+          <!-- Encoder Box -->
+          <rect x="50" y="30" width="280" height="210" rx="8" fill="#0f172a" stroke="#3b82f6" stroke-dasharray="4" stroke-width="1.5" />
+          <text x="65" y="52" fill="#60a5fa" font-size="12" font-weight="bold">ENCODER BLOCK (×N)</text>
+
+          <rect x="70" y="65" width="240" height="30" rx="4" fill="url(#gradAttn)" />
+          <text x="120" y="84" fill="#fff" font-size="11" font-weight="bold">Multi-Head Self-Attention</text>
+
+          <rect x="70" y="105" width="240" height="24" rx="4" fill="#1e293b" stroke="#334155" />
+          <text x="145" y="121" fill="#cbd5e1" font-size="10">Add & LayerNorm</text>
+
+          <rect x="70" y="140" width="240" height="30" rx="4" fill="url(#gradEnc)" />
+          <text x="125" y="159" fill="#fff" font-size="11" font-weight="bold">Feed Forward Network (FFN)</text>
+
+          <rect x="70" y="180" width="240" height="24" rx="4" fill="#1e293b" stroke="#334155" />
+          <text x="145" y="196" fill="#cbd5e1" font-size="10">Add & LayerNorm</text>
+
+          <!-- Decoder Box -->
+          <rect x="420" y="15" width="300" height="240" rx="8" fill="#0f172a" stroke="#a855f7" stroke-dasharray="4" stroke-width="1.5" />
+          <text x="435" y="36" fill="#c084fc" font-size="12" font-weight="bold">DECODER BLOCK (×N)</text>
+
+          <rect x="440" y="48" width="260" height="28" rx="4" fill="url(#gradAttn)" />
+          <text x="480" y="66" fill="#fff" font-size="11" font-weight="bold">Masked Multi-Head Self-Attn</text>
+
+          <rect x="440" y="84" width="260" height="22" rx="4" fill="#1e293b" stroke="#334155" />
+          <text x="530" y="99" fill="#cbd5e1" font-size="10">Add & Norm</text>
+
+          <rect x="440" y="114" width="260" height="28" rx="4" fill="#0369a1" />
+          <text x="495" y="132" fill="#fff" font-size="11" font-weight="bold">Cross-Attention (K,V from Enc)</text>
+
+          <rect x="440" y="150" width="260" height="22" rx="4" fill="#1e293b" stroke="#334155" />
+          <text x="530" y="165" fill="#cbd5e1" font-size="10">Add & Norm</text>
+
+          <rect x="440" y="180" width="260" height="28" rx="4" fill="url(#gradDec)" />
+          <text x="510" y="198" fill="#fff" font-size="11" font-weight="bold">Feed Forward (FFN)</text>
+
+          <rect x="440" y="216" width="260" height="22" rx="4" fill="#1e293b" stroke="#334155" />
+          <text x="530" y="231" fill="#cbd5e1" font-size="10">Add & Norm</text>
+
+          <!-- Cross Attention Connector Arrow -->
+          <path d="M 310 80 L 370 80 L 370 128 L 434 128" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+          <text x="330" y="72" fill="#38bdf8" font-size="9" font-weight="bold">K, V vectors</text>
+        </svg>
+        <div class="diagram-caption">Figure 1: Full Transformer Information Flow & Cross-Attention Bridge</div>
+      </div>
+
+      <div class="callout callout-tip">
+        <span>💡 <strong>Pre-LN vs Post-LN:</strong> Modern LLMs (LLaMA, GPT-3) use <strong>Pre-LayerNorm</strong> (Norm applied <em>before</em> Attn/FFN) because it stabilizes gradient variance and allows training without learning-rate warmup.</span>
+      </div>
+    </div>
+
+    <!-- BOX 2: Scaled Dot-Product Attention (1 col) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Scaled Dot-Product Attention</span>
+        <span class="card-tag">Math & Geometry</span>
+      </div>
+      <p class="def-text">
+        Computes relevance scores between Query (Q) and Key (K) vectors, scaled by \(\sqrt{d_k}\) to prevent vanishing gradients in Softmax, then takes a weighted average of Values (V).
+      </p>
+
+      <div class="formula-box">
+        $$\text{Attention}(Q,K,V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$
+      </div>
+
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 110" width="100%" height="90" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="20" width="60" height="40" fill="#1e293b" stroke="#3b82f6" rx="4" />
+          <text x="35" y="44" fill="#93c5fd" font-size="11" font-weight="bold">Q</text>
+          <text x="80" y="44" fill="#64748b" font-size="16">×</text>
+          <rect x="100" y="10" width="40" height="60" fill="#1e293b" stroke="#10b981" rx="4" />
+          <text x="112" y="44" fill="#6ee7b7" font-size="11" font-weight="bold">Kᵀ</text>
+          <text x="150" y="44" fill="#64748b" font-size="16">=</text>
+          <rect x="170" y="15" width="50" height="50" fill="#312e81" stroke="#818cf8" rx="4" />
+          <text x="180" y="44" fill="#c7d2fe" font-size="10">QKᵀ [S, S]</text>
+          <text x="20" y="85" fill="#94a3b8" font-size="9">Scale: ÷ √d_k → Softmax → Mask (-inf)</text>
+        </svg>
+        <div class="diagram-caption">Tensor Dimensions: [B, H, S, d_k] × [B, H, d_k, S] → [B, H, S, S]</div>
+      </div>
+
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Why Scale by \(\sqrt{d_k}\)?</strong> For large \(d_k\), dot products grow large, pushing softmax into regions with near-zero gradients. Scaling maintains unit variance.</span>
+      </div>
+    </div>
+
+    <!-- BOX 3: Multi-Head Attention Tensor Flow & Code -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Multi-Head Attention (PyTorch)</span>
+        <span class="card-tag">Type J / Code</span>
+      </div>
+      <p class="def-text">
+        Projects Q, K, V into \(h\) distinct representation subspaces, applies attention in parallel, and concatenates results.
+      </p>
+
+      <div class="code-block">
+        <button class="copy-btn" onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button>
+<pre><code><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+<span class="kw">class</span> <span class="fn">MHA</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, d_model=<span class="num">512</span>, n_heads=<span class="num">8</span>):
+        super().__init__()
+        self.d_k = d_model // n_heads
+        self.h = n_heads
+        self.q = nn.Linear(d_model, d_model)
+        self.k = nn.Linear(d_model, d_model)
+        self.v = nn.Linear(d_model, d_model)
+        self.out = nn.Linear(d_model, d_model)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x, mask=<span class="kw">None</span>):
+        B, S, D = x.shape
+        <span class="cm"># [B, S, D] -> [B, H, S, d_k]</span>
+        Q = self.q(x).view(B, S, self.h, self.d_k).transpose(<span class="num">1</span>, <span class="num">2</span>)
+        K = self.k(x).view(B, S, self.h, self.d_k).transpose(<span class="num">1</span>, <span class="num">2</span>)
+        V = self.v(x).view(B, S, self.h, self.d_k).transpose(<span class="num">1</span>, <span class="num">2</span>)
+
+        scores = (Q @ K.transpose(-<span class="num">2</span>, -<span class="num">1</span>)) / (self.d_k ** <span class="num">0.5</span>)
+        <span class="kw">if</span> mask <span class="kw">is not None</span>:
+            scores = scores.masked_fill(mask == <span class="num">0</span>, -<span class="num">1e9</span>)
+        attn = torch.softmax(scores, dim=-<span class="num">1</span>)
+        out = (attn @ V).transpose(<span class="num">1</span>, <span class="num">2</span>).contiguous().view(B, S, D)
+        <span class="kw">return</span> self.out(out)</code></pre>
+      </div>
+
+      <table class="compact-table">
+        <thead>
+          <tr><th>Hyperparameter</th><th>BERT-Base</th><th>LLaMA-3 8B</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>\(d_{\text{model}}\)</td><td>768</td><td>4096</td></tr>
+          <tr><td>Heads (\(h\))</td><td>12</td><td>32 (8 KV GQA)</td></tr>
+          <tr><td>Head Dim (\(d_k\))</td><td>64</td><td>128</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- BOX 4: Positional Embeddings: Sinusoidal vs RoPE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Positional Encoding & RoPE</span>
+        <span class="card-tag">Embeddings</span>
+      </div>
+      <p class="def-text">
+        Transformers are permutation-invariant; order must be explicitly injected.
+      </p>
+
+      <div class="formula-box">
+        $$PE_{(pos, 2i)} = \sin\left(\frac{pos}{10000^{2i/d}}\right), \quad R_{\Theta, m}^d x_m \quad \text{(RoPE)}$$
+      </div>
+
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="140" cy="40" r="30" fill="none" stroke="#475569" stroke-dasharray="2" />
+          <line x1="140" y1="40" x2="165" y2="25" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+          <line x1="140" y1="40" x2="168" y2="40" stroke="#a855f7" stroke-width="2" marker-end="url(#arrow)" />
+          <path d="M 155 40 A 15 15 0 0 0 152 32" fill="none" stroke="#fbbf24" stroke-width="1.5" />
+          <text x="180" y="25" fill="#38bdf8" font-size="9">Rotated Vector (Token pos m)</text>
+          <text x="180" y="45" fill="#a855f7" font-size="9">Base Vector</text>
+          <text x="20" y="42" fill="#e2e8f0" font-size="10">RoPE: \(\mathbf{q}_m^T \mathbf{k}_n = g(m-n)\)</text>
+        </svg>
+        <div class="diagram-caption">Rotary Position Embedding (RoPE) preserves relative distance via rotation</div>
+      </div>
+
+      <div class="callout callout-tip">
+        <span>✅ <strong>RoPE Advantage:</strong> Enables length extrapolation, decay with distance, and seamlessly integrates with FlashAttention.</span>
+      </div>
+    </div>
+
+    <!-- BOX 5: KV Cache & Inference Optimization -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> KV Cache & Inference Memory</span>
+        <span class="card-tag">Type K / Serving</span>
+      </div>
+      <p class="def-text">
+        During autoregressive generation, past Keys and Values are cached so each step only computes attention for the <em>new single token</em> against all prior tokens.
+      </p>
+
+      <div class="formula-box">
+        $$\text{KV Memory (Bytes)} = 2 \times 2 \times L \times H_{kv} \times d_k \times S \times B$$
+      </div>
+
+      <table class="compact-table">
+        <thead>
+          <tr><th>Attention Variant</th><th>Key/Value Heads</th><th>Memory Saving</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>MHA (Multi-Head)</td><td>\(H_{kv} = H_q\) (e.g. 32)</td><td>Baseline (1×)</td></tr>
+          <tr><td>GQA (Grouped-Query)</td><td>\(H_{kv} = 8\) (groups of 4)</td><td><strong>4× reduction</strong></td></tr>
+          <tr><td>MQA (Multi-Query)</td><td>\(H_{kv} = 1\) (all share 1)</td><td><strong>32× reduction</strong></td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Inference Bottleneck:</strong> LLM generation is <strong>memory-bandwidth bound</strong>, NOT compute bound! KV Cache size dictates batch size and GPU VRAM limits.</span>
+      </div>
+    </div>
+
+    <!-- BOX 6: Transformer Comparison Matrix (Spans 3 columns) -->
+    <div class="card col-span-3">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Architectural Family Decision Matrix (BERT vs GPT vs T5)</span>
+        <span class="card-tag">System Design Guide</span>
+      </div>
+
+      <table class="compact-table">
+        <thead>
+          <tr>
+            <th>Architecture Type</th>
+            <th>Canonical Models</th>
+            <th>Attention Mask</th>
+            <th>Pretraining Objective</th>
+            <th>Best Use Cases</th>
+            <th>Inference Complexity</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong style="color: #60a5fa;">Encoder-Only</strong></td>
+            <td>BERT, RoBERTa, DeBERTa</td>
+            <td>Bidirectional (Can attend left & right)</td>
+            <td>Masked Language Modeling (MLM 15%)</td>
+            <td>Embeddings, Classification, NER, Sentiment</td>
+            <td>\(O(1)\) parallel forward pass for whole sequence</td>
+          </tr>
+          <tr>
+            <td><strong style="color: #c084fc;">Decoder-Only</strong></td>
+            <td>GPT-4, LLaMA-3, Mistral, Claude</td>
+            <td>Causal / Autoregressive (Can only attend left)</td>
+            <td>Next Token Prediction (NTP / Causal LM)</td>
+            <td>Text Generation, Chat, Code Synthesis, Reasoning</td>
+            <td>\(O(S)\) sequential token generation steps (requires KV Cache)</td>
+          </tr>
+          <tr>
+            <td><strong style="color: #34d399;">Encoder-Decoder</strong></td>
+            <td>T5, BART, Whisper, ByT5</td>
+            <td>Enc: Bidirectional; Dec: Causal + Cross</td>
+            <td>Span Corruption / Denoising Reconstruction</td>
+            <td>Translation, Summarization, Speech-to-Text</td>
+            <td>Enc runs once, Dec generates autoregressively</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+</body>
+</html>

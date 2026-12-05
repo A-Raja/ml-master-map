@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-38: Recurrent Neural Networks & Sequence Models Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Surfaces & Backgrounds - 100% Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #6366f1;
+      
+      /* Typography */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #4f46e5;
+      
+      /* Code & Syntax */
+      --code-bg: #f4f4f5;
+      
+      /* Tags & Badges */
+      --tag-bg: #eef2ff;
+      --tag-color: #4338ca;
+      
+      /* Callouts */
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed, #db2777);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #a78bfa;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #eef2ff;
+      color: #4f46e5;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #c7d2fe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #4338ca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000000 !important;
+        color: #000000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000000 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000000 !important; }
+      .def-text { color: #334155 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #4f46e5 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#4f46e5" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-rose" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#db2777" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-38: Recurrent Neural Networks & Sequence Models Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 5: Deep Learning • Recurrent State Dynamics • BPTT • Vanishing Gradients • LSTM Gating • GRU Units • Bidirectional RNNs • Seq2Seq • Bahdanau Attention</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 5: Deep Learning</span>
+      <span class="badge badge-code">Ref: CS-38</span>
+      <span class="badge badge-boxes">8 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+    <!-- Box 01 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Recurrent State Transitions & Vanilla RNN Dynamics</span>
+        <span class="card-tag">Sequence Modeling</span>
+      </div>
+      <p class="def-text">Recurrent Neural Networks process sequential data of variable length $T = (x_1, x_2, \dots, x_T)$ by maintaining an internal hidden state vector $\mathbf{h}_t \in \mathbb{R}^d$ that acts as continuous temporal memory. At each time step $t$, the recurrent operator computes an affine transformation of the current input vector $\mathbf{x}_t$ and previous hidden state $\mathbf{h}_{t-1}$, squashed via a non-linear activation (typically $\tanh$). Weight matrices $W_{xh}$, $W_{hh}$, and $W_{hy}$ are shared across all sequence time steps, enabling parameter efficiency and variable-length sequence handling.</p>
+      <div class="formula-box">
+        $$\mathbf{h}_t = \tanh(W_{hh} \mathbf{h}_{t-1} + W_{xh} \mathbf{x}_t + \mathbf{b}_h), \quad \hat{\mathbf{y}}_t = \text{softmax}(W_{hy} \mathbf{h}_t + \mathbf{b}_y)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="25" cy="45" r="7" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="25" y="48" font-size="7" text-anchor="middle">x_(t-1)</text>
+          <circle cx="25" cy="20" r="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+          <text x="25" y="23" font-size="7" text-anchor="middle" font-weight="bold">h_(t-1)</text>
+          <path d="M 35 20 L 75 20" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="55" y="14" font-size="7" fill="#4f46e5" text-anchor="middle">W_hh</text>
+          <circle cx="85" cy="45" r="7" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="85" y="48" font-size="7" text-anchor="middle">x_t</text>
+          <path d="M 85 38 L 85 30" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <circle cx="85" cy="20" r="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+          <text x="85" y="23" font-size="7" text-anchor="middle" font-weight="bold">h_t</text>
+          <path d="M 95 20 L 135 20" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <circle cx="145" cy="20" r="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+          <text x="145" y="23" font-size="7" text-anchor="middle" font-weight="bold">h_(t+1)</text>
+          <text x="215" y="32" font-size="8" fill="#10b981" font-weight="bold">Shared Weights W</text>
+          <text x="215" y="44" font-size="7" fill="#64748b">O(T) Sequential Steps</text>
+        </svg>
+        <div class="diagram-caption">Temporal Unrolling of Recurrent Hidden Transitions</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+<span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class="cm"># Vanilla RNN step in PyTorch</span>
+rnn_cell = <span class=<span class="str">"fn"</span>>nn</span>.RNNCell(input_size=<span class=<span class="str">"num"</span>>64</span>, hidden_size=<span class=<span class="str">"num"</span>>128</span>)
+hx = <span class=<span class="str">"fn"</span>>torch</span>.zeros(<span class=<span class="str">"num"</span>>32</span>, <span class=<span class="str">"num"</span>>128</span>)  <span class="cm"># initial hidden state for batch=32</span>
+
+<span class=<span class="str">"kw"</span>>for</span> t <span class=<span class="str">"kw"</span>>in</span> <span class=<span class="str">"fn"</span>>range</span>(seq_len):
+    hx = rnn_cell(inputs[:, t, :], hx)
+    <span class="cm"># hx tracks sequential context across time</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Sequential Bottleneck:</strong> Because computing state $\mathbf{h}_t$ strictly requires state $\mathbf{h}_{t-1}$, training cannot be parallelized across sequence steps on GPUs, which fundamentally motivated Transformer self-attention.</span>
+      </div>
+    </div>
+
+    <!-- Box 02 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Backpropagation Through Time (BPTT) & Spectral Vanishing Gradients</span>
+        <span class="card-tag">Temporal Gradient Calculus</span>
+      </div>
+      <p class="def-text">Training recurrent networks requires unrolling the computational graph across all $T$ time steps. The gradient of loss $\mathcal{L}_t$ with respect to state $\mathbf{h}_k$ ($k < t$) expands as a chain rule product: $\frac{\partial \mathbf{h}_t}{\partial \mathbf{h}_k} = \prod_{j=k+1}^t W_{hh}^T \text{diag}(1 - \mathbf{h}_j^2)$. This repeated multiplication by $W_{hh}^T$ is governed by the matrix's largest eigenvalue (spectral radius $\rho(W_{hh})$). If $\rho < 1$, gradients decay exponentially to zero as sequence distance $t-k$ grows, wiping out long-term memory beyond 10-20 steps.</p>
+      <div class="formula-box">
+        $$\frac{\partial \mathbf{h}_t}{\partial \mathbf{h}_k} = \prod_{j=k+1}^t W_{hh}^T \text{diag}(1 - \mathbf{h}_j^2) \implies \left\|\frac{\partial \mathbf{h}_t}{\partial \mathbf{h}_k}\right\| \le \|W_{hh}\|_2^{t-k} \approx \rho(W_{hh})^{t-k}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="50" x2="260" y2="50" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="20" y1="10" x2="20" y2="50" stroke="#cbd5e1" stroke-width="1"/>
+          <path d="M 20 12 Q 35 48 250 50" fill="none" stroke="#ef4444" stroke-width="2"/>
+          <text x="60" y="24" font-size="8" fill="#ef4444" font-weight="bold">Vanishing: ρ &lt; 1 (Exponential Decay)</text>
+          <text x="210" y="44" font-size="7.5" fill="#64748b">k -> t (Distance)</text>
+          <path d="M 250 45 L 30 45" stroke="#db2777" stroke-width="1.3" stroke-dasharray="3,3" marker-end="url(#arrow-rose)"/>
+          <text x="140" y="58" font-size="7" fill="#db2777" text-anchor="middle">Reverse BPTT Gradient Path</text>
+        </svg>
+        <div class="diagram-caption">Exponential Gradient Signal Attenuation Across Time Steps</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Truncated BPTT: Detach hidden states every k1 steps</span>
+hidden = hidden.detach()
+loss = <span class=<span class="str">"fn"</span>>criterion</span>(<span class=<span class="str">"fn"</span>>model</span>(inputs, hidden), targets)
+loss.backward()
+<span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span>.utils.clip_grad_norm_(<span class=<span class="str">"fn"</span>>model</span>.parameters(), max_norm=<span class=<span class="str">"num"</span>>1.0</span>)
+<span class=<span class="str">"fn"</span>>optimizer</span>.step()</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Exploding Gradient Threshold:</strong> When spectral radius $\rho(W_{hh}) > 1$, gradients explode exponentially ($\|g\| \to \infty$). Global norm clipping (`clip_grad_norm_`) is mandatory when training vanilla RNNs.</span>
+      </div>
+    </div>
+
+    <!-- Box 03 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Long Short-Term Memory (LSTM) Gating Mechanics</span>
+        <span class="card-tag">Additive Cell State</span>
+      </div>
+      <p class="def-text">Hochreiter & Schmidhuber (1997) resolved vanishing gradients by introducing a dedicated <strong>Cell State $\mathbf{C}_t$</strong> acting as an internal gradient superhighway. Signal modification occurs exclusively through linear additive operations controlled by three multiplicative sigmoid gates: (1) <strong>Forget Gate $\mathbf{f}_t$</strong> decides what information to discard from prior state $\mathbf{C}_{t-1}$; (2) <strong>Input Gate $\mathbf{i}_t$</strong> controls which candidate values $\tilde{\mathbf{C}}_t$ to store; (3) <strong>Output Gate $\mathbf{o}_t$</strong> modulates which parts of the cell state reach the hidden state $\mathbf{h}_t$.</p>
+      <div class="formula-box">
+        $$\begin{aligned} \mathbf{f}_t &= \sigma(W_f [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_f), \quad \mathbf{i}_t = \sigma(W_i [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_i) \\ \mathbf{C}_t &= \mathbf{f}_t \odot \mathbf{C}_{t-1} + \mathbf{i}_t \odot \tanh(W_c [\mathbf{h}_{t-1}, \mathbf{x}_t]), \quad \mathbf{h}_t = \mathbf{o}_t \odot \tanh(\mathbf{C}_t) \end{aligned}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="18" x2="260" y2="18" stroke="#10b981" stroke-width="2.5"/>
+          <text x="25" y="12" font-size="7.5" fill="#047857" font-weight="bold">Cell State Highway C_(t-1) -> C_t</text>
+          <circle cx="80" cy="18" r="6" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="80" y="21" font-size="8" text-anchor="middle">⊗</text>
+          <circle cx="160" cy="18" r="6" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="160" y="21" font-size="8" text-anchor="middle">⊕</text>
+          <rect x="65" y="38" width="30" height="18" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="80" y="50" font-size="7" text-anchor="middle">f_t (σ)</text>
+          <rect x="145" y="38" width="30" height="18" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="160" y="50" font-size="7" text-anchor="middle">i_t (σ)</text>
+          <rect x="210" y="38" width="30" height="18" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="225" y="50" font-size="7" text-anchor="middle">o_t (σ)</text>
+        </svg>
+        <div class="diagram-caption">LSTM Linear Cell State Conveyor Belt with Gating Signals</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class="cm"># Standard LSTM layer configuration</span>
+lstm = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>LSTM</span>(
+    input_size=<span class=<span class="str">"num"</span>>128</span>, 
+    hidden_size=<span class=<span class="str">"num"</span>>256</span>, 
+    num_layers=<span class=<span class="str">"num"</span>>2</span>, 
+    batch_first=True, 
+    dropout=<span class=<span class="str">"num"</span>>0.2</span>
+)
+<span class="cm"># out: [B, T, 256], (h_n, c_n): both [2, B, 256]</span>
+out, (hn, cn) = lstm(x)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Forget Gate Bias Initialization:</strong> Jozefowicz et al. (2015) demonstrated that initializing the Forget Gate bias to $1.0$ ($b_f = 1.0$) is critical. Random zero initialization sets $f_t \approx 0.5$, causing cell state variance to decay by half each step.</span>
+      </div>
+    </div>
+
+    <!-- Box 04 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Gated Recurrent Unit (GRU) Architecture</span>
+        <span class="card-tag">Lightweight Gating</span>
+      </div>
+      <p class="def-text">Cho et al. (2014) introduced the Gated Recurrent Unit as a streamlined alternative to LSTM. GRU eliminates the separate cell state, maintaining only hidden state $\mathbf{h}_t$, and collapses gating into two units: (1) <strong>Reset Gate $\mathbf{r}_t$</strong> determines how to blend new input with previous memory; (2) <strong>Update Gate $\mathbf{z}_t$</strong> simultaneously acts as both forget and input gate via convex linear interpolation $(1-\mathbf{z}_t)\mathbf{h}_{t-1} + \mathbf{z}_t \tilde{\mathbf{h}}_t$. With $25\%$ fewer parameters than LSTM, GRU trains faster while matching capacity.</p>
+      <div class="formula-box">
+        $$\begin{aligned} \mathbf{r}_t &= \sigma(W_r [\mathbf{h}_{t-1}, \mathbf{x}_t]), \quad \mathbf{z}_t = \sigma(W_z [\mathbf{h}_{t-1}, \mathbf{x}_t]) \\ \tilde{\mathbf{h}}_t &= \tanh(W_h [\mathbf{r}_t \odot \mathbf{h}_{t-1}, \mathbf{x}_t]), \quad \mathbf{h}_t = (1 - \mathbf{z}_t) \odot \mathbf{h}_{t-1} + \mathbf{z}_t \odot \tilde{\mathbf{h}}_t \end{aligned}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="20" width="35" height="25" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="37" y="35" font-size="7.5" text-anchor="middle">Reset r_t</text>
+          <path d="M 55 32 L 85 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="90" y="20" width="40" height="25" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="110" y="35" font-size="7.5" text-anchor="middle">Candidate h̃</text>
+          <path d="M 130 32 L 160 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="165" y="15" width="95" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="212" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">Update Gate z_t</text>
+          <text x="212" y="42" font-size="7" fill="#047857" text-anchor="middle">(1 - z)h_(t-1) + z h̃_t</text>
+        </svg>
+        <div class="diagram-caption">GRU Reset Gating & Convex Linear Interpolation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class="cm"># GRU layer with 25% fewer parameters than LSTM</span>
+gru = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>GRU</span>(
+    input_size=<span class=<span class="str">"num"</span>>128</span>, 
+    hidden_size=<span class=<span class="str">"num"</span>>256</span>, 
+    num_layers=<span class=<span class="str">"num"</span>>2</span>, 
+    batch_first=True
+)
+out, hn = gru(x)  <span class="cm"># Single hidden state tensor hn [num_layers, B, 256]</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Hidden State Unpacking:</strong> `nn.GRU` returns a single tensor `h_n`, whereas `nn.LSTM` returns a tuple `(h_n, c_n)`. Attempting tuple unpacking on GRU outputs triggers immediate runtime ValueError.</span>
+      </div>
+    </div>
+
+    <!-- Box 05 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Bidirectional RNNs & Deep Recurrent Stacking</span>
+        <span class="card-tag">Bidirectional Context</span>
+      </div>
+      <p class="def-text">In sequence understanding (NER, sentiment analysis, translation encoding), token meaning depends on both preceding and following context. A <strong>Bidirectional RNN (BiRNN)</strong> (Schuster & Paliwal 1997) deploys two independent recurrent layers: a forward pass processing $t=1 \to T$ yielding $\vec{\mathbf{h}}_t$, and a backward pass processing $t=T \to 1$ yielding $\overleftarrow{\mathbf{h}}_t$. At each step, hidden vectors are concatenated: $\mathbf{h}_t = [\vec{\mathbf{h}}_t ; \overleftarrow{\mathbf{h}}_t] \in \mathbb{R}^{2d}$. Stacking multiple layers builds rich hierarchical representations.</p>
+      <div class="formula-box">
+        $$\vec{\mathbf{h}}_t = \text{RNN}_{fwd}(\mathbf{x}_t, \vec{\mathbf{h}}_{t-1}), \quad \overleftarrow{\mathbf{h}}_t = \text{RNN}_{bwd}(\mathbf{x}_t, \overleftarrow{\mathbf{h}}_{t+1}), \quad \mathbf{h}_t = [\vec{\mathbf{h}}_t \;;\; \overleftarrow{\mathbf{h}}_t] \in \mathbb{R}^{2d}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="30" cy="18" r="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <circle cx="90" cy="18" r="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <circle cx="150" cy="18" r="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <path d="M 38 18 L 82 18" stroke="#3b82f6" stroke-width="1.3" marker-end="url(#arrow-blue)"/>
+          <path d="M 98 18 L 142 18" stroke="#3b82f6" stroke-width="1.3" marker-end="url(#arrow-blue)"/>
+          <text x="180" y="21" font-size="7.5" fill="#3b82f6">Forward Pass -> (1 to T)</text>
+          <circle cx="30" cy="42" r="8" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+          <circle cx="90" cy="42" r="8" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+          <circle cx="150" cy="42" r="8" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+          <path d="M 142 42 L 98 42" stroke="#db2777" stroke-width="1.3" marker-end="url(#arrow-rose)"/>
+          <path d="M 82 42 L 38 42" stroke="#db2777" stroke-width="1.3" marker-end="url(#arrow-rose)"/>
+          <text x="180" y="45" font-size="7.5" fill="#db2777">&lt;- Backward Pass (T to 1)</text>
+        </svg>
+        <div class="diagram-caption">Dual-Stream Forward and Backward Recurrence Pass</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Bidirectional LSTM layer</span>
+bi_lstm = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>LSTM</span>(
+    input_size=<span class=<span class="str">"num"</span>>100</span>, 
+    hidden_size=<span class=<span class="str">"num"</span>>128</span>, 
+    bidirectional=True, 
+    batch_first=True
+)
+out, (hn, cn) = bi_lstm(x)
+<span class="cm"># out shape: [B, T, 256] -> 2 * hidden_size due to concatenation</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Causal Masking Incompatibility:</strong> Bidirectional RNNs cannot be used for autoregressive text generation or real-time speech synthesis because the backward network requires access to future tokens that haven't occurred yet.</span>
+      </div>
+    </div>
+
+    <!-- Box 06 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Sequence-to-Sequence (Seq2Seq) & Teacher Forcing</span>
+        <span class="card-tag">Encoder-Decoder Translation</span>
+      </div>
+      <p class="def-text">Sutskever et al. (2014) introduced Seq2Seq for variable-length input to variable-length output tasks (machine translation, summarization). The <strong>Encoder</strong> compresses an input sequence into a fixed context vector $\mathbf{c} = \mathbf{h}_T$. The <strong>Decoder</strong> unfolds this vector autoregressively to generate target tokens conditioned on $y_{t-1}$ and $\mathbf{c}$. During training, <strong>Teacher Forcing</strong> feeds ground-truth target tokens $y_{t-1}^*$ into the decoder instead of model predictions $\hat{y}_{t-1}$, accelerating convergence and preventing early compounding errors.</p>
+      <div class="formula-box">
+        $$\text{Encoder: } \mathbf{c} = \mathbf{h}_T = f_{enc}(\mathbf{x}_1, \dots, \mathbf{x}_T), \quad \text{Decoder: } P(y_t \mid y_{<t}, \mathbf{x}) = \text{softmax}(W_{out} \mathbf{s}_t)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="60" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="45" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">Encoder</text>
+          <text x="45" y="40" font-size="7" fill="#64748b" text-anchor="middle">Input: x₁..x_T</text>
+          <path d="M 75 32 L 115 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <circle cx="125" cy="32" r="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+          <text x="125" y="35" font-size="7.5" text-anchor="middle" font-weight="bold">c</text>
+          <path d="M 135 32 L 175 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="180" y="15" width="85" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="222" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">Decoder (Teacher Forcing)</text>
+          <text x="222" y="40" font-size="7" fill="#047857" text-anchor="middle">Target: y₁*..y_M*</text>
+        </svg>
+        <div class="diagram-caption">Encoder Fixed Bottleneck Context Vector & Decoder Unrolling</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Training step with Teacher Forcing ratio</span>
+use_teacher_forcing = random.random() < <span class=<span class="str">"num"</span>>0.5</span>
+decoder_input = targets[:, <span class=<span class="str">"num"</span>>0</span>]  <span class="cm"># <SOS> token</span>
+
+<span class=<span class="str">"kw"</span>>for</span> t <span class=<span class="str">"kw"</span>>in</span> <span class=<span class="str">"fn"</span>>range</span>(<span class=<span class="str">"num"</span>>1</span>, max_len):
+    output, hidden = decoder(decoder_input, hidden)
+    top1 = output.argmax(<span class=<span class="str">"num"</span>>1</span>)
+    decoder_input = targets[:, t] <span class=<span class="str">"kw"</span>>if</span> use_teacher_forcing <span class=<span class="str">"kw"</span>>else</span> top1</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Exposure Bias:</strong> 100% Teacher Forcing produces **Exposure Bias**: during inference, the model encounters its own past errors for the first time, causing compounding errors. Use Scheduled Sampling to transition gradually.</span>
+      </div>
+    </div>
+
+    <!-- Box 07 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Sequence Decoding: Greedy, Beam Search & Nucleus Sampling</span>
+        <span class="card-tag">Text Generation</span>
+      </div>
+      <p class="def-text">Autoregressive generation seeks the sequence maximizing cumulative probability: $Y^* = \arg\max_Y \prod P(y_t \mid y_{<t}, \mathbf{x})$. <strong>Greedy Decoding</strong> selects the single highest-probability token at each step ($y_t = \arg\max P(y_t)$), which is fast ($O(T)$) but myopic, frequently missing optimal global sequences. <strong>Beam Search</strong> maintains the top-$B$ most probable candidate paths at each step. To avoid penalizing longer sequences, length normalization $\frac{1}{|Y|^\alpha}$ is applied. <strong>Nucleus (Top-p) Sampling</strong> dynamically truncates low-probability tails for creative generation.</p>
+      <div class="formula-box">
+        $$\text{Beam Objective: } \text{Score}(Y) = \frac{1}{|Y|^\alpha} \sum_{t=1}^{|Y|} \log P(y_t \mid y_{<t}, \mathbf{x}), \quad \text{Nucleus: } \sum_{i \in V^{(p)}} P(w_i) \ge p$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="25" cy="32" r="7" fill="#eff6ff" stroke="#3b82f6"/>
+          <path d="M 32 32 L 75 18" stroke="#3b82f6" stroke-width="1.3"/>
+          <path d="M 32 32 L 75 45" stroke="#3b82f6" stroke-width="1.3"/>
+          <circle cx="80" cy="18" r="6" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="80" y="21" font-size="6" text-anchor="middle">B1</text>
+          <circle cx="80" cy="45" r="6" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="80" y="48" font-size="6" text-anchor="middle">B2</text>
+          <path d="M 86 18 L 135 12" stroke="#10b981" stroke-width="1.5"/>
+          <path d="M 86 18 L 135 24" stroke="#64748b" stroke-dasharray="2,2"/>
+          <path d="M 86 45 L 135 40" stroke="#10b981" stroke-width="1.5"/>
+          <path d="M 86 45 L 135 52" stroke="#64748b" stroke-dasharray="2,2"/>
+          <text x="210" y="30" font-size="8" fill="#047857" font-weight="bold">Beam Width B=2</text>
+          <text x="210" y="42" font-size="7" fill="#64748b">Pruning unviable paths</text>
+        </svg>
+        <div class="diagram-caption">Beam Search Tree Exploration Maintaining Top-B Active Hypotheses</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Top-p (Nucleus) Sampling in PyTorch</span>
+<span class=<span class="str">"kw"</span>>def</span> top_p_sampling(logits, p=<span class=<span class="str">"num"</span>>0.9</span>):
+    sorted_logits, sorted_indices = <span class=<span class="str">"fn"</span>>torch</span>.sort(logits, descending=True)
+    cumulative_probs = <span class=<span class="str">"fn"</span>>torch</span>.cumsum(<span class=<span class="str">"fn"</span>>torch</span>.softmax(sorted_logits, dim=-<span class=<span class="str">"num"</span>>1</span>), dim=-<span class=<span class="str">"num"</span>>1</span>)
+    sorted_indices_to_remove = cumulative_probs > p
+    sorted_indices_to_remove[..., <span class=<span class="str">"num"</span>>1</span>:] = sorted_indices_to_remove[..., :-<span class=<span class="str">"num"</span>>1</span>].clone()
+    sorted_indices_to_remove[..., <span class=<span class="str">"num"</span>>0</span>] = <span class=<span class="str">"num"</span>>0</span>
+    indices_to_remove = sorted_indices[sorted_indices_to_remove]
+    logits[indices_to_remove] = -<span class=<span class="str">"type"</span>>float</span>(<span class="str">'Inf'</span>)
+    <span class=<span class="str">"kw"</span>>return</span> <span class=<span class="str">"fn"</span>>torch</span>.multinomial(<span class=<span class="str">"fn"</span>>torch</span>.softmax(logits, dim=-<span class=<span class="str">"num"</span>>1</span>), <span class=<span class="str">"num"</span>>1</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Decoding Selection:</strong> Use Beam Search for directed tasks where one correct answer exists (translation, code generation, summarization). Use Top-p Nucleus Sampling for open-ended conversation and creative writing.</span>
+      </div>
+    </div>
+
+    <!-- Box 08 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Bahdanau Additive Attention Mechanism</span>
+        <span class="card-tag">Dynamic Context Alignment</span>
+      </div>
+      <p class="def-text">Bahdanau et al. (2014) broke the fixed context vector bottleneck in Seq2Seq by introducing soft additive attention. Instead of compressing the entire source sentence into a single vector $\mathbf{c}$, the decoder dynamically constructs a unique context vector $\mathbf{c}_i$ at each decoding step $i$ as a weighted sum of all encoder hidden states $\mathbf{h}_j$. The alignment scores $e_{ij} = \mathbf{v}_a^T \tanh(W_a \mathbf{s}_{i-1} + U_a \mathbf{h}_j)$ quantify the relevance between decoder state $\mathbf{s}_{i-1}$ and encoder state $\mathbf{h}_j$, normalized via Softmax into attention weights $\alpha_{ij}$.</p>
+      <div class="formula-box">
+        $$e_{ij} = \mathbf{v}_a^T \tanh(W_a \mathbf{s}_{i-1} + U_a \mathbf{h}_j), \quad \alpha_{ij} = \frac{\exp(e_{ij})}{\sum_{k=1}^{T_x} \exp(e_{ik})}, \quad \mathbf{c}_i = \sum_{j=1}^{T_x} \alpha_{ij} \mathbf{h}_j$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="20" cy="45" r="6" fill="#eff6ff" stroke="#3b82f6"/>
+          <circle cx="45" cy="45" r="6" fill="#eff6ff" stroke="#3b82f6"/>
+          <circle cx="70" cy="45" r="6" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="45" y="60" font-size="7" fill="#3b82f6" text-anchor="middle">Encoder States h_j</text>
+          <path d="M 20 39 L 105 20" stroke="#7c3aed" stroke-width="1"/>
+          <path d="M 45 39 L 105 20" stroke="#7c3aed" stroke-width="1.8"/>
+          <path d="M 70 39 L 105 20" stroke="#7c3aed" stroke-width="1"/>
+          <circle cx="110" cy="20" r="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="110" y="23" font-size="7" text-anchor="middle">α_ij</text>
+          <path d="M 118 20 L 160 20" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="165" y="10" width="45" height="22" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="187" y="24" font-size="7.5" fill="#047857" text-anchor="middle" font-weight="bold">Context c_i</text>
+          <path d="M 210 20 L 235 20" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="240" y="10" width="30" height="22" rx="3" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+          <text x="255" y="24" font-size="7.5" fill="#db2777" text-anchor="middle">s_i</text>
+        </svg>
+        <div class="diagram-caption">Dynamic Context Vector Alignment via Soft Attention Weights</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>class</span> BahdanauAttention(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, hidden_dim):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.W = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(hidden_dim, hidden_dim, bias=False)
+        <span class=<span class="str">"fn"</span>>self</span>.U = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(hidden_dim, hidden_dim, bias=False)
+        <span class=<span class="str">"fn"</span>>self</span>.v = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(hidden_dim, <span class=<span class="str">"num"</span>>1</span>, bias=False)
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, query, keys):
+        <span class="cm"># query: [B, 1, H], keys: [B, T, H]</span>
+        scores = <span class=<span class="str">"fn"</span>>self</span>.v(<span class=<span class="str">"fn"</span>>torch</span>.tanh(<span class=<span class="str">"fn"</span>>self</span>.W(query) + <span class=<span class="str">"fn"</span>>self</span>.U(keys))) <span class="cm"># [B, T, 1]</span>
+        weights = <span class=<span class="str">"fn"</span>>torch</span>.softmax(scores, dim=<span class=<span class="str">"num"</span>>1</span>)
+        context = <span class=<span class="str">"fn"</span>>torch</span>.sum(weights * keys, dim=<span class=<span class="str">"num"</span>>1</span>, keepdim=True)
+        <span class=<span class="str">"kw"</span>>return</span> context, weights</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Precursor to Transformers:</strong> Bahdanau attention established dynamic content-based addressing. Vaswani et al. (2017) eliminated the recurrent backbone entirely, relying purely on Multi-Head Self-Attention.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

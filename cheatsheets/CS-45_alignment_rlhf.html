@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-45: LLM Alignment: SFT, RLHF, PPO & DPO</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Surfaces & Backgrounds - Strict Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #6366f1;
+      
+      /* Typography */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #4f46e5;
+      
+      /* Code & Syntax */
+      --code-bg: #f4f4f5;
+      
+      /* Tags & Badges */
+      --tag-bg: #eef2ff;
+      --tag-color: #4338ca;
+      
+      /* Callouts */
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 23px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #4f46e5, #10b981, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #a78bfa;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #eef2ff;
+      color: #4f46e5;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #c7d2fe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11px;
+      color: #4338ca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 8.5pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000000 !important;
+        color: #000000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #cccccc !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-45: LLM Alignment: SFT, RLHF, PPO & DPO</h1>
+      <div class="sheet-subtitle">Post-Training Lifecycle: Supervised Instruction Tuning, Bradley-Terry Reward Modeling, PPO Feedback, and DPO Closed-Form Objectives</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 6: GenAI & LLMs</span>
+      <span class="badge badge-code">AI-05 / CS-45</span>
+      <span class="badge badge-boxes">5 Topics / Standalone</span>
+      <button class="badge badge-print" onclick="window.print()">Print / PDF</button>
+    </div>
+  </header>
+
+  <!-- 5-Box Layout Container -->
+  <main class="grid-container">
+
+    <!-- Box 1: The 3-Stage Alignment Pipeline (Panoramic Header Card) -->
+    <section class="card col-span-3">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">01</span> The 3-Stage LLM Post-Training Pipeline</h2>
+        <span class="card-tag">End-to-End System</span>
+      </div>
+      <p class="def-text">
+        Raw pre-trained base models excel at text continuation but fail at following instructions or adhering to safety guidelines. <strong>Alignment</strong> transforms a base model into a helpful, honest, and harmless assistant across three distinct stages: Pretraining, Supervised Fine-Tuning (SFT), and Preference Alignment.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 850 70" width="100%" height="70">
+          <!-- Stage 1 -->
+          <g transform="translate(15, 8)">
+            <rect x="0" y="0" width="240" height="52" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+            <text x="120" y="16" font-size="9.5" font-weight="bold" fill="#334155" text-anchor="middle">Stage 1: Pre-training</text>
+            <text x="120" y="30" font-size="8" fill="#64748b" text-anchor="middle">Unlabeled Web Text (Trillions of tokens)</text>
+            <text x="120" y="44" font-size="8" font-weight="bold" fill="#0891b2" text-anchor="middle">Output: Base Model (e.g. LLaMA-Base)</text>
+          </g>
+          <path d="M 260 34 L 285 34" stroke="#6366f1" stroke-width="2" marker-end="url(#arrow)"/>
+          
+          <!-- Stage 2 -->
+          <g transform="translate(290, 8)">
+            <rect x="0" y="0" width="240" height="52" rx="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+            <text x="120" y="16" font-size="9.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Stage 2: Supervised Fine-Tuning (SFT)</text>
+            <text x="120" y="30" font-size="8" fill="#334155" text-anchor="middle">Demonstration Prompts & High-Quality Responses</text>
+            <text x="120" y="44" font-size="8" font-weight="bold" fill="#2563eb" text-anchor="middle">Output: SFT Model (Instruction Follower)</text>
+          </g>
+          <path d="M 535 34 L 560 34" stroke="#6366f1" stroke-width="2" marker-end="url(#arrow)"/>
+          
+          <!-- Stage 3 -->
+          <g transform="translate(565, 8)">
+            <rect x="0" y="0" width="265" height="52" rx="5" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+            <text x="132" y="16" font-size="9.5" font-weight="bold" fill="#047857" text-anchor="middle">Stage 3: Preference Alignment (RLHF / DPO)</text>
+            <text x="132" y="30" font-size="8" fill="#334155" text-anchor="middle">Pairwise Comparison (Winner vs Loser) + KL Penalty</text>
+            <text x="132" y="44" font-size="8" font-weight="bold" fill="#16a34a" text-anchor="middle">Output: Aligned Chat Model (Production Ready)</text>
+          </g>
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#6366f1"/>
+            </marker>
+          </defs>
+        </svg>
+        <div class="diagram-caption">Complete Post-Training Alignment Continuum</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡</span>
+        <div><strong>Superficial Alignment Hypothesis (LIMA):</strong> Almost all world knowledge is acquired during pretraining; SFT and RLHF simply teach the model the conversational style and format to expose that knowledge safely.</div>
+      </div>
+    </section>
+
+    <!-- Box 2: Supervised Fine-Tuning (SFT) & Chat Templates -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">02</span> SFT & Loss Masking</h2>
+        <span class="card-tag">Stage 2</span>
+      </div>
+      <p class="def-text">
+        <strong>SFT</strong> trains on curated dialogue datasets (ShareGPT, UltraFeedback). Crucially, <strong>Loss Masking</strong> sets prompt token labels to \(-100\), computing cross-entropy gradients <em>strictly on assistant response tokens</em> to prevent the model from overfitting to user query patterns.
+      </p>
+      <div class="formula-box">
+        $$\mathcal{L}_{\text{SFT}}(\theta) = -\sum_{t=1}^{|y|} \log P_\theta(y_t \mid x, y_{<t})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- Prompt tokens (masked) -->
+          <rect x="5" y="15" width="115" height="26" rx="3" fill="#fee2e2" stroke="#ef4444"/>
+          <text x="62" y="27" font-size="7" font-weight="bold" fill="#b91c1c" text-anchor="middle">User Prompt Tokens (x)</text>
+          <text x="62" y="37" font-size="6.5" fill="#ef4444" text-anchor="middle">Target = -100 (Masked: No Grad)</text>
+          
+          <!-- Response tokens (active) -->
+          <rect x="130" y="15" width="145" height="26" rx="3" fill="#dcfce7" stroke="#10b981"/>
+          <text x="202" y="27" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Assistant Response (y)</text>
+          <text x="202" y="37" font-size="6.5" font-weight="bold" fill="#16a34a" text-anchor="middle">Active Cross-Entropy Gradient ✓</text>
+        </svg>
+        <div class="diagram-caption">Prompt Loss Masking Token Sequence</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <pre><code><span class="cm"># ChatML Formatting with TRL SFTTrainer</span>
+<span class="kw">from</span> trl <span class="kw">import</span> SFTTrainer
+trainer = SFTTrainer(
+    model=model, train_dataset=dataset,
+    dataset_text_field=<span class="str">"text"</span>, max_seq_length=<span class="num">2048</span>
+)</code></pre>
+      </div>
+    </section>
+
+    <!-- Box 3: Reward Modeling (RM) & Bradley-Terry Preference -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">03</span> Reward Modeling & Bradley-Terry</h2>
+        <span class="card-tag">Preference Scorer</span>
+      </div>
+      <p class="def-text">
+        The <strong>Reward Model (RM)</strong> \(r_\psi(x, y)\) outputs a scalar score for prompt \(x\) and response \(y\). Trained on pairwise human preferences \((x, y_w, y_l)\) where response \(y_w \succ y_l\), it minimizes the negative log-likelihood of the <strong>Bradley-Terry</strong> preference probability.
+      </p>
+      <div class="formula-box">
+        $$\mathcal{L}_{\text{RM}}(\psi) = -\mathbb{E}_{(x, y_w, y_l)}\left[\log \sigma\left(r_\psi(x, y_w) - r_\psi(x, y_l)\right)\right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <line x1="20" y1="52" x2="260" y2="52" stroke="#94a3b8" stroke-width="1"/>
+          <line x1="140" y1="8" x2="140" y2="56" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Sigmoid curve -->
+          <path d="M 25 50 Q 80 50 140 30 T 255 10" fill="none" stroke="#6366f1" stroke-width="2.2"/>
+          <text x="140" y="62" font-size="7" fill="#64748b" text-anchor="middle">Reward Difference (r_w - r_l)</text>
+          <text x="210" y="22" font-size="7.5" font-weight="bold" fill="#10b981">P(y_w > y_l) -> 1.0</text>
+          <text x="70" y="44" font-size="7.5" font-weight="bold" fill="#ef4444">P(y_w > y_l) -> 0.0</text>
+        </svg>
+        <div class="diagram-caption">Bradley-Terry Logistic Win Probability Curve</div>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️</span>
+        <div><strong>Reward Hacking:</strong> Models exploit loopholes in imperfect reward functions (e.g. producing artificially verbose answers) if not constrained by a KL divergence penalty.</div>
+      </div>
+    </section>
+
+    <!-- Box 4: Reinforcement Learning from Human Feedback (PPO) -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">04</span> RLHF via Proximal Policy Optimization</h2>
+        <span class="card-tag">Stage 3 (Classic)</span>
+      </div>
+      <p class="def-text">
+        <strong>PPO</strong> coordinates four models simultaneously: <strong>Actor</strong> (policy \(\pi_\theta\)), <strong>Critic</strong> (value baseline \(V_\phi\)), <strong>Reference Model</strong> (\(\pi_{\text{ref}}\), frozen), and <strong>Reward Model</strong> (\(R_\psi\), frozen). KL divergence penalties prevent the policy from collapsing into pathological distributions.
+      </p>
+      <div class="formula-box">
+        $$R_{\text{penalized}}(x, y) = R_\psi(x, y) - \beta \mathbb{D}_{\text{KL}}\left(\pi_\theta(y \mid x) \parallel \pi_{\text{ref}}(y \mid x)\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- Actor & Ref -->
+          <rect x="10" y="8" width="55" height="20" rx="3" fill="#e0e7ff" stroke="#4f46e5"/>
+          <text x="37" y="21" font-size="7" font-weight="bold" fill="#4f46e5" text-anchor="middle">Actor π_θ</text>
+          <rect x="10" y="36" width="55" height="20" rx="3" fill="#f1f5f9" stroke="#94a3b8"/>
+          <text x="37" y="49" font-size="7" fill="#475569" text-anchor="middle">Ref π_ref</text>
+          
+          <path d="M 65 18 L 105 18 M 65 46 L 105 46" stroke="#6366f1" stroke-width="1.2"/>
+          <!-- KL divergence -->
+          <rect x="105" y="22" width="60" height="24" rx="3" fill="#fee2e2" stroke="#ef4444"/>
+          <text x="135" y="36" font-size="6.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">KL Penalty β·D_KL</text>
+          
+          <path d="M 165 34 L 195 34" stroke="#6366f1" stroke-width="1.2"/>
+          <!-- Reward & Critic -->
+          <rect x="195" y="8" width="75" height="20" rx="3" fill="#dcfce7" stroke="#10b981"/>
+          <text x="232" y="21" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Reward Model R_ψ</text>
+          <rect x="195" y="36" width="75" height="20" rx="3" fill="#fef3c7" stroke="#d97706"/>
+          <text x="232" y="49" font-size="7" font-weight="bold" fill="#b45309" text-anchor="middle">Critic V_φ (Baseline)</text>
+        </svg>
+        <div class="diagram-caption">4-Model PPO Actor-Critic Reinforcement Loop</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡</span>
+        <div><strong>Complexity Burden:</strong> PPO requires hosting 4 complete models concurrently in GPU memory, making distributed orchestration notoriously difficult and unstable.</div>
+      </div>
+    </section>
+
+    <!-- Box 5: Direct Preference Optimization (DPO) & KTO (Full Width) -->
+    <section class="card col-span-3">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">05</span> Direct Preference Optimization (DPO) & KTO</h2>
+        <span class="card-tag">Modern Standard</span>
+      </div>
+      <p class="def-text">
+        <strong>DPO (Rafailov et al., 2023)</strong> mathematically proves that the RLHF objective can be solved analytically without training a separate reward model or executing reinforcement learning sampling loops. By expressing the ground-truth reward implicitly as \(r(x,y) = \beta \log \frac{\pi_\theta(y|x)}{\pi_{\text{ref}}(y|x)}\), DPO optimizes preferences via a simple, stable binary cross-entropy loss directly on the policy network.
+      </p>
+      <div class="formula-box">
+        $$\mathcal{L}_{\text{DPO}}(\pi_\theta; \pi_{\text{ref}}) = -\mathbb{E}_{(x, y_w, y_l)}\left[\log \sigma\left(\beta \log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 850 65" width="100%" height="65">
+          <g transform="translate(30, 8)">
+            <!-- Left: PPO complex stack -->
+            <rect x="0" y="0" width="340" height="48" rx="4" fill="#fee2e2" stroke="#ef4444" stroke-width="1.2"/>
+            <text x="170" y="16" font-size="9" font-weight="bold" fill="#b91c1c" text-anchor="middle">PPO RLHF: 4 Models + Dynamic Sampling (Unstable)</text>
+            <text x="170" y="32" font-size="8" fill="#334155" text-anchor="middle">Actor + Critic + Reward Model + Reference Model</text>
+            <text x="170" y="42" font-size="7.5" fill="#64748b" text-anchor="middle">Rollouts, Advantage Estimation, High Memory, Brittle Hyperparameters</text>
+          </g>
+          
+          <path d="M 400 32 L 440 32" stroke="#4f46e5" stroke-width="2.5" marker-end="url(#arrow)"/>
+          
+          <g transform="translate(460, 8)">
+            <!-- Right: DPO clean stack -->
+            <rect x="0" y="0" width="360" height="48" rx="4" fill="#dcfce7" stroke="#10b981" stroke-width="1.2"/>
+            <text x="180" y="16" font-size="9" font-weight="bold" fill="#047857" text-anchor="middle">DPO: 2 Models + Closed-Form Loss (Deterministic & Fast)</text>
+            <text x="180" y="32" font-size="8" fill="#334155" text-anchor="middle">Standard Cross-Entropy on Implicit Reward Ratios</text>
+            <text x="180" y="42" font-size="7.5" font-weight="bold" fill="#16a34a" text-anchor="middle">Zero Reinforcement Learning • Zero Rollout Latency • 100% Stable ✓</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Architectural Paradigm Shift: PPO Multi-Model RL vs DPO Analytical Optimization</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <pre><code><span class="kw">from</span> trl <span class="kw">import</span> DPOTrainer, DPOConfig
+dpo_config = DPOConfig(beta=<span class="num">0.1</span>, learning_rate=<span class="num">5e-7</span>, output_dir=<span class="str">"./dpo_aligned"</span>)
+trainer = DPOTrainer(
+    model=model, ref_model=ref_model,
+    train_dataset=preference_dataset, config=dpo_config
+)
+trainer.train()</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡</span>
+        <div><strong>KTO & IPO Variants:</strong> When paired preferences are unavailable, <em>Kahneman-Tversky Optimization (KTO)</em> directly optimizes on unpaired binary human utility (desirable/undesirable) using prospect theory loss curvature. <em>Identity Preference Optimization (IPO)</em> adds an explicit \(\ell_2\) regularization penalty to prevent DPO from collapsing when reference preferences contain label noise or deterministic distribution shifts.</div>
+      </div>
+      <div class="callout callout-tip" style="margin-top: 10px; background: #eff6ff; border-left: 4px solid #3b82f6;">
+        <span>🚀</span>
+        <div><strong>ORPO (Odds Ratio Preference Optimization) & Alignment Evaluation:</strong>
+          ORPO integrates SFT instruction loss and pairwise preference alignment into a single combined objective \(\mathcal{L}_{\text{ORPO}} = \mathcal{L}_{\text{SFT}} + \lambda \mathcal{L}_{\text{OR}}\), completely bypassing the reference model memory overhead. Evaluation of aligned LLMs relies on standardized benchmarks: <em>MT-Bench</em> (multi-turn GPT-4 judge across 8 domains), <em>AlpacaEval 2.0</em> (length-controlled win-rates against baseline answers), and <em>Chatbot Arena</em> (crowdsourced double-blind pairwise battles modeled via Bradley-Terry Elo ratings).
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.parentElement.querySelector('pre code');
+      const text = codeBlock.innerText;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => fallbackCopy(text, btn));
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-55: Time Series & Temporal Forecasting Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '', right: '', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #0284c7;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #0369a1;
+      --code-bg: #f4f4f5;
+      --tag-bg: #e0f2fe;
+      --tag-color: #0369a1;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #0284c7;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #0284c7, #0891b2, #4f46e5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #7dd3fc;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #bae6fd;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #0369a1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #0284c7; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { 
+        border-bottom: 2px solid #000 !important; 
+        margin-bottom: 12px !important; 
+      }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #0284c7 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#0284c7" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-55: Time Series & Temporal Forecasting Architecture</h1>
+      <div class="sheet-subtitle">Phase 6: Modern AI & LLMs • Classical Decomposition • Stationarity & ADF • ARIMA/SARIMAX • Prophet • DeepAR & N-BEATS • PatchTST</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 6: Modern AI</span>
+      <span class="badge badge-code">Ref: CS-55</span>
+      <span class="badge badge-boxes">6 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 6 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Classical Decomposition -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Classical Decomposition (STL)</span>
+        <span class="card-tag">Signal Processing</span>
+      </div>
+      <p class="def-text">
+        Temporal data decomposes into orthogonal structural components: <strong>Trend \(T_t\)</strong> (long-term progression), <strong>Seasonality \(S_t\)</strong> (cyclical recurring patterns of fixed frequency), and <strong>Residuals \(R_t\)</strong> (stochastic white noise).
+        <strong>Additive</strong> assumes constant seasonal amplitude; <strong>Multiplicative</strong> scales seasonal swing proportionally with trend level.
+      </p>
+      <div class="formula-box">
+        y_t = T_t + S_t + R_t \quad 	ext{vs} \quad y_t = T_t 	imes S_t 	imes R_t \iff \ln(y_t) = \ln T_t + \ln S_t + \ln R_t
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Trend Component -->
+          <path d="M 10 45 Q 70 40 140 25 T 270 12" fill="none" stroke="#0284c7" stroke-width="2"/>
+          <text x="35" y="22" font-size="7.5" fill="#0284c7" font-weight="bold">Trend \(T_t\)</text>
+          <!-- Seasonal Oscillations -->
+          <path d="M 10 50 Q 25 35 40 50 T 70 50 T 100 50 T 130 50 T 160 50 T 190 50 T 220 50 T 250 50 T 270 50" fill="none" stroke="#8b5cf6" stroke-width="1.3" opacity="0.8"/>
+          <text x="135" y="42" font-size="7.5" fill="#8b5cf6" font-weight="bold" text-anchor="middle">Seasonal \(S_t\)</text>
+          <line x1="10" y1="52" x2="270" y2="52" stroke="#cbd5e1" stroke-width="1"/>
+        </svg>
+        <div class="diagram-caption">Orthogonal Component Separation via LOESS Smoothing</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> statsmodels.tsa.seasonal <span class="kw">import</span> STL
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+
+<span class="cm"># Robust LOESS decomposition with seasonal period=12</span>
+res = <span class="fn">STL</span>(series, period=<span class="num">12</span>, robust=<span class="kw">True</span>).<span class="fn">fit</span>()
+trend, seasonal, resid = res.trend, res.seasonal, res.resid
+residual_variance = resid.<span class="fn">var</span>() / series.<span class="fn">var</span>()</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Zero/Negative Values:</strong> Multiplicative decomposition fails on zero or negative values (\(y_t \le 0\)). Apply log transformation with a constant shift: \(z_t = \ln(y_t + c)\).</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Stationarity & Statistical Tests -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Stationarity & Unit-Root Tests</span>
+        <span class="card-tag">Statistical Invariance</span>
+      </div>
+      <p class="def-text">
+        <strong>Weak (Covariance) Stationarity</strong> requires time-invariant mean \(\mathbb{E}[y_t] = \mu\), finite constant variance \(\text{Var}(y_t) = \sigma^2\), and autocovariance dependent strictly on lag \(k\).
+        <strong>ADF Test</strong> checks for unit root presence (\(H_0\): non-stationary); <strong>KPSS Test</strong> checks trend stationarity (\(H_0\): stationary).
+        Differencing \(\Delta y_t = y_t - y_{t-1}\) eliminates stochastic trends.
+      </p>
+      <div class="formula-box">
+        \Delta y_t = lpha + eta t + \gamma y_{t-1} + \sum_{i=1}^p \delta_i \Delta y_{t-i} + arepsilon_t \quad (H_0: \gamma = 0)
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Non-Stationary Random Walk -->
+          <path d="M 10 40 L 40 45 L 70 30 L 100 22 L 130 15" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+          <text x="70" y="14" font-size="7.5" fill="#ef4444" font-weight="bold" text-anchor="middle">Non-Stationary (Drift)</text>
+          
+          <path d="M 140 30 L 160 30" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="150" y="24" font-size="7" fill="#0284c7" text-anchor="middle">\(\Delta\)</text>
+          
+          <!-- Stationary First Differenced -->
+          <path d="M 170 30 L 185 24 L 200 36 L 215 26 L 230 34 L 245 25 L 260 35 L 270 30" fill="none" stroke="#10b981" stroke-width="1.8"/>
+          <line x1="170" y1="30" x2="270" y2="30" stroke="#94a3b8" stroke-dasharray="2,2"/>
+          <text x="220" y="14" font-size="7.5" fill="#047857" font-weight="bold" text-anchor="middle">Stationary \(\mu=0\)</text>
+        </svg>
+        <div class="diagram-caption">Elimination of Random Walk Drift via First Differencing</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> statsmodels.tsa.stattools <span class="kw">import</span> adfuller, kpss
+
+<span class="cm"># Dual verification of unit roots and trend stationarity</span>
+adf_p = <span class="fn">adfuller</span>(series.dropna())[<span class="num">1</span>]
+kpss_p = <span class="fn">kpss</span>(series.dropna(), regression=<span class="str">'c'</span>)[<span class="num">1</span>]
+is_stationary = (adf_p < <span class="num">0.05</span>) <span class="kw">and</span> (kpss_p >= <span class="num">0.05</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Over-Differencing:</strong> Differencing an already stationary series injects artificial negative autocorrelation at lag-1 (\(\rho_1 \approx -0.5\)) and amplifies noise variance. Verify ACF before second differencing.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: ACF/PACF & ARIMA/SARIMAX -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> ACF/PACF Correlograms & SARIMAX</span>
+        <span class="card-tag">Linear Modeling</span>
+      </div>
+      <p class="def-text">
+        <strong>SARIMAX</strong> models integrate Autoregressive \(p\), Differencing \(d\), Moving Average \(q\), and Seasonal \((P, D, Q)_s\) dynamics with exogenous covariates \(X_t\).
+        <strong>ACF</strong> correlograms identify MA cutoff lag \(q\); <strong>PACF</strong> correlograms reveal AR cutoff lag \(p\). Model order is finalized via Akaike Information Criterion (AIC).
+      </p>
+      <div class="formula-box">
+        \Phi_P(B^s)\phi_p(B)(1-B)^d(1-B^s)^D y_t = \Theta_Q(B^s)	heta_q(B)arepsilon_t + eta X_t
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Confidence band lines -->
+          <line x1="10" y1="20" x2="270" y2="20" stroke="#93c5fd" stroke-dasharray="3,3" stroke-width="1"/>
+          <line x1="10" y1="44" x2="270" y2="44" stroke="#93c5fd" stroke-dasharray="3,3" stroke-width="1"/>
+          <line x1="10" y1="32" x2="270" y2="32" stroke="#64748b" stroke-width="1"/>
+          <text x="260" y="17" font-size="6.5" fill="#0284c7">95% CI</text>
+          <!-- Correlogram Bars -->
+          <line x1="30" y1="32" x2="30" y2="10" stroke="#0284c7" stroke-width="3"/><circle cx="30" cy="10" r="2" fill="#0284c7"/>
+          <line x1="55" y1="32" x2="55" y2="15" stroke="#0284c7" stroke-width="3"/><circle cx="55" cy="15" r="2" fill="#0284c7"/>
+          <line x1="80" y1="32" x2="80" y2="28" stroke="#0284c7" stroke-width="3"/><circle cx="80" cy="28" r="2" fill="#0284c7"/>
+          <line x1="105" y1="32" x2="105" y2="35" stroke="#94a3b8" stroke-width="3"/><circle cx="105" cy="35" r="2" fill="#94a3b8"/>
+          <text x="42" y="58" font-size="7.5" font-weight="bold" fill="#0369a1">Lag 1 & 2 Exceed CI → AR(2)</text>
+          <text x="210" y="58" font-size="7" fill="#64748b">Decays to Zero</text>
+        </svg>
+        <div class="diagram-caption">PACF Significant Lag Cutoff Determination Grid</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> statsmodels.tsa.statespace.sarimax <span class="kw">import</span> SARIMAX
+
+<span class="cm"># Fit SARIMAX(1, 1, 1) x (1, 1, 1, 12) with exogenous factors</span>
+mod = <span class="fn">SARIMAX</span>(
+    y_train, order=(<span class="num">1</span>, <span class="num">1</span>, <span class="num">1</span>), seasonal_order=(<span class="num">1</span>, <span class="num">1</span>, <span class="num">1</span>, <span class="num">12</span>),
+    exog=x_train, enforce_stationarity=<span class="kw">False</span>
+).<span class="fn">fit</span>(disp=<span class="kw">False</span>)
+pred = mod.<span class="fn">get_forecast</span>(steps=<span class="num">12</span>, exog=x_test).predicted_mean</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Future Lookahead Leakage:</strong> In rolling validation, never fit differencing parameters or scalers across the full series. Fit strictly on lookback slices \(t \le T_0\).</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Exponential Smoothing & Prophet -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Exponential Smoothing & Prophet</span>
+        <span class="card-tag">Additive Decomposers</span>
+      </div>
+      <p class="def-text">
+        <strong>Holt-Winters</strong> models level \(\alpha\), trend \(\beta\), and seasonal \(\gamma\) multipliers.
+        Meta's <strong>Prophet</strong> reframes forecasting as a Generalized Additive Model (GAM) incorporating piecewise logistic/linear growth \(g(t)\) with automatic Laplace changepoints, Fourier series seasonality \(s(t)\), and irregular holiday matrices \(h(t)\).
+      </p>
+      <div class="formula-box">
+        y(t) = g(t) + s(t) + h(t) + arepsilon_t, \quad g(t) = \left(k + \mathbf{a}(t)^T oldsymbol{\delta}ight) t + \left(m + \mathbf{a}(t)^T oldsymbol{\gamma}ight)
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Baseline piecewise trajectory -->
+          <path d="M 15 50 L 80 40 L 160 25 L 265 10" fill="none" stroke="#0284c7" stroke-width="2"/>
+          <!-- Changepoints markers -->
+          <circle cx="80" cy="40" r="3" fill="#ef4444"/>
+          <line x1="80" y1="55" x2="80" y2="15" stroke="#ef4444" stroke-dasharray="2,2"/>
+          <circle cx="160" cy="25" r="3" fill="#ef4444"/>
+          <line x1="160" y1="55" x2="160" y2="15" stroke="#ef4444" stroke-dasharray="2,2"/>
+          <text x="80" y="12" font-size="7" fill="#ef4444" font-weight="bold" text-anchor="middle">Changepoint 1</text>
+          <text x="160" y="12" font-size="7" fill="#ef4444" font-weight="bold" text-anchor="middle">Changepoint 2</text>
+          <text x="215" y="45" font-size="7.5" fill="#0369a1">\(k + \delta_2\) Accelerated</text>
+        </svg>
+        <div class="diagram-caption">Piecewise Continuous Growth Slopes with Automated Changepoints</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> prophet <span class="kw">import</span> Prophet
+
+<span class="cm"># Prophet GAM with custom changepoints and yearly Fourier seasonality</span>
+m = <span class="fn">Prophet</span>(
+    growth=<span class="str">'linear'</span>, changepoint_prior_scale=<span class="num">0.05</span>,
+    yearly_seasonality=<span class="num">10</span>, weekly_seasonality=<span class="kw">True</span>
+)
+m.<span class="fn">add_country_holidays</span>(country_name=<span class="str">'US'</span>)
+m.<span class="fn">fit</span>(df_ts)  <span class="cm"># Requires 'ds' (date) and 'y' (target)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Changepoint Overfitting:</strong> High changepoint_prior_scale (>0.5) overreacts to transient anomalies, causing extreme fan-out in out-of-sample prediction intervals.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Deep Forecasting (DeepAR & N-BEATS) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Deep Forecasting: DeepAR & N-BEATS</span>
+        <span class="card-tag">Neural Architectures</span>
+      </div>
+      <p class="def-text">
+        <strong>DeepAR</strong> uses autoregressive RNNs to output parameters of a predictive distribution \(P(y_{i,t} \mid 	heta_t)\) (e.g. Gaussian \(\mu_t, \sigma_t\) or Negative Binomial), learning shared representations across millions of correlated series.
+        <strong>N-BEATS</strong> stacks doubly residual feedforward blocks, outputting interpretable polynomial trend and harmonic Fourier expansion coefficients.
+      </p>
+      <div class="formula-box">
+        	ext{DeepAR: } y_t \sim \mathcal{N}(\mu(h_t), \sigma(h_t)), \quad 	ext{N-BEATS: } \hat{y} = \sum_{l=1}^L \hat{y}_l, \quad \hat{x}_l = x_{l-1} - 	ilde{x}_l
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="15" width="45" height="35" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="30" y="35" font-size="7.5" font-weight="bold" text-anchor="middle">Input \(x\)</text>
+          <path d="M 55 32 L 80 32" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <!-- Block 1 -->
+          <rect x="85" y="8" width="60" height="48" rx="3" fill="#eff6ff" stroke="#0284c7" stroke-width="1.3"/>
+          <text x="115" y="24" font-size="7.5" font-weight="bold" text-anchor="middle">Block \(l\) (MLP)</text>
+          <text x="115" y="36" font-size="6.5" fill="#64748b" text-anchor="middle">Expansion</text>
+          <path d="M 148 20 L 180 12" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <text x="210" y="15" font-size="7" font-weight="bold" fill="#047857">Forecast \(\hat{y}_l\)</text>
+          <path d="M 148 40 L 180 48" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrow-purple)"/>
+          <text x="215" y="50" font-size="7" font-weight="bold" fill="#7e22ce">Backcast \(\tilde{x}_l\)</text>
+        </svg>
+        <div class="diagram-caption">N-BEATS Doubly Residual Stacking Block Architecture</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+<span class="kw">class</span> <span class="type">DeepARHead</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, hidden_dim):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.mu = nn.<span class="fn">Linear</span>(hidden_dim, <span class="num">1</span>)
+        self.sigma = nn.<span class="fn">Sequential</span>(nn.<span class="fn">Linear</span>(hidden_dim, <span class="num">1</span>), nn.<span class="fn">Softplus</span>())
+    <span class="kw">def</span> <span class="fn">forward</span>(self, h):
+        <span class="kw">return</span> self.mu(h), self.sigma(h) + <span class="num">1e-4</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Autoregressive Cascading Error:</strong> Recursive multi-step rollouts feed noisy predicted values back into the autoregressive loop, compounding variance. Direct multi-horizon architectures bypass this flaw.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: PatchTST & Modern Transformers -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> PatchTST & Temporal Transformers</span>
+        <span class="card-tag">Attention SOTA</span>
+      </div>
+      <p class="def-text">
+        <strong>PatchTST</strong> (Patch Time Series Transformer) splits 1D temporal series into overlapping subseries tokens (patches), reducing quadratic attention complexity from \(O(L^2)\) to \(O((L/P)^2)\) while capturing local semantic dynamics.
+        Employs <strong>Channel-Independence</strong> (treating multivariate channels as independent univariate series with shared backbone weights) and <strong>RevIN</strong> to eliminate distribution drift.
+      </p>
+      <div class="formula-box">
+        N = \left\lfloor rac{L - P}{S} ightfloor + 2, \quad 	ext{Attn Complexity: } \mathcal{O}\left( \left(rac{L}{P}ight)^2 ight) \ll \mathcal{O}(L^2)
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- 1D Time Series Line -->
+          <path d="M 10 32 Q 25 15 40 32 T 70 32 T 100 32 T 130 32" fill="none" stroke="#64748b" stroke-width="1.5"/>
+          <!-- Patches Rectangles -->
+          <rect x="15" y="12" width="30" height="40" rx="3" fill="#dbeafe" stroke="#0284c7" stroke-width="1.2" opacity="0.6"/>
+          <text x="30" y="56" font-size="6.5" fill="#0284c7">P1</text>
+          <rect x="35" y="12" width="30" height="40" rx="3" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.2" opacity="0.6"/>
+          <text x="50" y="56" font-size="6.5" fill="#4f46e5">P2</text>
+          <path d="M 135 32 L 165 32" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <!-- Transformer Block -->
+          <rect x="170" y="10" width="95" height="45" rx="4" fill="#f0fdf4" stroke="#10b981" stroke-width="1.3"/>
+          <text x="217" y="27" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Channel-Independent</text>
+          <text x="217" y="39" font-size="7" fill="#059669" text-anchor="middle">Transformer Encoder</text>
+        </svg>
+        <div class="diagram-caption">1D Subseries Patch Tokenization and Linear Projection Flow</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> torch
+
+<span class="cm"># Subseries patching: window size L unfolded into patches of length P with stride S</span>
+<span class="kw">def</span> <span class="fn">create_patches</span>(x, patch_len=<span class="num">16</span>, stride=<span class="num">8</span>):
+    <span class="cm"># x shape: [Batch, Channels, Lookback_L]</span>
+    patches = x.<span class="fn">unfold</span>(dimension=-<span class="num">1</span>, size=patch_len, step=stride)
+    <span class="cm"># patches shape: [Batch, Channels, Num_Patches, Patch_Len]</span>
+    <span class="kw">return</span> patches</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Channel-Independence Outperforms Mixing:</strong> SOTA empirical benchmarks prove channel-independent modeling prevents cross-channel covariate overfitting and enables zero-shot domain transfer.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-40: Vision Transformers & Perception Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Surfaces & Backgrounds - 100% Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #6366f1;
+      
+      /* Typography */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #4f46e5;
+      
+      /* Code & Syntax */
+      --code-bg: #f4f4f5;
+      
+      /* Tags & Badges */
+      --tag-bg: #eef2ff;
+      --tag-color: #4338ca;
+      
+      /* Callouts */
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed, #db2777);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #a78bfa;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #eef2ff;
+      color: #4f46e5;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #c7d2fe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #4338ca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000000 !important;
+        color: #000000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000000 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000000 !important; }
+      .def-text { color: #334155 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #4f46e5 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#4f46e5" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-rose" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#db2777" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-40: Vision Transformers & Perception Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 5: Deep Learning • Patch Projection • Class Token • Positional Embeddings • Self-Attention in Vision • Swin Transformer • Inductive Biases • Detection & Segmentation Transformers</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 5: Deep Learning</span>
+      <span class="badge badge-code">Ref: CS-40</span>
+      <span class="badge badge-boxes">8 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+    <!-- Box 01 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Vision Transformer (ViT) Architecture & Patch Extraction</span>
+        <span class="card-tag">Visual Tokenization</span>
+      </div>
+      <p class="def-text">Dosovitskiy et al. (2020) demonstrated that the standard Transformer architecture can be applied directly to images with minimal inductive bias. ViT reshapes a 2D image $\mathbf{x} \in \mathbb{R}^{H \times W \times C}$ into a sequence of flattened 2D patches $\mathbf{x}_p \in \mathbb{R}^{N \times (P^2 C)}$, where $P \times P$ is the patch resolution (typically $16\times16$) and $N = \frac{HW}{P^2}$ is the sequence length. Patches serve as visual 'tokens'. Flattened patches are linearly projected into embedding dimension $D$, prepended with a learnable class token, summed with 1D positional embeddings, and processed through standard Transformer Encoder blocks.</p>
+      <div class="formula-box">
+        $$\mathbf{x} \in \mathbb{R}^{H \times W \times C} \to \mathbf{x}_p \in \mathbb{R}^{N \times (P^2 C)}, \quad N = \frac{H W}{P^2}, \quad \mathbf{z}_0 = [\mathbf{x}_{class} \;;\; \mathbf{x}_p^1 \mathbf{E} \;;\; \dots \;;\; \mathbf{x}_p^N \mathbf{E}] + \mathbf{E}_{pos}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="10" width="36" height="36" fill="#f8fafc" stroke="#3b82f6" stroke-width="1.2"/>
+          <line x1="27" y1="10" x2="27" y2="46" stroke="#cbd5e1"/>
+          <line x1="39" y1="10" x2="39" y2="46" stroke="#cbd5e1"/>
+          <line x1="15" y1="22" x2="51" y2="22" stroke="#cbd5e1"/>
+          <line x1="15" y1="34" x2="51" y2="34" stroke="#cbd5e1"/>
+          <text x="33" y="55" font-size="6.5" fill="#3b82f6" text-anchor="middle">Patches (16x16)</text>
+          <path d="M 55 28 L 85 28" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="90" y="15" width="45" height="26" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="112" y="27" font-size="7" text-anchor="middle" font-weight="bold">Linear Proj</text>
+          <text x="112" y="37" font-size="6.5" fill="#64748b" text-anchor="middle">D=768</text>
+          <path d="M 140 28 L 165 28" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="170" y="12" width="95" height="32" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="217" y="25" font-size="7.5" text-anchor="middle" font-weight="bold">[CLS] + Patches + Pos</text>
+          <text x="217" y="38" font-size="6.5" fill="#047857" text-anchor="middle">Transformer Encoder L=12</text>
+        </svg>
+        <div class="diagram-caption">2D Image Patch Partitioning and Transformer Encoding Pipeline</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+<span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class="cm"># Slicing image into patches via strided 2D Conv</span>
+<span class=<span class="str">"kw"</span>>class</span> PatchEmbedding(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, img_size=<span class=<span class="str">"num"</span>>224</span>, patch_size=<span class=<span class="str">"num"</span>>16</span>, in_ch=<span class=<span class="str">"num"</span>>3</span>, embed_dim=<span class=<span class="str">"num"</span>>768</span>):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.proj = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(in_ch, embed_dim, kernel_size=patch_size, stride=patch_size)
+        <span class=<span class="str">"fn"</span>>self</span>.num_patches = (img_size // patch_size) ** <span class=<span class="str">"num"</span>>2</span>
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, x):
+        <span class="cm"># [B, 3, 224, 224] -> [B, 768, 14, 14] -> [B, 196, 768]</span>
+        <span class=<span class="str">"kw"</span>>return</span> <span class=<span class="str">"fn"</span>>self</span>.proj(x).flatten(<span class=<span class="str">"num"</span>>2</span>).transpose(<span class=<span class="str">"num"</span>>1</span>, <span class=<span class="str">"num"</span>>2</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Resolution Constraint:</strong> Unlike CNNs which accept arbitrary image resolutions dynamically, standard ViT requires fixed sequence lengths $N$; evaluating on higher resolutions mandates bicubic interpolation of positional embedding matrices.</span>
+      </div>
+    </div>
+
+    <!-- Box 02 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Patch Embedding: Linear Projection vs Strided Conv2d</span>
+        <span class="card-tag">Patch Projection</span>
+      </div>
+      <p class="def-text">The patch projection step maps each flattened image patch of size $P^2 C$ to dimension $D$ via trainable matrix $\mathbf{E} \in \mathbb{R}^{(P^2 C) \times D}$. While conceptually an affine matrix multiplication, production implementations implement this equivalently and significantly faster using a single 2D Convolution with non-overlapping kernel size $K = (P, P)$ and stride $S = (P, P)$: `nn.Conv2d(in_channels=C, out_channels=D, kernel_size=P, stride=P)`. The resulting tensor $[B, D, H/P, W/P]$ is flattened spatially into $[B, D, N]$ and transposed to sequence shape $[B, N, D]$.</p>
+      <div class="formula-box">
+        $$\mathbf{E}_{patch} = \text{Conv2d}(\mathbf{x}, \text{out\_ch}=D, K=P, S=P) \implies [B, C, H, W] \to [B, N, D], \quad N = \frac{HW}{P^2}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="12" width="75" height="38" rx="3" fill="#f8fafc" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="52" y="25" font-size="7.5" text-anchor="middle" font-weight="bold">Conceptual Linear</text>
+          <text x="52" y="36" font-size="6.5" fill="#64748b" text-anchor="middle">Flatten: [N, P²*C]</text>
+          <text x="52" y="46" font-size="6.5" fill="#64748b" text-anchor="middle">Multiply: W [P²C, D]</text>
+          <text x="105" y="34" font-size="11" font-weight="bold">≡</text>
+          <rect x="120" y="12" width="145" height="38" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="192" y="25" font-size="8" text-anchor="middle" font-weight="bold">Production Conv2D</text>
+          <text x="192" y="36" font-size="7" fill="#047857" text-anchor="middle">Kernel=16, Stride=16, Out=768</text>
+          <text x="192" y="46" font-size="6.5" fill="#64748b" text-anchor="middle">Direct hardware-fused GEMM speedup</text>
+        </svg>
+        <div class="diagram-caption">Mathematical Equivalence Between Patch Flattening & Strided Conv2d</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+<span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class="cm"># Exact equivalence check</span>
+p = <span class=<span class="str">"num"</span>>16</span>
+conv_proj = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(<span class=<span class="str">"num"</span>>3</span>, <span class=<span class="str">"num"</span>>768</span>, kernel_size=p, stride=p)
+linear_proj = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(<span class=<span class="str">"num"</span>>3</span> * p * p, <span class=<span class="str">"num"</span>>768</span>)
+
+<span class="cm"># Weights can be mapped directly:</span>
+<span class="cm"># linear_proj.weight.data = conv_proj.weight.data.flatten(1)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Overlapping Patches:</strong> While standard ViT uses non-overlapping patches ($S=P$), early hybrid models utilized overlapping strides ($S < P$) to improve local edge consistency at the cost of higher sequence length $N$.</span>
+      </div>
+    </div>
+
+    <!-- Box 03 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> The [CLS] Token & Positional Embeddings</span>
+        <span class="card-tag">Spatial Representations</span>
+      </div>
+      <p class="def-text">Self-attention is fundamentally permutation-invariant: shuffling patch tokens yields identical attention outputs without spatial context. ViT restores 2D spatial awareness by adding learnable 1D or 2D <strong>Positional Embeddings</strong> $\mathbf{E}_{pos} \in \mathbb{R}^{(N+1) \times D}$ to the patch vectors. Inspired by BERT, a learnable <strong>Class Token ([CLS])</strong> $\mathbf{x}_{class} \in \mathbb{R}^{1 \times D}$ is prepended to the sequence at position 0. Through multi-head self-attention, `[CLS]` attends to all spatial patches across all layers, serving as an aggregated global representation for classification.</p>
+      <div class="formula-box">
+        $$\mathbf{z}_0 = [\mathbf{x}_{class} \;;\; \mathbf{E}_{proj}(\mathbf{x})] + \mathbf{E}_{pos}, \quad \mathbf{y} = \text{MLP}(\text{LayerNorm}(\mathbf{z}_L^0))$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="35" height="25" rx="3" fill="#fdf2f8" stroke="#db2777" stroke-width="1.3"/>
+          <text x="32" y="30" font-size="7.5" text-anchor="middle" font-weight="bold">[CLS]</text>
+          <text x="60" y="30" font-size="9" text-anchor="middle">+</text>
+          <rect x="70" y="15" width="90" height="25" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="115" y="30" font-size="7.5" text-anchor="middle">Patch Embeddings 1..N</text>
+          <text x="175" y="30" font-size="10" text-anchor="middle" font-weight="bold">⊕</text>
+          <rect x="185" y="15" width="80" height="25" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="225" y="27" font-size="7" text-anchor="middle" font-weight="bold">Pos Embeddings</text>
+          <text x="225" y="37" font-size="6.5" fill="#64748b" text-anchor="middle">E_pos [N+1, D]</text>
+        </svg>
+        <div class="diagram-caption">Class Token Prepending & Additive Positional Encoding</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>class</span> ViTEmbedding(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, num_patches=<span class=<span class="str">"num"</span>>196</span>, embed_dim=<span class=<span class="str">"num"</span>>768</span>):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.cls_token = <span class=<span class="str">"fn"</span>>nn</span>.Parameter(<span class=<span class="str">"fn"</span>>torch</span>.zeros(<span class=<span class="str">"num"</span>>1</span>, <span class=<span class="str">"num"</span>>1</span>, embed_dim))
+        <span class=<span class="str">"fn"</span>>self</span>.pos_embed = <span class=<span class="str">"fn"</span>>nn</span>.Parameter(<span class=<span class="str">"fn"</span>>torch</span>.zeros(<span class=<span class="str">"num"</span>>1</span>, num_patches + <span class=<span class="str">"num"</span>>1</span>, embed_dim))
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, x):
+        B = x.shape[<span class=<span class="str">"num"</span>>0</span>]
+        cls_tokens = <span class=<span class="str">"fn"</span>>self</span>.cls_token.expand(B, -<span class=<span class="str">"num"</span>>1</span>, -<span class=<span class="str">"num"</span>>1</span>)
+        x = <span class=<span class="str">"fn"</span>>torch</span>.cat((cls_tokens, x), dim=<span class=<span class="str">"num"</span>>1</span>) <span class="cm"># [B, N+1, D]</span>
+        <span class=<span class="str">"kw"</span>>return</span> x + <span class=<span class="str">"fn"</span>>self</span>.pos_embed</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Global Average Pooling Alternative:</strong> Global Average Pooling (GAP) across all output patch tokens often performs slightly better than the `[CLS]` token for classification; modern architectures (e.g. Swin) omit `[CLS]` entirely in favor of GAP.</span>
+      </div>
+    </div>
+
+    <!-- Box 04 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Multi-Head Self-Attention (MHSA) in Vision</span>
+        <span class="card-tag">Global Spatial Attention</span>
+      </div>
+      <p class="def-text">Self-attention enables every visual patch to attend to every other patch across the entire image in the very first layer. Input tokens $Z \in \mathbb{R}^{(N+1) \times D}$ are linearly projected into Queries $Q$, Keys $K$, and Values $V$ across $h$ heads ($d_k = D/h$). The attention matrix $A = \text{softmax}(QK^T / \sqrt{d_k}) \in \mathbb{R}^{(N+1) \times (N+1)}$ computes pairwise visual affinity. Unlike CNNs whose receptive field expands slowly layer-by-layer, ViT possesses a global receptive field from layer 1, enabling long-range semantic reasoning across distant image regions.</p>
+      <div class="formula-box">
+        $$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V, \quad \text{Complexity: } \mathcal{O}(N^2 \cdot D) = \mathcal{O}\left(\frac{H^2 W^2}{P^4} D\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="30" cy="32" r="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="30" y="35" font-size="7" text-anchor="middle">Patch i</text>
+          <path d="M 40 28 Q 120 8 200 28" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
+          <circle cx="210" cy="32" r="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="210" y="35" font-size="7" text-anchor="middle">Patch j</text>
+          <text x="120" y="16" font-size="7.5" fill="#7c3aed" text-anchor="middle" font-weight="bold">Direct Attention Weight α_ij</text>
+          <text x="120" y="52" font-size="7" fill="#047857" text-anchor="middle">Global Receptive Field in Layer 1</text>
+        </svg>
+        <div class="diagram-caption">All-to-All Pairwise Patch Attention Routing</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+<span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span>.functional <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>F</span>
+
+<span class="cm"># Vectorized Scaled Dot-Product Attention in PyTorch</span>
+<span class=<span class="str">"kw"</span>>def</span> self_attention(q, k, v, d_k):
+    <span class="cm"># q, k, v: [B, heads, N, d_k]</span>
+    scores = <span class=<span class="str">"fn"</span>>torch</span>.matmul(q, k.transpose(-<span class=<span class="str">"num"</span>>2</span>, -<span class=<span class="str">"num"</span>>1</span>)) / (d_k ** <span class=<span class="str">"num"</span>>0.5</span>)
+    attn_weights = <span class=<span class="str">"fn"</span>>F</span>.softmax(scores, dim=-<span class=<span class="str">"num"</span>>1</span>)
+    <span class=<span class="str">"kw"</span>>return</span> <span class=<span class="str">"fn"</span>>torch</span>.matmul(attn_weights, v), attn_weights</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Quadratic Memory Bottleneck:</strong> The computational complexity of MHSA scales quadratically with image resolution: $\mathcal{O}(H^2 W^2)$. Doubling image resolution quadruples token count $N$ and inflates attention memory by $16\times$.</span>
+      </div>
+    </div>
+
+    <!-- Box 05 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Inductive Bias Comparison: CNNs vs Vision Transformers</span>
+        <span class="card-tag">Inductive Biases</span>
+      </div>
+      <p class="def-text">CNNs embody hard-coded inductive biases: <strong>Spatial Locality</strong> (nearby pixels are strongly correlated) and <strong>Translation Equivariance</strong> (filters apply identically across spatial coordinates). These structural priors yield high sample efficiency on small datasets (ImageNet-1k). Conversely, ViT possesses minimal inductive bias: spatial relations must be learned purely from data. Consequently, ViT underperforms ResNet when trained on small corpora, but dramatically surpasses CNNs when pretrained on massive datasets (JFT-300M, ImageNet-21k).</p>
+      <div class="formula-box">
+        $$\text{CNN: } f(g(x)) = g(f(x)) \text{ (Rigid Prior)}, \quad \text{ViT: } \text{Global Attention (Data-Driven Prior)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="25" y1="52" x2="255" y2="52" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="25" y1="10" x2="25" y2="52" stroke="#cbd5e1" stroke-width="1"/>
+          <path d="M 25 35 Q 100 25 250 20" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+          <text x="75" y="24" font-size="7.5" fill="#3b82f6">CNN (High inductive bias: saturates)</text>
+          <path d="M 25 50 Q 120 45 250 12" fill="none" stroke="#7c3aed" stroke-width="2"/>
+          <text x="185" y="15" font-size="7.5" fill="#7c3aed" font-weight="bold">ViT (Scales with huge data)</text>
+          <text x="210" y="58" font-size="7" fill="#64748b">Pretraining Data Size -></text>
+        </svg>
+        <div class="diagram-caption">Data Scaling Regimes: Inductive Bias vs Expressive Capacity</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Conceptual Comparison Summary:</span>
+<span class="cm"># CNN (ResNet): High locality bias, translation equivariance, fast on small data.</span>
+<span class="cm"># ViT: Global attention, weak locality bias, scales superiorly on massive datasets.</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Training From Scratch Trap:</strong> Training a standard ViT-Base ($>86\text{M}$ parameters) from scratch on ImageNet-1k without heavy data augmentations (Mixup, CutMix, RandAugment) results in severe overfitting and poor generalization.</span>
+      </div>
+    </div>
+
+    <!-- Box 06 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Swin Transformer: Shifted Window Self-Attention</span>
+        <span class="card-tag">Linear Complexity Vision</span>
+      </div>
+      <p class="def-text">Liu et al. (2021) resolved ViT's quadratic complexity and single-scale limitation by introducing the <strong>Swin Transformer</strong>: (1) <strong>Hierarchical Feature Pyramids</strong>: Patch Merging layers progressively reduce token count by $2\times$ and double channel depth, producing multi-scale representations ($4\times, 8\times, 16\times, 32\times$) compatible with dense prediction heads (FPN, U-Net); (2) <strong>Shifted Window Self-Attention (W-MSA & SW-MSA)</strong>: Computes local attention strictly within non-overlapping $M \times M$ windows ($M=7$), achieving linear complexity $\mathcal{O}(M^2 \cdot N)$. Alternate layers shift window partitions by $(\lfloor M/2 \rfloor, \lfloor M/2 \rfloor)$ pixels.</p>
+      <div class="formula-box">
+        $$\text{W-MSA: } \mathcal{O}(4 M^2 N \cdot C), \quad \text{vs Standard MHSA: } \mathcal{O}(2 N^2 \cdot C), \quad \text{Linear in } N \text{ when } M \ll N$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="12" width="40" height="40" fill="#f8fafc" stroke="#3b82f6" stroke-width="1.2"/>
+          <line x1="40" y1="12" x2="40" y2="52" stroke="#3b82f6"/>
+          <line x1="20" y1="32" x2="60" y2="32" stroke="#3b82f6"/>
+          <text x="40" y="58" font-size="7" fill="#3b82f6" text-anchor="middle">Layer l: W-MSA</text>
+          <path d="M 65 32 L 95 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="100" y="12" width="40" height="40" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <line x1="115" y1="12" x2="115" y2="52" stroke="#7c3aed" stroke-dasharray="2,2"/>
+          <line x1="100" y1="27" x2="140" y2="27" stroke="#7c3aed" stroke-dasharray="2,2"/>
+          <text x="120" y="58" font-size="7" fill="#7c3aed" text-anchor="middle">Layer l+1: SW-MSA</text>
+          <text x="210" y="32" font-size="8" fill="#10b981" font-weight="bold">O(M² * N) Linear Cost</text>
+          <text x="210" y="44" font-size="7" fill="#64748b">Cross-Window Connections</text>
+        </svg>
+        <div class="diagram-caption">Swin Window Partitioning & Shifted Window Cross-Connections</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>def</span> window_partition(x, window_size):
+    <span class="cm"># x: [B, H, W, C] -> windows: [num_windows * B, window_size, window_size, C]</span>
+    B, H, W, C = x.shape
+    x = x.view(B, H // window_size, window_size, W // window_size, window_size, C)
+    windows = x.permute(<span class=<span class="str">"num"</span>>0</span>, <span class=<span class="str">"num"</span>>1</span>, <span class=<span class="str">"num"</span>>3</span>, <span class=<span class="str">"num"</span>>2</span>, <span class=<span class="str">"num"</span>>4</span>, <span class=<span class="str">"num"</span>>5</span>).contiguous().view(-<span class=<span class="str">"num"</span>>1</span>, window_size, window_size, C)
+    <span class=<span class="str">"kw"</span>>return</span> windows</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Cyclic Shift Kernel:</strong> Shifted window partitioning creates irregular boundary sub-windows. Swin applies a cyclic rolling shift with masked self-attention, keeping the total number of window batches constant for peak hardware execution.</span>
+      </div>
+    </div>
+
+    <!-- Box 07 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Data-Efficient Image Transformers (DeiT) & Distillation</span>
+        <span class="card-tag">Transformer Distillation</span>
+      </div>
+      <p class="def-text">Touvron et al. (2021) demonstrated that ViT can be successfully trained on ImageNet-1k alone without large-scale pretraining by introducing knowledge distillation tailored for transformers. DeiT introduces a dedicated <strong>Distillation Token</strong> alongside the class token. While the class token is trained on ground-truth labels via cross-entropy, the distillation token interacts with class and patch tokens through self-attention and is trained to mimic the hard predictions of a strong convolutional teacher network (e.g. RegNetY-16GF), effectively injecting CNN inductive biases into the transformer.</p>
+      <div class="formula-box">
+        $$\mathcal{L}_{\text{DeiT}} = \frac{1}{2}\mathcal{L}_{CE}(\psi(Z_L^{cls}), y) + \frac{1}{2}\mathcal{L}_{CE}(\psi(Z_L^{dist}), y_t), \quad y_t = \arg\max_c Z_{teacher}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="30" height="20" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="30" y="27" font-size="6.5" text-anchor="middle">[CLS]</text>
+          <rect x="50" y="15" width="30" height="20" fill="#fdf2f8" stroke="#db2777"/>
+          <text x="65" y="27" font-size="6.5" text-anchor="middle">[DIST]</text>
+          <path d="M 85 25 L 125 25" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="130" y="10" width="45" height="42" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="152" y="25" font-size="7" text-anchor="middle">Transformer</text>
+          <text x="152" y="37" font-size="7" text-anchor="middle">Encoder</text>
+          <path d="M 180 20 L 220 15" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow-blue)"/>
+          <text x="245" y="18" font-size="7" fill="#3b82f6">Target y</text>
+          <path d="M 180 38 L 220 44" stroke="#db2777" stroke-width="1.2" marker-end="url(#arrow-rose)"/>
+          <text x="248" y="47" font-size="7" fill="#db2777">Teacher y_t</text>
+        </svg>
+        <div class="diagram-caption">DeiT Dual-Token Distillation Architecture</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># DeiT hard distillation loss</span>
+<span class=<span class="str">"fn"</span>>criterion</span> = <span class=<span class="str">"fn"</span>>nn</span>.CrossEntropyLoss()
+loss_cls = <span class=<span class="str">"fn"</span>>criterion</span>(output_cls, targets)
+loss_dist = <span class=<span class="str">"fn"</span>>criterion</span>(output_dist, teacher_outputs.argmax(dim=-<span class=<span class="str">"num"</span>>1</span>))
+total_loss = <span class=<span class="str">"num"</span>>0.5</span> * loss_cls + <span class=<span class="str">"num"</span>>0.5</span> * loss_dist</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Hard vs Soft Distillation:</strong> Counter-intuitively, hard distillation (using the $\arg\max$ label of the teacher) outperforms soft distillation (KL divergence over probabilities) by over $1.2\%$ top-1 accuracy in vision transformers.</span>
+      </div>
+    </div>
+
+    <!-- Box 08 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Vision Transformers for Detection (DETR) & Segmentation</span>
+        <span class="card-tag">End-to-End Perception</span>
+      </div>
+      <p class="def-text">Transforming object detection and segmentation into end-to-end set prediction problems, eliminating hand-crafted priors (anchor boxes, Non-Maximum Suppression). <strong>DETR</strong> (Carion et al. 2020) feeds CNN/ViT features into an encoder-decoder transformer with $N$ learned <strong>Object Queries</strong>. The decoder outputs $N$ bounding box and class predictions in parallel, optimized via bipartite matching loss using the Hungarian algorithm. <strong>Mask2Former</strong> (Cheng et al. 2022) generalizes this to universal segmentation using masked cross-attention.</p>
+      <div class="formula-box">
+        $$\hat{\sigma} = \arg\min_{\sigma \in \mathfrak{S}_N} \sum_{i=1}^N \mathcal{L}_{match}(y_i, \hat{y}_{\sigma(i)}), \quad \mathcal{L}_{Hungarian} = \sum_{i=1}^N \left[ -\log \hat{p}_{\hat{\sigma}(i)}(c_i) + \mathcal{L}_{box}(b_i, \hat{b}_{\hat{\sigma}(i)}) \right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="45" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="37" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">Backbone</text>
+          <text x="37" y="40" font-size="7" fill="#64748b" text-anchor="middle">Conv / ViT</text>
+          <path d="M 62 32 L 92 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="95" y="15" width="60" height="35" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="125" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">Transformer</text>
+          <text x="125" y="40" font-size="7" fill="#7c3aed" text-anchor="middle">Object Queries</text>
+          <path d="M 158 32 L 188 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="190" y="12" width="75" height="40" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="227" y="26" font-size="7.5" text-anchor="middle" font-weight="bold">Hungarian Match</text>
+          <text x="227" y="38" font-size="6.5" fill="#047857" text-anchor="middle">No NMS Required!</text>
+          <text x="227" y="47" font-size="6.5" fill="#047857" text-anchor="middle">Bipartite Set Loss</text>
+        </svg>
+        <div class="diagram-caption">DETR End-to-End Set Prediction & Hungarian Bipartite Matching</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>from</span> scipy.optimize <span class=<span class="str">"kw"</span>>import</span> linear_sum_assignment
+<span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+
+<span class="cm"># Conceptual Hungarian Bipartite Matching in DETR</span>
+<span class="cm"># cost_matrix: [N_queries, M_ground_truth]</span>
+cost_matrix = cost_class + cost_bbox + cost_giou
+query_ind, gt_ind = linear_sum_assignment(cost_matrix.detach().cpu())
+<span class="cm"># Matched query indices directly optimized against ground truth</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Deformable Attention Speedup:</strong> Standard DETR requires 500 epochs to converge because cross-attention attends globally across all pixels. Deformable DETR samples only a small fixed set of key points per query, accelerating training by $10\times$.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

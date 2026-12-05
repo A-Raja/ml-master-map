@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-34: Model Interpretability & Explainable AI (XAI) Reference Architecture</title>
+  <!-- KaTeX for crisp mathematical formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Base Surface Tokens - 100% Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #059669;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #047857;
+      --code-bg: #f8fafc;
+      --tag-bg: #ecfdf5;
+      --tag-color: #065f46;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #059669, #0d9488, #2563eb);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #059669;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #6ee7b7;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #ecfdf5;
+      color: #047857;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #a7f3d0;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #065f46;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #334155;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #059669; color: #fff; border-color: #059669; }
+
+    /* Syntax Highlighting */
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #64748b; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7c3aed; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; padding: 0 !important; }
+      .sheet-header { border-bottom: 2px solid #000 !important; }
+      .badge-print { display: none !important; }
+      .grid-container { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+      .card { background: #fff !important; border: 1px solid #cbd5e1 !important; color: #000000 !important; break-inside: avoid !important; box-shadow: none !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-34: Model Interpretability & Explainable AI (XAI)</h1>
+      <div class="sheet-subtitle">Phase 4: Classical Machine Learning • Shapley Values & TreeSHAP • LIME Local Surrogates • PDP & ALE Curves • Feature Attribution</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 4: Classical ML</span>
+      <span class="badge badge-code">Ref: CS-34</span>
+      <span class="badge badge-boxes">14 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- 14 Content Cards Grid -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Taxonomy of Interpretability -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Taxonomy of Interpretability</span>
+        <span class="card-tag">Foundations</span>
+      </div>
+      <p class="def-text">
+        Interpretability methods are partitioned along three fundamental axes: <strong>Intrinsic vs Post-hoc</strong> (transparent by design like shallow decision trees vs explanations applied after black-box training), <strong>Global vs Local</strong> (explaining the holistic model mechanism vs attributing a single individual prediction), and <strong>Model-Agnostic vs Model-Specific</strong> (universal wrappers vs algorithms exploiting model internals like TreeSHAP).
+      </p>
+      <div class="formula-box">
+        $$\text{Dimensions: } \{\text{Intrinsic, Post-hoc}\} \times \{\text{Global, Local}\} \times \{\text{Agnostic, Specific}\}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- 2x2 Taxonomy Grid -->
+          <rect x="25" y="6" width="110" height="24" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="80" y="18" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">Intrinsic Global</text>
+          <text x="80" y="27" font-size="7" fill="#065f46" text-anchor="middle">Linear Weights / EBM</text>
+
+          <rect x="145" y="6" width="110" height="24" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="200" y="18" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">Post-hoc Global</text>
+          <text x="200" y="27" font-size="7" fill="#1d4ed8" text-anchor="middle">PDP / ALE / Permutation</text>
+
+          <rect x="25" y="34" width="110" height="24" rx="3" fill="#fef3c7" stroke="#d97706"/>
+          <text x="80" y="46" font-size="8" font-weight="bold" fill="#b45309" text-anchor="middle">Intrinsic Local</text>
+          <text x="80" y="55" font-size="7" fill="#92400e" text-anchor="middle">Decision Tree Paths</text>
+
+          <rect x="145" y="34" width="110" height="24" rx="3" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="200" y="46" font-size="8" font-weight="bold" fill="#6b21a8" text-anchor="middle">Post-hoc Local</text>
+          <text x="200" y="55" font-size="7" fill="#7c3aed" text-anchor="middle">SHAP Waterfall / LIME</text>
+        </svg>
+        <div class="diagram-caption">Interpretability Taxonomy: Intrinsic/Post-Hoc vs Global/Local</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="cm"># Rashomon Effect: Multiple distinct models achieve identical accuracy</span><br><span class="cm"># but rely on fundamentally different feature relationships.</span></code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Regulated industries (credit underwriting, healthcare) often legally mandate intrinsic models or post-hoc local explanations for adverse action notices.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Intrinsic Interpretable Models -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Intrinsic Interpretable Models</span>
+        <span class="card-tag">White-Box</span>
+      </div>
+      <p class="def-text">
+        <strong>Intrinsic models</strong> possess internal mechanics that humans can inspect directly. In linear regression, weight \(\beta_j\) represents the marginal increase in \(y\) per unit change in \(x_j\). In logistic regression, \(\exp(\beta_j)\) denotes the <strong>odds ratio</strong>. <strong>Generalized Additive Models (GAMs)</strong> and <strong>Explainable Boosting Machines (EBM)</strong> retain modular interpretability via 1D spline curves \(f_j(x_j)\) while capturing complex non-linearities.
+      </p>
+      <div class="formula-box">
+        $$g(\mathbb{E}[y]) = \beta_0 + \sum_{j=1}^p f_j(x_j) + \sum_{j 
+eq k} f_{jk}(x_j, x_k)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Modular function curves -->
+          <rect x="20" y="10" width="70" height="42" rx="3" fill="#ffffff" stroke="#cbd5e1"/>
+          <path d="M 25 45 L 85 15" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="55" y="48" font-size="7" fill="#1e40af" text-anchor="middle">\(f_1(\text{Age})\)</text>
+
+          <text x="100" y="34" font-size="12" font-weight="bold" fill="#64748b">+</text>
+
+          <rect x="110" y="10" width="70" height="42" rx="3" fill="#ffffff" stroke="#cbd5e1"/>
+          <path d="M 115 45 Q 145 10, 175 40" fill="none" stroke="#059669" stroke-width="1.5"/>
+          <text x="145" y="48" font-size="7" fill="#047857" text-anchor="middle">\(f_2(\text{Income})\)</text>
+
+          <text x="190" y="34" font-size="12" font-weight="bold" fill="#64748b">=</text>
+
+          <rect x="200" y="10" width="65" height="42" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="232" y="28" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">\(\hat{y}\) Prediction</text>
+          <text x="232" y="42" font-size="7" fill="#065f46" text-anchor="middle">Exact Sum</text>
+        </svg>
+        <div class="diagram-caption">EBM Generalized Additive Decomposition: Independent Shape Curves</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> interpret.glassbox <span class="kw">import</span> ExplainableBoostingClassifier<br>ebm = ExplainableBoostingClassifier(random_state=<span class="num">42</span>)<br>ebm.fit(X_train, y_train)<br><span class="cm"># Generates exact mathematical shape plots per feature</span></code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Explainable Boosting Machines achieve predictive accuracy competitive with XGBoost while preserving exact additive interpretability.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Feature Importance: MDI vs Permutation -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> MDI vs Permutation Importance</span>
+        <span class="card-tag">Global Importance</span>
+      </div>
+      <p class="def-text">
+        <strong>Mean Decrease in Impurity (MDI)</strong> computes total Gini/entropy drop across tree splits. MDI is computationally free but suffers from severe <strong>cardinality bias</strong>: continuous features and high-cardinality categoricals artificially dominate importance because they offer more candidate split points. <strong>Permutation Importance (MDA)</strong> shuffles feature \(j\) on validation data and measures metric degradation, eliminating cardinality bias.
+      </p>
+      <div class="formula-box">
+        $$\text{MDI}_j = \sum_{t: v(s_t)=j} p(t) \Delta i(s_t, t), \quad I(x_j) = \mathcal{L}(X^{\text{perm(j)}}, y) - \mathcal{L}(X, y)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- MDI Biased Bar -->
+          <text x="15" y="20" font-size="8" font-weight="bold" fill="#334155">MDI (Biased):</text>
+          <rect x="80" y="10" width="120" height="12" fill="#fca5a5"/>
+          <text x="140" y="19" font-size="7.5" fill="#991b1b" text-anchor="middle">High Cardinality ID / Noise</text>
+          <rect x="202" y="10" width="40" height="12" fill="#cbd5e1"/>
+          <!-- Permutation Bar -->
+          <text x="15" y="44" font-size="8" font-weight="bold" fill="#334155">Permutation:</text>
+          <rect x="80" y="34" width="30" height="12" fill="#cbd5e1"/>
+          <rect x="112" y="34" width="130" height="12" fill="#86efac"/>
+          <text x="175" y="43" font-size="7.5" font-weight="bold" fill="#166534" text-anchor="middle">True Predictive Signal</text>
+        </svg>
+        <div class="diagram-caption">MDI High-Cardinality Bias vs Unbiased Permutation Testing</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.inspection <span class="kw">import</span> permutation_importance<br>r = permutation_importance(model, X_val, y_val, n_repeats=<span class="num">10</span>, random_state=<span class="num">42</span>)<br><span class="kw">for</span> i <span class="kw">in</span> r.importances_mean.argsort()[::-<span class="num">1</span>][:5]:<br>    <span class="fn">print</span>(<span class="str">f"{feature_names[i]}: {r.importances_mean[i]:.4f} +/- {r.importances_std[i]:.4f}"</span>)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> Never evaluate Permutation Importance on the training set: an overfit model that memorized training data will show high permutation drop on pure noise features!</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Partial Dependence Plots (PDP) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Partial Dependence Plots (PDP)</span>
+        <span class="card-tag">Feature Effect</span>
+      </div>
+      <p class="def-text">
+        <strong>Partial Dependence Plots (PDP)</strong> depict the marginal effect of one or two features on the model's predicted outcome. For feature subset \(x_S\), PDP marginalizes out the remaining features \(x_C\) by averaging model predictions over the empirical marginal distribution. PDP explicitly assumes that features in \(x_S\) and \(x_C\) are <strong>mutually independent</strong>.
+      </p>
+      <div class="formula-box">
+        $$\hat{f}_S(x_S) = \mathbb{E}_{X_C}\left[\hat{f}(x_S, X_C)\right] = \frac{1}{n}\sum_{i=1}^n \hat{f}\left(x_S, x_C^{(i)}\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Coordinate Frame -->
+          <rect x="35" y="8" width="210" height="48" fill="#ffffff" stroke="#cbd5e1"/>
+          <!-- Marginal Curve -->
+          <path d="M 40 46 Q 100 44, 140 24 T 240 14" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <text x="140" y="16" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">Average Marginal Effect \(\hat{f}_S(x_S)\)</text>
+          <!-- Tick marks / Rug plot -->
+          <line x1="50" y1="52" x2="50" y2="56" stroke="#64748b"/>
+          <line x1="80" y1="52" x2="80" y2="56" stroke="#64748b"/>
+          <line x1="110" y1="52" x2="110" y2="56" stroke="#64748b"/>
+          <line x1="140" y1="52" x2="140" y2="56" stroke="#64748b"/>
+          <line x1="180" y1="52" x2="180" y2="56" stroke="#64748b"/>
+          <text x="140" y="63" font-size="7" fill="#64748b" text-anchor="middle">Feature Values \(x_S\) (Rug Plot)</text>
+        </svg>
+        <div class="diagram-caption">Partial Dependence Average Effect Marginalization</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.inspection <span class="kw">import</span> PartialDependenceDisplay<br>disp = PartialDependenceDisplay.from_estimator(model, X_train, features=[<span class="num">0</span>, <span class="num">1</span>])</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> If features are strongly correlated (e.g. Height & Weight), PDP pairs impossible combinations (e.g. Height=7ft, Weight=80lbs), synthesizing nonsensical synthetic data points.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Individual Conditional Expectation (ICE) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Individual Conditional Expectation</span>
+        <span class="card-tag">Instance Curves</span>
+      </div>
+      <p class="def-text">
+        While PDP averages all instances into a single summary curve, <strong>Individual Conditional Expectation (ICE)</strong> plots one curve per instance. For each observation \(x^{(i)}\), ICE sweeps feature \(x_S\) across its range while holding that observation's remaining features \(x_C^{(i)}\) fixed. This unmasks <strong>heterogeneity and interaction effects</strong> completely invisible in the average PDP.
+      </p>
+      <div class="formula-box">
+        $$\hat{f}_{\text{ICE}}^{(i)}(x_S) = \hat{f}\left(x_S, x_C^{(i)}\right), \quad \hat{f}_{\text{PDP}}(x_S) = \frac{1}{n}\sum_{i=1}^n \hat{f}_{\text{ICE}}^{(i)}(x_S)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Coordinate Box -->
+          <rect x="35" y="8" width="210" height="48" fill="#ffffff" stroke="#cbd5e1"/>
+          <!-- Individual instance curves showing bimodal divergence -->
+          <path d="M 40 45 Q 120 40, 240 15" fill="none" stroke="#93c5fd" stroke-width="1"/>
+          <path d="M 40 40 Q 120 35, 240 10" fill="none" stroke="#93c5fd" stroke-width="1"/>
+          <path d="M 40 20 Q 120 25, 240 50" fill="none" stroke="#fca5a5" stroke-width="1"/>
+          <path d="M 40 15 Q 120 20, 240 45" fill="none" stroke="#fca5a5" stroke-width="1"/>
+          <!-- Average PDP line flat in middle! -->
+          <line x1="40" y1="30" x2="240" y2="30" stroke="#059669" stroke-width="2.5"/>
+          <text x="140" y="24" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">PDP Average is Flat (Cancels Out!)</text>
+          <text x="140" y="62" font-size="7" fill="#64748b" text-anchor="middle">ICE reveals bimodal positive & negative subgroups</text>
+        </svg>
+        <div class="diagram-caption">ICE Disaggregation Unmasks Conflicting Subgroup Interactions</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="cm"># Plot individual ICE curves with kind='both' (PDP + ICE)</span><br>PartialDependenceDisplay.from_estimator(<br>    model, X_train, features=[<span class="str">'feature_x'</span>], kind=<span class="str">'both'</span>, subsample=<span class="num">50</span><br>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Centered ICE (c-ICE) anchors all curves at zero on the left, highlighting relative differences in feature effect slope rather than absolute level shifts.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Accumulated Local Effects (ALE) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Accumulated Local Effects (ALE)</span>
+        <span class="card-tag">Correlated Features</span>
+      </div>
+      <p class="def-text">
+        <strong>Accumulated Local Effects (ALE)</strong> solves PDP's fatal failure on correlated features. Instead of averaging over the unconditioned marginal distribution, ALE partitions feature \(x_j\) into narrow intervals, calculates the <strong>differences in predictions</strong> across each interval for instances actually falling inside that interval, and accumulates (integrates) these local derivatives.
+      </p>
+      <div class="formula-box">
+        $$\hat{f}_{\text{ALE}}(x_j) = \int_{z_0}^{x_j} \mathbb{E}\left[ \left. \frac{\partial \hat{f}(X)}{\partial X_j} \right| X_j = z_j \right] dz_j - \text{constant}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Interval boxes -->
+          <rect x="35" y="8" width="50" height="46" fill="#f8fafc" stroke="#cbd5e1"/>
+          <line x1="40" y1="42" x2="80" y2="35" stroke="#2563eb" stroke-width="2"/>
+          <rect x="88" y="8" width="50" height="46" fill="#eff6ff" stroke="#93c5fd"/>
+          <line x1="92" y1="35" x2="132" y2="20" stroke="#2563eb" stroke-width="2"/>
+          <rect x="141" y="8" width="50" height="46" fill="#f8fafc" stroke="#cbd5e1"/>
+          <line x1="145" y1="20" x2="185" y2="12" stroke="#2563eb" stroke-width="2"/>
+          <text x="115" y="60" font-size="7.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Local Differences \(\Delta \hat{f}\) within Conditional Slices</text>
+        </svg>
+        <div class="diagram-caption">Conditional Distribution Slicing: Zero Impossible Combinations</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> PyALE <span class="kw">import</span> ale<br><span class="cm"># Computes ALE without marginal extrapolation</span><br>ale_eff = ale(X=X_train, model=model, feature=[<span class="str">'feat_col'</span>], grid_size=<span class="num">50</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> ALE is centered at zero (mean effect = 0) and is strictly faster to compute than PDP (\(\mathcal{O}(n)\) vs \(\mathcal{O}(n \cdot K)\)).</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Feature Interactions & Friedman's H-Statistic -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Friedman's H-Statistic</span>
+        <span class="card-tag">Interactions</span>
+      </div>
+      <p class="def-text">
+        <strong>Friedman's \(H\)-statistic</strong> measures the strength of interaction between features. Grounded in partial dependence theory, the two-way \(H_{jk}\) statistic quantifies the fraction of variance in the joint partial dependence \(\hat{f}_{jk}\) that cannot be explained by the sum of individual main effects \(\hat{f}_j + \hat{f}_k\). \(H = 0\) indicates zero interaction; \(H = 1\) indicates total interaction dominance.
+      </p>
+      <div class="formula-box">
+        $$H_{jk}^2 = \frac{\sum_{i=1}^n \left[ \hat{f}_{jk}(x_j^{(i)}, x_k^{(i)}) - \hat{f}_j(x_j^{(i)}) - \hat{f}_k(x_k^{(i)}) \right]^2}{\sum_{i=1}^n \hat{f}_{jk}^2(x_j^{(i)}, x_k^{(i)})}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Main effect sum box -->
+          <rect x="25" y="10" width="85" height="42" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="67" y="26" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">Main Additive</text>
+          <text x="67" y="40" font-size="7.5" fill="#475569" text-anchor="middle">\(\hat{f}_j(x_j) + \hat{f}_k(x_k)\)</text>
+          <text x="120" y="34" font-size="12" font-weight="bold" fill="#64748b">\(
+eq\)</text>
+          <!-- Joint Effect Box -->
+          <rect x="135" y="10" width="120" height="42" rx="3" fill="#fef2f2" stroke="#ef4444"/>
+          <text x="195" y="26" font-size="8" font-weight="bold" fill="#b91c1c" text-anchor="middle">Joint Surface \(\hat{f}_{jk}(x_j, x_k)\)</text>
+          <text x="195" y="40" font-size="7.5" fill="#991b1b" text-anchor="middle">Residual Variance = \(H_{jk}^2\)</text>
+        </svg>
+        <div class="diagram-caption">Additive Main Effect Discrepancy Decomposition</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="cm"># Two-way interaction test between features j and k</span><br><span class="cm"># H_jk^2 = 0 implies model is perfectly additive in j and k</span></code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> The total interaction statistic \(H_j^2\) computes whether feature \(j\) interacts with *any* other feature in the model space.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Global Surrogates -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Global Surrogates</span>
+        <span class="card-tag">Surrogate Models</span>
+      </div>
+      <p class="def-text">
+        A <strong>global surrogate</strong> trains an intrinsically interpretable white-box student model (e.g. shallow CART decision tree, generalized linear model, or rule list) to approximate the predictions of a complex black-box teacher model \(\hat{f}\). The quality of the explanation is measured by <strong>fidelity</strong> (\(R^2\) or accuracy of the surrogate predicting the black-box's outputs, NOT the ground truth).
+      </p>
+      <div class="formula-box">
+        $$\text{Fidelity } R_{\text{surr}}^2 = 1 - \frac{\sum_{i=1}^n (\hat{f}(x_i) - g(x_i))^2}{\sum_{i=1}^n (\hat{f}(x_i) - \bar{\hat{f}})^2}, \quad g \in \text{Interpretable Families}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Black Box Teacher -->
+          <rect x="15" y="12" width="85" height="40" rx="4" fill="#334155" stroke="#0f172a"/>
+          <text x="57" y="27" font-size="8" font-weight="bold" fill="#ffffff" text-anchor="middle">Black-Box Model</text>
+          <text x="57" y="40" font-size="7" fill="#94a3b8" text-anchor="middle">Deep Net / Ensemble</text>
+          <!-- Arrow with predictions -->
+          <line x1="105" y1="32" x2="160" y2="32" stroke="#64748b" stroke-width="1.5"/>
+          <text x="132" y="24" font-size="7" fill="#64748b" text-anchor="middle">\(\hat{y} = f(X)\)</text>
+          <!-- White Box Student -->
+          <rect x="165" y="12" width="100" height="40" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="215" y="27" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">Surrogate Tree \(g(X)\)</text>
+          <text x="215" y="40" font-size="7" fill="#065f46" text-anchor="middle">Trained on \((X, \hat{y})\)</text>
+        </svg>
+        <div class="diagram-caption">Student-Teacher Surrogate Distillation for Global Interpretability</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.tree <span class="kw">import</span> DecisionTreeClassifier, export_text<br><span class="cm"># Train surrogate tree on black-box predictions</span><br>surrogate = DecisionTreeClassifier(max_depth=<span class="num">3</span>)<br>surrogate.fit(X_train, blackbox.predict(X_train))<br><span class="fn">print</span>(export_text(surrogate, feature_names=feature_names))</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> A surrogate model with 75% fidelity misrepresents 25% of the black-box's decision boundaries; conclusions drawn from it may be invalid for out-of-fidelity cases.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: LIME (Local Interpretable Model-agnostic Explanations) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> LIME: Local Surrogates</span>
+        <span class="card-tag">Local Explanation</span>
+      </div>
+      <p class="def-text">
+        <strong>LIME</strong> (Ribeiro et al., 2016) explains individual predictions by approximating the black-box decision boundary locally. It generates synthetic perturbations \(z'\) around query instance \(x\), weights them by an exponential distance kernel \(\pi_x(z) = \exp(-D(x,z)^2/\sigma^2)\), queries the black-box for labels \(\hat{f}(z)\), and fits a regularized sparse linear surrogate \(g\).
+      </p>
+      <div class="formula-box">
+        $$\xi(x) = \arg\min_{g \in G} \mathcal{L}\left(f, g, \pi_x\right) + \Omega(g), \quad \pi_x(z) = \exp\left(-\frac{D(x, z)^2}{\sigma^2}\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Complex non-linear boundary -->
+          <path d="M 25 10 Q 90 50, 140 25 T 255 10" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+          <!-- Query instance -->
+          <circle cx="140" cy="38" r="6" fill="#dc2626" stroke="#991b1b" stroke-width="1.5"/>
+          <text x="140" y="55" font-size="8" font-weight="bold" fill="#b91c1c" text-anchor="middle">Instance \(x\)</text>
+          <!-- Local Linear Tangent line -->
+          <line x1="80" y1="46" x2="200" y2="30" stroke="#059669" stroke-width="2.5"/>
+          <!-- Kernel weighted sample points -->
+          <circle cx="120" cy="42" r="3.5" fill="#10b981"/><circle cx="160" cy="34" r="3.5" fill="#10b981"/>
+          <circle cx="85" cy="55" r="1.5" fill="#94a3b8"/><circle cx="210" cy="20" r="1.5" fill="#94a3b8"/>
+        </svg>
+        <div class="diagram-caption">Perturbation Sampling & Local Linear Tangent Surrogate</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> lime.lime_tabular <span class="kw">import</span> LimeTabularExplainer<br>explainer = LimeTabularExplainer(X_train, feature_names=features, mode=<span class="str">'classification'</span>)<br>exp = explainer.explain_instance(x_query, model.predict_proba, num_features=<span class="num">5</span>)<br>exp.as_list()</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> LIME is non-deterministic: repeated runs on the exact same instance can yield slightly different weights due to random Gaussian perturbation sampling.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Shapley Values: Game-Theoretic Foundations -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Shapley Values & Axioms</span>
+        <span class="card-tag">Game Theory</span>
+      </div>
+      <p class="def-text">
+        Originating in cooperative game theory (Lloyd Shapley, 1953), <strong>Shapley values</strong> distribute a coalition's total payout among players based on their marginal contributions. In ML, players are feature values and the payout is the model prediction \(f(x) - \mathbb{E}[f(X)]\). Shapley values are the <strong>unique</strong> attribution method satisfying all four foundational axioms: <strong>Efficiency, Symmetry, Dummy (Null Player), and Additivity</strong>.
+      </p>
+      <div class="formula-box">
+        $$\phi_i(x) = \sum_{S \subseteq F \setminus \{i\}} \frac{|S|!(|F| - |S| - 1)!}{|F|!} \left[ f(S \cup \{i\}) - f(S) \right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- 4 Axiom Blocks -->
+          <rect x="10" y="8" width="60" height="23" rx="2" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="40" y="22" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Efficiency</text>
+          <rect x="76" y="8" width="60" height="23" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="106" y="22" font-size="7.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Symmetry</text>
+          <rect x="142" y="8" width="60" height="23" rx="2" fill="#fef3c7" stroke="#d97706"/>
+          <text x="172" y="22" font-size="7.5" font-weight="bold" fill="#b45309" text-anchor="middle">Dummy</text>
+          <rect x="208" y="8" width="62" height="23" rx="2" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="239" y="22" font-size="7.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">Additivity</text>
+          <text x="140" y="52" font-size="8.5" fill="#334155" text-anchor="middle">Efficiency: \(\sum_{i=1}^M \phi_i(x) = f(x) - \mathbb{E}[f(X)]\)</text>
+        </svg>
+        <div class="diagram-caption">The Four Mathematical Invariants Guaranteeing Unique Attribution</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="cm"># Exact computation requires evaluating all 2^M feature subsets</span><br><span class="cm"># Tractable approximations: KernelSHAP (sampling) or TreeSHAP (polynomial)</span></code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> The Efficiency axiom guarantees that Shapley values sum up exactly to the difference between the instance prediction and the base expected dataset prediction.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: KernelSHAP -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> KernelSHAP</span>
+        <span class="card-tag">Model-Agnostic</span>
+      </div>
+      <p class="def-text">
+        <strong>KernelSHAP</strong> (Lundberg & Lee, 2017) computes model-agnostic Shapley values by reformulating the cooperative game as a weighted linear regression. By evaluating coalition bit-vectors \(z' \in \{0, 1\}^M\) weighted by the specialized <strong>Shapley Kernel</strong> \(\pi_x(z')\), the coefficients of the resulting linear model are guaranteed to converge to exact Shapley values.
+      </p>
+      <div class="formula-box">
+        $$\pi_x(z') = \frac{M - 1}{\binom{M}{|z'|} \cdot |z'| \cdot (M - |z'|)}, \quad \arg\min_{\phi} \sum_{z'} \left( f(h_x(z')) - \phi_0 - \sum_{j} \phi_j z_j' \right)^2 \pi_x(z')$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Kernel Weight U-Curve -->
+          <line x1="25" y1="52" x2="255" y2="52" stroke="#cbd5e1" stroke-width="1.5"/>
+          <line x1="25" y1="8" x2="25" y2="52" stroke="#cbd5e1" stroke-width="1.5"/>
+          <path d="M 30 10 Q 140 60, 250 10" fill="none" stroke="#7c3aed" stroke-width="2"/>
+          <text x="35" y="18" font-size="7.5" font-weight="bold" fill="#6b21a8">|z'|=1</text>
+          <text x="245" y="18" font-size="7.5" font-weight="bold" fill="#6b21a8" text-anchor="end">|z'|=M-1</text>
+          <text x="140" y="44" font-size="7.5" fill="#64748b" text-anchor="middle">Kernel assigns extreme weights to tiny & near-full coalitions</text>
+        </svg>
+        <div class="diagram-caption">Shapley Kernel U-Weighting: Prioritizing Boundary Coalitions</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">import</span> shap<br><span class="cm"># Uses background reference dataset for marginal integration</span><br>explainer = shap.KernelExplainer(model.predict_proba, shap.sample(X_train, <span class="num">50</span>))<br>shap_values = explainer.shap_values(X_test[:5])</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> KernelSHAP is computationally slow for large datasets because evaluating coalitions requires extensive model re-scoring against the background dataset.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: TreeSHAP -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> TreeSHAP</span>
+        <span class="card-tag">High-Throughput</span>
+      </div>
+      <p class="def-text">
+        <strong>TreeSHAP</strong> (Lundberg et al., 2020) provides exact, polynomial-time Shapley value computation for tree ensembles (RandomForest, XGBoost, LightGBM, CatBoost). By recursively propagating conditional expectations through internal tree paths, TreeSHAP reduces complexity from exponential \(\mathcal{O}(2^M)\) down to \(\mathcal{O}(T \cdot L \cdot D^2)\), enabling real-time attribution on millions of rows.
+      </p>
+      <div class="formula-box">
+        $$\text{Exact Complexity: } \mathcal{O}\left(T \cdot L \cdot D^2\right) \lll \mathcal{O}\left(2^M\right), \quad T=\text{Trees}, L=\text{Leaves}, D=\text{MaxDepth}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Tree flow nodes -->
+          <circle cx="140" cy="14" r="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <line x1="135" y1="18" x2="95" y2="34" stroke="#64748b"/>
+          <line x1="145" y1="18" x2="185" y2="34" stroke="#64748b"/>
+          <circle cx="95" cy="38" r="5" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <circle cx="185" cy="38" r="5" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="50" y="28" font-size="8" font-weight="bold" fill="#047857">Recursive Tree Path Expectation</text>
+          <text x="215" y="44" font-size="7.5" font-weight="bold" fill="#1e40af">\(\mathcal{O}(T L D^2)\) Exact</text>
+        </svg>
+        <div class="diagram-caption">Recursive Conditional Expectation Traversal on Tree Ensembles</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">import</span> shap<br>explainer = shap.TreeExplainer(xgboost_model)<br>shap_values = explainer(X_test)<br><span class="fn">print</span>(<span class="str">"Computed exact Shapley values for all test rows in milliseconds"</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Always use `TreeExplainer` for tree models; it delivers mathematically exact Shapley values orders of magnitude faster than `KernelExplainer`.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: SHAP Visualizations: Summary & Waterfall -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> SHAP Visualizations</span>
+        <span class="card-tag">Visualization</span>
+      </div>
+      <p class="def-text">
+        SHAP values enable rich diagnostic graphics. The <strong>Beeswarm Summary Plot</strong> combines global feature ranking with local directional impact: each dot is an instance, color denotes high/low feature value, and horizontal position shows whether that value pushed prediction higher or lower. The <strong>Waterfall Plot</strong> explains a single prediction via additive attribution step-backs from \(\mathbb{E}[f(X)]\).
+      </p>
+      <div class="formula-box">
+        $$f(x) = \mathbb{E}[f(X)] + \sum_{j=1}^M \phi_j(x), \quad \text{Waterfall Step: } E[f] \xrightarrow{+\phi_1} s_1 \xrightarrow{-\phi_2} s_2 \dots \to f(x)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Waterfall Base Line -->
+          <line x1="25" y1="48" x2="255" y2="48" stroke="#cbd5e1"/>
+          <text x="30" y="44" font-size="7.5" fill="#64748b">E[f(x)]=0.2</text>
+          <!-- Positive push block -->
+          <rect x="65" y="24" width="60" height="14" fill="#fecaca" stroke="#ef4444"/>
+          <text x="95" y="34" font-size="7" font-weight="bold" fill="#b91c1c" text-anchor="middle">+ Age (+0.35)</text>
+          <!-- Negative push block -->
+          <rect x="125" y="32" width="40" height="14" fill="#bfdbfe" stroke="#3b82f6"/>
+          <text x="145" y="42" font-size="7" font-weight="bold" fill="#1e40af" text-anchor="middle">- BMI (-0.15)</text>
+          <!-- Final prediction mark -->
+          <line x1="165" y1="12" x2="165" y2="48" stroke="#059669" stroke-width="2"/>
+          <text x="210" y="24" font-size="8.5" font-weight="bold" fill="#047857">\(f(x) = 0.40\)</text>
+        </svg>
+        <div class="diagram-caption">Additive Waterfall Plot: Instance Attribution Step Breakdown</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="cm"># Global beeswarm summary plot</span><br>shap.plots.beeswarm(shap_values)<br><span class="cm"># Local single-instance waterfall plot</span><br>shap.plots.waterfall(shap_values[<span class="num">0</span>])</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> In beeswarm plots, a red cloud situated to the right of zero indicates that high values of that feature drive higher predicted target outcomes.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Production XAI Code Suite -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Production XAI Code Suite</span>
+        <span class="card-tag">Production Code</span>
+      </div>
+      <p class="def-text">
+        Enterprise model explainability integrates automated global permutation profiling, tree-based Shapley value serialization, and local audit trail generation. Production architectures log feature attributions alongside predictions to guarantee compliance with regulatory frameworks (GDPR Article 22 "Right to Explanation", FCRA, and EU AI Act).
+      </p>
+      <div class="formula-box">
+        $$\text{Audit Pipeline: } x_{\text{query}} \to \hat{y}, \quad \{\phi_j(x)\}_{j=1}^M \text{ serialized to compliance ledger}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Production Pipeline Diagram -->
+          <rect x="10" y="12" width="65" height="42" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="42" y="28" font-size="7.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Input Features</text>
+          <text x="42" y="41" font-size="7" fill="#64748b" text-anchor="middle">Live Payload</text>
+          <line x1="77" y1="33" x2="95" y2="33" stroke="#64748b" stroke-width="1.5"/>
+          <rect x="98" y="12" width="80" height="42" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="138" y="28" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Model + XAI</text>
+          <text x="138" y="41" font-size="7" fill="#065f46" text-anchor="middle">TreeSHAP Fast</text>
+          <line x1="180" y1="33" x2="198" y2="33" stroke="#64748b" stroke-width="1.5"/>
+          <rect x="200" y="12" width="70" height="42" rx="3" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="235" y="28" font-size="7.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">Audit Record</text>
+          <text x="235" y="41" font-size="7" fill="#7c3aed" text-anchor="middle">Attributions</text>
+        </svg>
+        <div class="diagram-caption">Production Real-Time Explainability & Compliance Pipeline</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">import</span> shap<br><span class="kw">class</span> <span class="type">ExplainablePredictor</span>:<br>    <span class="kw">def</span> <span class="fn">__init__</span>(self, model):<br>        self.model = model<br>        self.explainer = shap.TreeExplainer(model)<br>    <span class="kw">def</span> <span class="fn">predict_with_explanation</span>(self, X_instance):<br>        pred = self.model.predict(X_instance)<br>        phi = self.explainer(X_instance).values<br>        <span class="kw">return</span> {<span class="str">'prediction'</span>: pred, <span class="str">'shap_values'</span>: phi}</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Storing the top 3 positive and top 3 negative Shapley contributors alongside transaction predictions provides instantaneous automated audit trails for operational customer dispute resolution.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#059669';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

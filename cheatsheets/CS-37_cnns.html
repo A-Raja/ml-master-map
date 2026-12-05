@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-37: Convolutional Neural Networks (CNNs) Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Surfaces & Backgrounds - 100% Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #6366f1;
+      
+      /* Typography */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #4f46e5;
+      
+      /* Code & Syntax */
+      --code-bg: #f4f4f5;
+      
+      /* Tags & Badges */
+      --tag-bg: #eef2ff;
+      --tag-color: #4338ca;
+      
+      /* Callouts */
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed, #db2777);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #a78bfa;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #eef2ff;
+      color: #4f46e5;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #c7d2fe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #4338ca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000000 !important;
+        color: #000000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000000 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000000 !important; }
+      .def-text { color: #334155 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #4f46e5 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#4f46e5" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-rose" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#db2777" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-37: Convolutional Neural Networks (CNNs) Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 5: Deep Learning • 2D Convolutions • Stride & Padding • Receptive Field • Pooling • ResNet • Inception • MobileNet • ConvNeXt • Modern CV Backbones</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 5: Deep Learning</span>
+      <span class="badge badge-code">Ref: CS-37</span>
+      <span class="badge badge-boxes">20 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+    <!-- Box 01 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> 2D Cross-Correlation & Convolution Operator</span>
+        <span class="card-tag">Convolution Math</span>
+      </div>
+      <p class="def-text">The core spatial operator of Computer Vision. In deep learning frameworks (PyTorch, TensorFlow), 'convolution' is technically implemented as discrete <strong>cross-correlation</strong> (omitting kernel reflection). A learnable filter bank $K \in \mathbb{R}^{C_{in} \times k_h \times k_w}$ slides across spatial positions $(i, j)$ of input tensor $X$, computing inner products across all input channels and adding a scalar bias. Convolutions exhibit <strong>translation equivariance</strong>: shifting input image pixels $x \to x'$ shifts the resulting output feature activation map by an identical spatial offset: $f(g(x)) = g(f(x))$.</p>
+      <div class="formula-box">
+        $$S(i, j) = (X * K)(i, j) = \sum_{c=1}^{C_{in}} \sum_{m} \sum_{n} X(c, i+m, j+n) K(c, m, n) + b$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="10" width="45" height="45" fill="#f8fafc" stroke="#3b82f6" stroke-width="1.2"/>
+          <line x1="30" y1="10" x2="30" y2="55" stroke="#cbd5e1"/>
+          <line x1="45" y1="10" x2="45" y2="55" stroke="#cbd5e1"/>
+          <line x1="15" y1="25" x2="60" y2="25" stroke="#cbd5e1"/>
+          <line x1="15" y1="40" x2="60" y2="40" stroke="#cbd5e1"/>
+          <rect x="15" y="10" width="30" height="30" fill="#dbeafe" opacity="0.6" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="30" y="28" font-size="8" fill="#1e40af" text-anchor="middle">Input X</text>
+          <text x="75" y="36" font-size="11" font-weight="bold">*</text>
+          <rect x="90" y="18" width="28" height="28" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+          <text x="104" y="35" font-size="8" fill="#7c3aed" text-anchor="middle">K [3x3]</text>
+          <path d="M 125 32 L 155 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="165" y="16" width="32" height="32" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <rect x="165" y="16" width="16" height="16" fill="#a7f3d0" stroke="#059669" stroke-width="1"/>
+          <text x="181" y="42" font-size="7.5" fill="#047857" text-anchor="middle">Output Y</text>
+        </svg>
+        <div class="diagram-caption">Sliding Window Multi-Channel Cross-Correlation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+<span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class="cm"># Standard 2D Convolution layer</span>
+conv = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(
+    in_channels=<span class=<span class="str">"num"</span>>3</span>, 
+    out_channels=<span class=<span class="str">"num"</span>>64</span>, 
+    kernel_size=<span class=<span class="str">"num"</span>>3</span>, 
+    stride=<span class=<span class="str">"num"</span>>1</span>, 
+    padding=<span class=<span class="str">"num"</span>>1</span>
+)
+<span class="cm"># Input: [B, 3, 224, 224] -> Output: [B, 64, 224, 224]</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Equivariance vs Invariance:</strong> Convolutions provide translation *equivariance* (feature shifts along with input), NOT translation *invariance*. Invariance (recognizing objects regardless of position) is achieved via spatial pooling.</span>
+      </div>
+    </div>
+
+    <!-- Box 02 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Convolution Arithmetic & Dimension Formulas</span>
+        <span class="card-tag">Spatial Dimensions</span>
+      </div>
+      <p class="def-text">The spatial output dimensions of a 2D convolution depend on input dimension $W$, kernel size $K$, zero-padding $P$, and stride $S$. If $\frac{W - K + 2P}{S}$ is non-integer, PyTorch applies floor truncation, dropping boundary pixels. Parameter complexity scales with channel depth and kernel footprint: $\text{Params} = C_{out} \times (C_{in} \cdot K_h \cdot K_w + 1)$. FLOP complexity accounts for multiplication and addition at every output spatial location: $\text{FLOPs} = 2 \cdot H_{out} W_{out} \cdot (C_{in} K_h K_w) \cdot C_{out}$.</p>
+      <div class="formula-box">
+        $$H_{out} = \left\lfloor \frac{H_{in} - K_h + 2P}{S} \right\rfloor + 1, \quad W_{out} = \left\lfloor \frac{W_{in} - K_w + 2P}{S} \right\rfloor + 1$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="60" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="45" y="28" font-size="8" text-anchor="middle" font-weight="bold">Input [H, W]</text>
+          <text x="45" y="42" font-size="7.5" fill="#64748b" text-anchor="middle">Pad=P, Stride=S</text>
+          <path d="M 80 32 L 125 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="102" y="24" font-size="7.5" fill="#4f46e5" text-anchor="middle">Conv2D</text>
+          <rect x="130" y="15" width="135" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="197" y="28" font-size="8" text-anchor="middle" font-weight="bold">H_out = ⌊(H - K + 2P)/S⌋ + 1</text>
+          <text x="197" y="42" font-size="7.5" fill="#047857" text-anchor="middle">Params = Cout * (Cin * K² + 1)</text>
+        </svg>
+        <div class="diagram-caption">Analytical Output Shape Calculation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>def</span> conv2d_out_dim(w_in, k, p, s):
+    <span class=<span class="str">"kw"</span>>return</span> ((w_in - k + <span class=<span class="str">"num"</span>>2</span> * p) // s) + <span class=<span class="str">"num"</span>>1</span>
+
+<span class="cm"># Example: 224x224 input, 7x7 kernel, pad 3, stride 2</span>
+out = conv2d_out_dim(<span class=<span class="str">"num"</span>>224</span>, k=<span class=<span class="str">"num"</span>>7</span>, p=<span class=<span class="str">"num"</span>>3</span>, s=<span class=<span class="str">"num"</span>>2</span>)  <span class="cm"># returns 112</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Floor Division Warning:</strong> Non-integer division truncates the rightmost/bottom pixels. To preserve exact dimensions under stride $S=1$ with odd kernel size $K$, set padding strictly to $P = (K - 1) / 2$.</span>
+      </div>
+    </div>
+
+    <!-- Box 03 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Padding Strategies: Valid, Same & Reflection</span>
+        <span class="card-tag">Boundary Handling</span>
+      </div>
+      <p class="def-text">Padding determines boundary pixel handling during spatial convolution. <strong>Valid Padding ($P=0$)</strong> applies no padding, causing feature maps to shrink by $K-1$ pixels at each layer, eroding spatial resolution in deep cascades. <strong>Same Padding ($P=\frac{K-1}{2}$)</strong> pads zeros around edges to preserve identical spatial dimensions ($H_{out} = H_{in}$ for $S=1$). <strong>Reflection & Replication Padding</strong> copy edge pixels symmetrically, preventing artificial dark border artifacts in super-resolution and image generation tasks.</p>
+      <div class="formula-box">
+        $$\text{Valid: } P = 0 \implies H_{out} = H - K + 1, \quad \text{Same: } P = \frac{K-1}{2} \implies H_{out} = H$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="25" y="15" width="40" height="35" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="2,2"/>
+          <rect x="33" y="22" width="24" height="21" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="45" y="58" font-size="7.5" fill="#3b82f6" text-anchor="middle">Zero Pad (Same)</text>
+          <rect x="110" y="20" width="30" height="25" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="125" y="58" font-size="7.5" fill="#64748b" text-anchor="middle">Valid (P=0 Shrink)</text>
+          <rect x="180" y="15" width="40" height="35" fill="#fdf2f8" stroke="#db2777" stroke-dasharray="2,2"/>
+          <rect x="188" y="22" width="24" height="21" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="200" y="58" font-size="7.5" fill="#db2777" text-anchor="middle">Reflection Pad</text>
+        </svg>
+        <div class="diagram-caption">Zero Boundary (Same) vs Valid vs Reflection Padding</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class="cm"># 'same' padding natively supported in PyTorch 1.10+</span>
+conv_same = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(<span class=<span class="str">"num"</span>>64</span>, <span class=<span class="str">"num"</span>>64</span>, kernel_size=<span class=<span class="str">"num"</span>>3</span>, padding=<span class="str">'same'</span>)
+conv_valid = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(<span class=<span class="str">"num"</span>>64</span>, <span class=<span class="str">"num"</span>>64</span>, kernel_size=<span class=<span class="str">"num"</span>>3</span>, padding=<span class="str">'valid'</span>)
+pad_reflect = <span class=<span class="str">"fn"</span>>nn</span>.ReflectionPad2d(padding=<span class=<span class="str">"num"</span>>1</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Same Padding Restriction:</strong> `padding='same'` is only mathematically valid when `stride=1`. For strided convolutions ($S \ge 2$), PyTorch raises a runtime error; manual integer padding must be calculated.</span>
+      </div>
+    </div>
+
+    <!-- Box 04 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Strided Convolutions & Learned Downsampling</span>
+        <span class="card-tag">Spatial Downsampling</span>
+      </div>
+      <p class="def-text">Downsampling reduces spatial dimensionality to increase receptive field and control computational complexity. While classical architectures used Max Pooling, modern CNNs rely on <strong>Strided Convolutions ($S \ge 2$)</strong> to perform learned spatial downsampling. A stride of $S=2$ skips alternate kernel positions, cutting spatial dimensions by half ($H/2, W/2$). This allows the network to learn optimal antialiasing and downsampling filters simultaneously, though care must be taken to prevent high-frequency aliasing.</p>
+      <div class="formula-box">
+        $$S = 2 \implies H_{out} \approx \frac{H_{in}}{2}, \quad W_{out} \approx \frac{W_{in}}{2}, \quad \text{Feature Memory: } \frac{1}{4}\times$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="12" width="60" height="40" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <circle cx="35" cy="22" r="3" fill="#2563eb"/>
+          <circle cx="65" cy="22" r="3" fill="#2563eb"/>
+          <circle cx="35" cy="42" r="3" fill="#2563eb"/>
+          <circle cx="65" cy="42" r="3" fill="#2563eb"/>
+          <path d="M 35 22 L 65 22" stroke="#d97706" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="50" y="18" font-size="7" fill="#d97706" text-anchor="middle">Stride S=2 Step</text>
+          <path d="M 90 32 L 140 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="155" y="22" width="30" height="20" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="170" y="35" font-size="8" fill="#047857" text-anchor="middle">H/2, W/2</text>
+          <text x="230" y="35" font-size="7.5" fill="#64748b">Area: 1/4x</text>
+        </svg>
+        <div class="diagram-caption">Stride S=2 Skipping Alternate Sample Points</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Learned downsampling via stride=2 convolution</span>
+downsample_block = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(
+    in_channels=<span class=<span class="str">"num"</span>>64</span>, 
+    out_channels=<span class=<span class="str">"num"</span>>128</span>, 
+    kernel_size=<span class=<span class="str">"num"</span>>3</span>, 
+    stride=<span class=<span class="str">"num"</span>>2</span>, 
+    padding=<span class=<span class="str">"num"</span>>1</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Shift Invariance Degradation:</strong> Strided downsampling degrades shift invariance: shifting an input image by 1 pixel can produce completely different feature maps. Anti-aliased convolutions (BlurPool) restore shift invariance.</span>
+      </div>
+    </div>
+
+    <!-- Box 05 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Dilated (Atrous) Convolutions</span>
+        <span class="card-tag">Receptive Field Expansion</span>
+      </div>
+      <p class="def-text">Introduced by Holschneider et al. and popularized by Yu & Koltun (2015) for dense prediction and semantic segmentation. Dilated convolution inflates the kernel by inserting spaces (rate $d$) between filter elements without increasing the number of trainable parameters. The effective kernel footprint grows as $K' = K + (K-1)(d-1)$. This expands the receptive field exponentially across stacked layers while strictly preserving full spatial resolution ($H, W$), avoiding the loss of fine spatial localization caused by pooling.</p>
+      <div class="formula-box">
+        $$K' = K + (K - 1)(d - 1), \quad (X *_d K)(p) = \sum_{k} X(p + d \cdot k) K(k), \quad d \ge 1$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="15" width="35" height="35" fill="#f8fafc" stroke="#3b82f6" stroke-width="1.2"/>
+          <circle cx="26" cy="21" r="2.5" fill="#3b82f6"/>
+          <circle cx="37" cy="21" r="2.5" fill="#3b82f6"/>
+          <circle cx="48" cy="21" r="2.5" fill="#3b82f6"/>
+          <text x="37" y="58" font-size="7.5" fill="#3b82f6" text-anchor="middle">Standard (d=1)</text>
+          <path d="M 65 32 L 95 32" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow-slate)"/>
+          <rect x="105" y="10" width="45" height="45" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <circle cx="112" cy="17" r="2.5" fill="#7c3aed"/>
+          <circle cx="127" cy="17" r="2.5" fill="#7c3aed"/>
+          <circle cx="142" cy="17" r="2.5" fill="#7c3aed"/>
+          <text x="127" y="62" font-size="7.5" fill="#7c3aed" text-anchor="middle">Dilated (d=2, 5x5 Footprint)</text>
+          <text x="215" y="32" font-size="8" fill="#047857" font-weight="bold">Zero Extra Params!</text>
+          <text x="215" y="44" font-size="7.5" fill="#64748b">Dense Receptive Field</text>
+        </svg>
+        <div class="diagram-caption">Kernel Dilation Rate d=1 vs d=2 Hole Insertion</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Dilated convolution with rate d=2 (5x5 effective receptive field)</span>
+conv_dilated = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(
+    in_channels=<span class=<span class="str">"num"</span>>64</span>, 
+    out_channels=<span class=<span class="str">"num"</span>>64</span>, 
+    kernel_size=<span class=<span class="str">"num"</span>>3</span>, 
+    dilation=<span class=<span class="str">"num"</span>>2</span>, 
+    padding=<span class=<span class="str">"num"</span>>2</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>The Gridding Effect:</strong> Stacking multiple layers with identical dilation rate $d > 1$ produces 'gridding artifacts' where neighboring pixels never share receptive field paths. Alternate dilation rates (e.g. $1, 2, 5$) to maintain continuity.</span>
+      </div>
+    </div>
+
+    <!-- Box 06 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Spatial Pooling: Max, Average & Global Average</span>
+        <span class="card-tag">Pooling Mechanics</span>
+      </div>
+      <p class="def-text">Pooling operations downsample spatial activations without introducing trainable parameters. <strong>Max Pooling</strong> outputs the maximum value within each local window, selecting the most prominent features and providing local translation invariance. <strong>Average Pooling</strong> smooths feature activations by taking local window means. <strong>Global Average Pooling (GAP)</strong> (Lin et al. 2013) collapses spatial dimensions entirely ($H \times W \to 1 \times 1$), directly producing a 1D vector per channel that feeds classification heads without massive FC parameter overhead.</p>
+      <div class="formula-box">
+        $$\text{Max: } y = \max_{i,j \in \Omega} x_{i,j}, \quad \text{Avg: } y = \frac{1}{|\Omega|}\sum_{i,j \in \Omega} x_{i,j}, \quad \text{GAP: } y_c = \frac{1}{HW}\sum_{h=1}^H \sum_{w=1}^W x_{c,h,w}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="40" height="35" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="25" y="28" font-size="7">9</text><text x="45" y="28" font-size="7">2</text>
+          <text x="25" y="42" font-size="7">1</text><text x="45" y="42" font-size="7">5</text>
+          <path d="M 60 32 L 85 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="90" y="22" width="20" height="20" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="100" y="35" font-size="8.5" fill="#047857" font-weight="bold" text-anchor="middle">9</text>
+          <text x="100" y="52" font-size="7" fill="#64748b" text-anchor="middle">2x2 Max</text>
+          <path d="M 125 32 L 155 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="160" y="15" width="55" height="35" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="187" y="28" font-size="8" text-anchor="middle" font-weight="bold">GAP 1x1</text>
+          <text x="187" y="42" font-size="7" fill="#64748b" text-anchor="middle">Mean over HxW</text>
+          <text x="245" y="35" font-size="7.5" fill="#10b981">Zero Params!</text>
+        </svg>
+        <div class="diagram-caption">2x2 Max Pooling and Global Average Pooling (GAP)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+max_pool = <span class=<span class="str">"fn"</span>>nn</span>.MaxPool2d(kernel_size=<span class=<span class="str">"num"</span>>2</span>, stride=<span class=<span class="str">"num"</span>>2</span>)
+avg_pool = <span class=<span class="str">"fn"</span>>nn</span>.AvgPool2d(kernel_size=<span class=<span class="str">"num"</span>>2</span>, stride=<span class=<span class="str">"num"</span>>2</span>)
+gap = <span class=<span class="str">"fn"</span>>nn</span>.AdaptiveAvgPool2d((<span class=<span class="str">"num"</span>>1</span>, <span class=<span class="str">"num"</span>>1</span>))  <span class="cm"># collapses [B, C, H, W] -> [B, C, 1, 1]</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Gradient Routing in MaxPool:</strong> During backpropagation, Max Pooling routes incoming gradients exclusively to the single winning argmax element in the forward window; all non-maximum positions receive zero gradient.</span>
+      </div>
+    </div>
+
+    <!-- Box 07 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Receptive Field Calculus & Effective RF</span>
+        <span class="card-tag">Spatial Context</span>
+      </div>
+      <p class="def-text">The <strong>Theoretical Receptive Field (TRF)</strong> measures the spatial patch size in input pixels that influences a specific activation in layer $l$. It grows cumulatively through convolutional cascades: $RF_{out} = RF_{in} + (k - 1) \times S_{cum}$, where $S_{cum}$ is the product of all preceding layer strides. However, Luo et al. (2016) demonstrated that the <strong>Effective Receptive Field (ERF)</strong> does not span the theoretical box uniformly; rather, gradient paths concentrate centrally according to a 2D Gaussian distribution.</p>
+      <div class="formula-box">
+        $$RF_l = RF_{l-1} + (k_l - 1) \times \prod_{i=1}^{l-1} s_i, \quad \text{ERF}(x, y) \approx \mathcal{N}\left(0, \sigma_{ERF}^2 I\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="140,12 30,52 250,52" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <circle cx="140" cy="12" r="3" fill="#db2777"/>
+          <text x="140" y="8" font-size="7.5" fill="#db2777" text-anchor="middle">Single Unit Layer L</text>
+          <ellipse cx="140" cy="52" rx="40" ry="6" fill="#fbcfe8" opacity="0.7"/>
+          <text x="140" y="48" font-size="7" fill="#be185d" text-anchor="middle">Gaussian ERF Center</text>
+          <text x="140" y="60" font-size="7.5" fill="#3b82f6" text-anchor="middle">Theoretical Box Boundary (TRF)</text>
+        </svg>
+        <div class="diagram-caption">Hierarchical Receptive Field Cone & Gaussian ERF</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>def</span> calculate_rf(layers):
+    <span class="cm"># layers: list of (kernel_size, stride)</span>
+    rf = <span class=<span class="str">"num"</span>>1</span>
+    cum_stride = <span class=<span class="str">"num"</span>>1</span>
+    <span class=<span class="str">"kw"</span>>for</span> k, s <span class=<span class="str">"kw"</span>>in</span> layers:
+        rf += (k - <span class=<span class="str">"num"</span>>1</span>) * cum_stride
+        cum_stride *= s
+    <span class=<span class="str">"kw"</span>>return</span> rf</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Gaussian Decay Factor:</strong> Because the ERF decays exponentially toward periphery boundaries, the effective context utilized by a network is only about 20-30% of its theoretical bounding box.</span>
+      </div>
+    </div>
+
+    <!-- Box 08 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> 1x1 Pointwise Convolutions & Bottlenecks</span>
+        <span class="card-tag">Cross-Channel Projection</span>
+      </div>
+      <p class="def-text">Introduced in Network-In-Network (Lin et al. 2013) and fundamental to Inception and ResNet architectures. A $1\times1$ convolution applies a linear matrix transformation across the channel dimension at each spatial pixel independently ($K_h = K_w = 1$). It serves two primary functions: (1) <strong>Cross-channel pooling & feature mixing</strong> with non-linear activations; and (2) <strong>Dimensionality reduction or expansion</strong> (bottlenecks), compressing expensive channel depths before standard $3\times3$ spatial convolutions to curb FLOP explosion.</p>
+      <div class="formula-box">
+        $$Y(c_{out}, i, j) = \sum_{c_{in}=1}^{C_{in}} X(c_{in}, i, j) W(c_{out}, c_{in}) + b(c_{out}), \quad \text{FLOPs} = 2 H W C_{in} C_{out}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="12" width="25" height="40" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="32" y="35" font-size="7.5" text-anchor="middle">256 Ch</text>
+          <path d="M 50 32 L 95 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="72" y="24" font-size="7.5" fill="#4f46e5" text-anchor="middle">1x1 Conv</text>
+          <rect x="100" y="18" width="20" height="28" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="110" y="35" font-size="7.5" text-anchor="middle">64 Ch</text>
+          <path d="M 125 32 L 165 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="145" y="24" font-size="7" fill="#4f46e5" text-anchor="middle">3x3 Conv</text>
+          <rect x="170" y="18" width="20" height="28" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="180" y="35" font-size="7.5" text-anchor="middle">64 Ch</text>
+          <path d="M 195 32 L 230 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="235" y="12" width="25" height="40" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="247" y="35" font-size="7.5" text-anchor="middle">256 Ch</text>
+        </svg>
+        <div class="diagram-caption">ResNet Bottleneck: 1x1 Reduce -> 3x3 Spatial -> 1x1 Restore</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Bottleneck compression: 256 -> 64 channels</span>
+reduce_conv = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(<span class=<span class="str">"num"</span>>256</span>, <span class=<span class="str">"num"</span>>64</span>, kernel_size=<span class=<span class="str">"num"</span>>1</span>, bias=False)
+spatial_conv = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(<span class=<span class="str">"num"</span>>64</span>, <span class=<span class="str">"num"</span>>64</span>, kernel_size=<span class=<span class="str">"num"</span>>3</span>, padding=<span class=<span class="str">"num"</span>>1</span>, bias=False)
+expand_conv = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(<span class=<span class="str">"num"</span>>64</span>, <span class=<span class="str">"num"</span>>256</span>, kernel_size=<span class=<span class="str">"num"</span>>1</span>, bias=False)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>FLOP Savings:</strong> A standard $3\times3$ conv with 256 channels requires $9 \times 256^2 = 589,824$ ops per pixel. A $256 \to 64 \to 256$ bottleneck takes $1\times256\times64 + 9\times64^2 + 1\times64\times256 = 69,632$ ops—an $8.5\times$ speedup.</span>
+      </div>
+    </div>
+
+    <!-- Box 09 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Transposed Convolutions & Checkerboard Artifacts</span>
+        <span class="card-tag">Learned Upsampling</span>
+      </div>
+      <p class="def-text">Transposed convolution (fractionally strided convolution) is the mathematical transpose of a forward convolution operator, mapping a lower-dimensional feature map back to a higher-dimensional spatial map for GANs, super-resolution, and autoencoders. However, transposed convolutions frequently suffer from <strong>checkerboard artifacts</strong> caused by uneven overlap of kernel footprints across spatial coordinates when kernel size $K$ is not evenly divisible by stride $S$. The modern remedy is bilinear/nearest-neighbor upsampling followed by standard $3\times3$ convolution.</p>
+      <div class="formula-box">
+        $$H_{out} = (H_{in} - 1) \times S - 2P + K + \text{output\_padding}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="20" width="25" height="25" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="32" y="35" font-size="8" text-anchor="middle">Input</text>
+          <path d="M 50 32 L 90 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="95" y="10" width="45" height="45" fill="#fee2e2" stroke="#ef4444" stroke-width="1.2"/>
+          <rect x="95" y="10" width="22" height="22" fill="#fca5a5" opacity="0.6"/>
+          <text x="117" y="60" font-size="7" fill="#b91c1c" text-anchor="middle">Checkerboard Grid</text>
+          <path d="M 145 32 L 180 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="185" y="10" width="45" height="45" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="207" y="32" font-size="7.5" fill="#047857" text-anchor="middle">Nearest + Conv</text>
+          <text x="207" y="44" font-size="7" fill="#047857" text-anchor="middle">Smooth Artifact-Free</text>
+        </svg>
+        <div class="diagram-caption">Checkerboard Overlap vs Bilinear Interpolation + Conv</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class="cm"># Production recommended upsampling avoiding checkerboard artifacts:</span>
+upsample_block = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Sequential</span>(
+    <span class=<span class="str">"fn"</span>>nn</span>.Upsample(scale_factor=<span class=<span class="str">"num"</span>>2</span>, mode=<span class="str">'nearest'</span>),
+    <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(<span class=<span class="str">"num"</span>>64</span>, <span class=<span class="str">"num"</span>>64</span>, kernel_size=<span class=<span class="str">"num"</span>>3</span>, padding=<span class=<span class="str">"num"</span>>1</span>)
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Checkerboard Hazard:</strong> Using `nn.ConvTranspose2d` with $K=4, S=2$ or $K=3, S=2$ causes noticeable grid artifacts in synthesized images. Prefer `nn.Upsample(mode='bilinear')` + `Conv2d`.</span>
+      </div>
+    </div>
+
+    <!-- Box 10 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Grouped Convolutions Architecture</span>
+        <span class="card-tag">Channel Partitioning</span>
+      </div>
+      <p class="def-text">First introduced in AlexNet to partition training across two parallel 3GB GPUs. Grouped convolution partitions input channels into $G$ disjoint groups of size $C_{in}/G$, and output channels into $G$ groups of size $C_{out}/G$. Convolutions are performed independently within each group and concatenated along the channel axis. This reduces parameter count and computational FLOPs by exactly a factor of $G$: $\text{Params} = G \times \frac{C_{out}}{G} \times (\frac{C_{in}}{G} K^2) = \frac{C_{out} C_{in} K^2}{G}$, laying the mathematical foundation for ResNeXt and depthwise separable convolutions.</p>
+      <div class="formula-box">
+        $$\text{Params}_{grouped} = \frac{\text{Params}_{standard}}{G}, \quad \text{FLOPs}_{grouped} = \frac{\text{FLOPs}_{standard}}{G}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="12" width="30" height="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="35" y="24" font-size="7" text-anchor="middle">Grp 1</text>
+          <rect x="20" y="34" width="30" height="18" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="35" y="46" font-size="7" text-anchor="middle">Grp 2</text>
+          <path d="M 55 21 L 95 21" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow-blue)"/>
+          <path d="M 55 43 L 95 43" stroke="#7c3aed" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="100" y="12" width="30" height="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="115" y="24" font-size="7" text-anchor="middle">Out 1</text>
+          <rect x="100" y="34" width="30" height="18" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="115" y="46" font-size="7" text-anchor="middle">Out 2</text>
+          <text x="195" y="35" font-size="8" fill="#10b981" font-weight="bold">Compute Reduced by G=2x</text>
+        </svg>
+        <div class="diagram-caption">Disjoint Channel Group Partitioning</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Grouped convolution splitting 64 channels into 4 groups</span>
+grouped_conv = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(
+    in_channels=<span class=<span class="str">"num"</span>>64</span>, 
+    out_channels=<span class=<span class="str">"num"</span>>64</span>, 
+    kernel_size=<span class=<span class="str">"num"</span>>3</span>, 
+    padding=<span class=<span class="str">"num"</span>>1</span>, 
+    groups=<span class=<span class="str">"num"</span>>4</span>  <span class="cm"># 16 channels per group</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Limiting Extreme:</strong> When `groups = in_channels`, each channel is convolved exclusively with its own independent spatial filter. This special case is known as Depthwise Convolution.</span>
+      </div>
+    </div>
+
+    <!-- Box 11 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Classic Milestones: LeNet-5 to AlexNet & VGG</span>
+        <span class="card-tag">Architectural Evolution</span>
+      </div>
+      <p class="def-text">LeNet-5 (LeCun 1998) established the canonical Conv $\to$ Pool $\to$ Conv $\to$ Pool $\to$ FC paradigm for digit recognition. AlexNet (Krizhevsky 2012) triggered the deep learning revolution by winning ImageNet ($15.3\%$ error vs $26.2\%$ runner-up) through GPU acceleration, ReLU activations, and Dropout. VGG (Simonyan & Zisserman 2014) demonstrated that replacing large $7\times7$ and $5\times5$ filters with stacked $3\times3$ convolutions achieves identical receptive fields with fewer parameters and greater non-linear capacity.</p>
+      <div class="formula-box">
+        $$\text{Receptive Field: } 2 \times (3 \times 3) \equiv 5 \times 5, \quad \text{Param Ratio: } \frac{2 \times 3^2}{5^2} = \frac{18}{25} = 72\%$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="40" height="35" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+          <text x="35" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">LeNet-5</text>
+          <text x="35" y="42" font-size="7" fill="#64748b" text-anchor="middle">1998 (Digits)</text>
+          <path d="M 58 32 L 88 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="92" y="12" width="48" height="40" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="116" y="26" font-size="8" text-anchor="middle" font-weight="bold">AlexNet</text>
+          <text x="116" y="38" font-size="7" fill="#64748b" text-anchor="middle">2012 (ReLU/GPU)</text>
+          <path d="M 143 32 L 173 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="178" y="10" width="55" height="45" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="205" y="24" font-size="8" text-anchor="middle" font-weight="bold">VGG-16</text>
+          <text x="205" y="36" font-size="7" fill="#047857" text-anchor="middle">2014 (3x3 Stacks)</text>
+          <text x="205" y="48" font-size="6.5" fill="#64748b" text-anchor="middle">138M Params</text>
+        </svg>
+        <div class="diagram-caption">Evolutionary Trajectory from LeNet to Deep VGG Networks</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># VGG block: Stacking two 3x3 convs instead of one 5x5</span>
+vgg_block = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Sequential</span>(
+    <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(<span class=<span class="str">"num"</span>>64</span>, <span class=<span class="str">"num"</span>>64</span>, kernel_size=<span class=<span class="str">"num"</span>>3</span>, padding=<span class=<span class="str">"num"</span>>1</span>),
+    <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>ReLU</span>(),
+    <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(<span class=<span class="str">"num"</span>>64</span>, <span class=<span class="str">"num"</span>>64</span>, kernel_size=<span class=<span class="str">"num"</span>>3</span>, padding=<span class=<span class="str">"num"</span>>1</span>),
+    <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>ReLU</span>(),
+    <span class=<span class="str">"fn"</span>>nn</span>.MaxPool2d(kernel_size=<span class=<span class="str">"num"</span>>2</span>, stride=<span class=<span class="str">"num"</span>>2</span>)
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>VGG Parameter Trap:</strong> Over $80\%$ of VGG-16's 138 million parameters reside in its final fully connected dense layers ($4096 \times 4096$). Modern architectures completely replace these with Global Average Pooling.</span>
+      </div>
+    </div>
+
+    <!-- Box 12 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Inception Network & Multi-Scale Processing</span>
+        <span class="card-tag">Multi-Scale Processing</span>
+      </div>
+      <p class="def-text">GoogLeNet / Inception (Szegedy et al. 2014) introduced the Inception module to process visual information at multiple scales simultaneously within the same architectural layer. Instead of choosing a single filter size, each block runs $1\times1$, $3\times3$, $5\times5$ convolutions and $3\times3$ max pooling in parallel, concatenating their output activation maps along the channel axis. Crucially, $1\times1$ convolutions are placed before the $3\times3$ and $5\times5$ branches as bottleneck dimensionality reducers to prevent FLOP explosion.</p>
+      <div class="formula-box">
+        $$\mathbf{y} = \left[ \text{Conv}_{1\times1}(\mathbf{x}) \;;\; \text{Conv}_{3\times3}(\mathbf{x}) \;;\; \text{Conv}_{5\times5}(\mathbf{x}) \;;\; \text{Pool}_{3\times3}(\mathbf{x}) \right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="22" width="35" height="22" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="32" y="36" font-size="7.5" text-anchor="middle">Input X</text>
+          <path d="M 50 25 L 85 12" stroke="#4f46e5" stroke-width="1.2"/>
+          <path d="M 50 30 L 85 26" stroke="#4f46e5" stroke-width="1.2"/>
+          <path d="M 50 36 L 85 40" stroke="#4f46e5" stroke-width="1.2"/>
+          <path d="M 50 42 L 85 54" stroke="#4f46e5" stroke-width="1.2"/>
+          <rect x="88" y="5" width="42" height="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1"/>
+          <text x="109" y="15" font-size="6.5" text-anchor="middle">1x1 Conv</text>
+          <rect x="88" y="21" width="42" height="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1"/>
+          <text x="109" y="31" font-size="6.5" text-anchor="middle">3x3 Conv</text>
+          <rect x="88" y="37" width="42" height="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1"/>
+          <text x="109" y="47" font-size="6.5" text-anchor="middle">5x5 Conv</text>
+          <rect x="88" y="51" width="42" height="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1"/>
+          <text x="109" y="60" font-size="6.5" text-anchor="middle">Pool 3x3</text>
+          <path d="M 132 12 L 165 28" stroke="#4f46e5" stroke-width="1.2"/>
+          <path d="M 132 28 L 165 32" stroke="#4f46e5" stroke-width="1.2"/>
+          <path d="M 132 44 L 165 36" stroke="#4f46e5" stroke-width="1.2"/>
+          <path d="M 132 58 L 165 40" stroke="#4f46e5" stroke-width="1.2"/>
+          <rect x="170" y="20" width="55" height="26" fill="#fdf2f8" stroke="#db2777" stroke-width="1.3"/>
+          <text x="197" y="35" font-size="7.5" fill="#db2777" font-weight="bold" text-anchor="middle">Channel Concat</text>
+        </svg>
+        <div class="diagram-caption">Parallel Multi-Scale Inception Block Branching</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>class</span> InceptionBlock(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, in_c, c1, c3_red, c3, c5_red, c5, pool_proj):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.b1 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(in_c, c1, kernel_size=<span class=<span class="str">"num"</span>>1</span>)
+        <span class=<span class="str">"fn"</span>>self</span>.b2 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Sequential</span>(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(in_c, c3_red, <span class=<span class="str">"num"</span>>1</span>), <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(c3_red, c3, <span class=<span class="str">"num"</span>>3</span>, padding=<span class=<span class="str">"num"</span>>1</span>))
+        <span class=<span class="str">"fn"</span>>self</span>.b3 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Sequential</span>(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(in_c, c5_red, <span class=<span class="str">"num"</span>>1</span>), <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(c5_red, c5, <span class=<span class="str">"num"</span>>5</span>, padding=<span class=<span class="str">"num"</span>>2</span>))
+        <span class=<span class="str">"fn"</span>>self</span>.b4 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Sequential</span>(<span class=<span class="str">"fn"</span>>nn</span>.MaxPool2d(<span class=<span class="str">"num"</span>>3</span>, stride=<span class=<span class="str">"num"</span>>1</span>, padding=<span class=<span class="str">"num"</span>>1</span>), <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(in_c, pool_proj, <span class=<span class="str">"num"</span>>1</span>))
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, x):
+        <span class=<span class="str">"kw"</span>>return</span> <span class=<span class="str">"fn"</span>>torch</span>.cat([<span class=<span class="str">"fn"</span>>self</span>.b1(x), <span class=<span class="str">"fn"</span>>self</span>.b2(x), <span class=<span class="str">"fn"</span>>self</span>.b3(x), <span class=<span class="str">"fn"</span>>self</span>.b4(x)], dim=<span class=<span class="str">"num"</span>>1</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Factorized Convolutions:</strong> In Inception-v2/v3, Szegedy et al. further factorized $5\times5$ convolutions into two cascaded $3\times3$ convs, and asymmetric $n\times n$ filters into $1\times n$ followed by $n\times1$, cutting compute by $33\%$.</span>
+      </div>
+    </div>
+
+    <!-- Box 13 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> ResNet & Deep Residual Learning</span>
+        <span class="card-tag">Residual Shortcuts</span>
+      </div>
+      <p class="def-text">He et al. (2015) revolutionized deep architecture design by resolving the degradation problem: as deep networks increase in depth, training error unexpectedly degrades due to vanishing gradients. ResNet reformulates each block to learn a <strong>residual mapping</strong> $\mathcal{F}(\mathbf{x}) = \mathcal{H}(\mathbf{x}) - \mathbf{x}$ using an identity shortcut connection $\mathcal{H}(\mathbf{x}) = \mathcal{F}(\mathbf{x}) + \mathbf{x}$. Because the gradient contains an additive identity term $\frac{\partial \mathcal{H}}{\partial \mathbf{x}} = \frac{\partial \mathcal{F}}{\partial \mathbf{x}} + I$, error gradients propagate backwards through 100+ layers without decaying.</p>
+      <div class="formula-box">
+        $$\mathbf{y} = \mathcal{F}(\mathbf{x}, \{W_i\}) + \mathbf{x}, \quad \frac{\partial \mathcal{L}}{\partial \mathbf{x}} = \frac{\partial \mathcal{L}}{\partial \mathbf{y}} \left( \frac{\partial \mathcal{F}}{\partial \mathbf{x}} + I \right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="25" cy="32" r="9" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="25" y="35" font-size="8" text-anchor="middle">x</text>
+          <path d="M 35 32 L 80 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="85" y="20" width="70" height="25" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="120" y="35" font-size="8" text-anchor="middle" font-weight="bold">Weight F(x)</text>
+          <path d="M 30 23 Q 120 -5 200 23" fill="none" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+          <text x="120" y="8" font-size="7.5" fill="#047857" text-anchor="middle" font-weight="bold">Identity Shortcut + x</text>
+          <path d="M 155 32 L 195 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <circle cx="205" cy="32" r="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="205" y="36" font-size="11" text-anchor="middle" font-weight="bold">⊕</text>
+          <path d="M 215 32 L 245 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="260" y="35" font-size="8" font-weight="bold">y</text>
+        </svg>
+        <div class="diagram-caption">Identity Shortcut Highway Bypassing Non-Linear Weight Layers</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>class</span> ResidualBlock(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, channels):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.conv1 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(channels, channels, <span class=<span class="str">"num"</span>>3</span>, padding=<span class=<span class="str">"num"</span>>1</span>, bias=False)
+        <span class=<span class="str">"fn"</span>>self</span>.bn1 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>BatchNorm2d</span>(channels)
+        <span class=<span class="str">"fn"</span>>self</span>.conv2 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(channels, channels, <span class=<span class="str">"num"</span>>3</span>, padding=<span class=<span class="str">"num"</span>>1</span>, bias=False)
+        <span class=<span class="str">"fn"</span>>self</span>.bn2 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>BatchNorm2d</span>(channels)
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, x):
+        residual = x
+        out = <span class=<span class="str">"fn"</span>>torch</span>.relu(<span class=<span class="str">"fn"</span>>self</span>.bn1(<span class=<span class="str">"fn"</span>>self</span>.conv1(x)))
+        out = <span class=<span class="str">"fn"</span>>self</span>.bn2(<span class=<span class="str">"fn"</span>>self</span>.conv2(out))
+        <span class=<span class="str">"kw"</span>>return</span> <span class=<span class="str">"fn"</span>>torch</span>.relu(out + residual)  <span class="cm"># Additive identity shortcut</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Downsampling Match:</strong> When stride $S=2$ or channel counts change between layers, the identity shortcut cannot perform direct addition; a $1\times1$ conv with stride 2 must project $x$ to match dimensions.</span>
+      </div>
+    </div>
+
+    <!-- Box 14 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Bottleneck Residual Blocks in Deep ResNets</span>
+        <span class="card-tag">Scalable Depth</span>
+      </div>
+      <p class="def-text">For very deep models (ResNet-50, 101, 152), standard two-layer $3\times3$ residual blocks become computationally prohibitive. He et al. introduced the <strong>3-layer Bottleneck Block</strong>: a $1\times1$ convolution reduces channel depth by $4\times$ (e.g. $256 \to 64$), a $3\times3$ convolution operates on this compressed manifold, and a final $1\times1$ convolution restores channels ($64 \to 256$). This architectural compression delivers high representational depth at substantially reduced FLOP expenditure.</p>
+      <div class="formula-box">
+        $$\text{Block Structure: } [1\times1, \text{in}/4] \to [3\times3, \text{in}/4] \to [1\times1, \text{in}], \quad \text{Expansion Factor} = 4$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="40" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="35" y="28" font-size="7.5" text-anchor="middle">1x1 Conv</text>
+          <text x="35" y="40" font-size="7" fill="#64748b" text-anchor="middle">Reduce 4x</text>
+          <path d="M 55 32 L 85 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="90" y="18" width="45" height="28" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="112" y="30" font-size="7.5" text-anchor="middle">3x3 Conv</text>
+          <text x="112" y="40" font-size="6.5" fill="#64748b" text-anchor="middle">Spatial Filter</text>
+          <path d="M 135 32 L 165 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="170" y="15" width="40" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="190" y="28" font-size="7.5" text-anchor="middle">1x1 Conv</text>
+          <text x="190" y="40" font-size="7" fill="#64748b" text-anchor="middle">Expand 4x</text>
+          <path d="M 210 32 L 235 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <circle cx="245" cy="32" r="9" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="245" y="36" font-size="10" text-anchor="middle">⊕</text>
+        </svg>
+        <div class="diagram-caption">ResNet-50 3-Stage Bottleneck Pipeline</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>class</span> BottleneckBlock(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    expansion = <span class=<span class="str">"num"</span>>4</span>
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, in_planes, planes, stride=<span class=<span class="str">"num"</span>>1</span>):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.conv1 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(in_planes, planes, kernel_size=<span class=<span class="str">"num"</span>>1</span>, bias=False)
+        <span class=<span class="str">"fn"</span>>self</span>.conv2 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(planes, planes, kernel_size=<span class=<span class="str">"num"</span>>3</span>, stride=stride, padding=<span class=<span class="str">"num"</span>>1</span>, bias=False)
+        <span class=<span class="str">"fn"</span>>self</span>.conv3 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(planes, planes * <span class=<span class="str">"fn"</span>>self</span>.expansion, kernel_size=<span class=<span class="str">"num"</span>>1</span>, bias=False)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Pre-Activation Variant:</strong> He et al. (2016) later introduced ResNet-v2 (Pre-activation ResNet), placing BatchNorm and ReLU *before* the convolutions, yielding even cleaner unimpeded gradient flow through the identity shortcut.</span>
+      </div>
+    </div>
+
+    <!-- Box 15 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> ResNeXt: Aggregated Residual Transformations</span>
+        <span class="card-tag">Cardinality Scaling</span>
+      </div>
+      <p class="def-text">Xie et al. (2017) demonstrated that scaling <strong>Cardinality</strong> (the number of parallel grouped transformation paths $C$) is significantly more effective at boosting accuracy than simply making networks deeper or wider. ResNeXt adopts a Split-Transform-Merge strategy: splitting input channels across $C=32$ parallel paths, executing localized convolutions, and aggregating results via summation. In PyTorch, this is implemented cleanly and efficiently as a single grouped convolution (`groups=32`).</p>
+      <div class="formula-box">
+        $$\mathcal{F}(\mathbf{x}) = \sum_{i=1}^{C} \mathcal{T}_i(\mathbf{x}), \quad \mathbf{y} = \mathbf{x} + \sum_{i=1}^C \mathcal{T}_i(\mathbf{x}), \quad C = 32 \text{ (Cardinality)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="20" cy="32" r="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <path d="M 28 32 L 60 15" stroke="#4f46e5" stroke-width="1"/>
+          <path d="M 28 32 L 60 32" stroke="#4f46e5" stroke-width="1"/>
+          <path d="M 28 32 L 60 48" stroke="#4f46e5" stroke-width="1"/>
+          <rect x="65" y="8" width="45" height="15" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1"/>
+          <text x="87" y="18" font-size="6.5" text-anchor="middle">Path 1 (4d)</text>
+          <rect x="65" y="25" width="45" height="15" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1"/>
+          <text x="87" y="35" font-size="6.5" text-anchor="middle">Path 2 (4d)</text>
+          <rect x="65" y="42" width="45" height="15" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1"/>
+          <text x="87" y="52" font-size="6.5" text-anchor="middle">Path 32 (4d)</text>
+          <path d="M 110 15 L 140 32" stroke="#4f46e5" stroke-width="1"/>
+          <path d="M 110 32 L 140 32" stroke="#4f46e5" stroke-width="1"/>
+          <path d="M 110 48 L 140 32" stroke="#4f46e5" stroke-width="1"/>
+          <circle cx="150" cy="32" r="9" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="150" y="36" font-size="10" text-anchor="middle">Σ</text>
+          <path d="M 160 32 L 195 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <text x="235" y="35" font-size="8" fill="#047857" font-weight="bold">C=32 Cardinality</text>
+        </svg>
+        <div class="diagram-caption">Split-Transform-Merge Topology in ResNeXt</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># ResNeXt block using grouped convolutions</span>
+resnext_conv = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(
+    in_channels=<span class=<span class="str">"num"</span>>128</span>, 
+    out_channels=<span class=<span class="str">"num"</span>>128</span>, 
+    kernel_size=<span class=<span class="str">"num"</span>>3</span>, 
+    padding=<span class=<span class="str">"num"</span>>1</span>, 
+    groups=<span class=<span class="str">"num"</span>>32</span>  <span class="cm"># 32 parallel paths</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Cardinality Rule:</strong> Increasing cardinality $C$ while maintaining total FLOPs yields greater ImageNet top-1 accuracy gains than equivalent increases in network depth or layer width.</span>
+      </div>
+    </div>
+
+    <!-- Box 16 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> DenseNet: Feature Reuse & Dense Connectivity</span>
+        <span class="card-tag">Dense Connectivity</span>
+      </div>
+      <p class="def-text">Huang et al. (2017) introduced DenseNet, connecting every layer to all subsequent layers in a feed-forward fashion via channel concatenation rather than summation. Layer $l$ receives feature maps from all prior layers as input: $\mathbf{x}_l = H_l([\mathbf{x}_0, \mathbf{x}_1, \dots, \mathbf{x}_{l-1}])$. This enforces explicit <strong>feature reuse</strong> across the entire network, prevents vanishing gradients, and requires substantially fewer total parameters through a narrow growth rate ($k = 32$ channels per layer).</p>
+      <div class="formula-box">
+        $$\mathbf{x}_l = H_l\left( [\mathbf{x}_0, \mathbf{x}_1, \dots, \mathbf{x}_{l-1}] \right), \quad C_l = C_0 + k \times (l - 1)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="25" cy="32" r="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="25" y="35" font-size="7" text-anchor="middle">x0</text>
+          <circle cx="85" cy="32" r="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="85" y="35" font-size="7" text-anchor="middle">x1</text>
+          <circle cx="145" cy="32" r="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="145" y="35" font-size="7" text-anchor="middle">x2</text>
+          <path d="M 33 32 L 77 32" stroke="#4f46e5" stroke-width="1.2"/>
+          <path d="M 93 32 L 137 32" stroke="#4f46e5" stroke-width="1.2"/>
+          <path d="M 25 24 Q 55 5 85 24" fill="none" stroke="#db2777" stroke-width="1.3"/>
+          <path d="M 25 24 Q 85 -5 145 24" fill="none" stroke="#db2777" stroke-width="1.3"/>
+          <path d="M 85 24 Q 115 5 145 24" fill="none" stroke="#db2777" stroke-width="1.3"/>
+          <text x="210" y="35" font-size="8" fill="#db2777" font-weight="bold">Iterative Concat [x0, x1, x2]</text>
+        </svg>
+        <div class="diagram-caption">Dense Feed-Forward Cross-Layer Connectivity</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>class</span> DenseLayer(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, in_features, growth_rate=<span class=<span class="str">"num"</span>>32</span>):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.conv = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Sequential</span>(
+            <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>BatchNorm2d</span>(in_features),
+            <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>ReLU</span>(),
+            <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(in_features, growth_rate, kernel_size=<span class=<span class="str">"num"</span>>3</span>, padding=<span class=<span class="str">"num"</span>>1</span>)
+        )
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, x):
+        <span class=<span class="str">"kw"</span>>return</span> <span class=<span class="str">"fn"</span>>torch</span>.cat([x, <span class=<span class="str">"fn"</span>>self</span>.conv(x)], dim=<span class=<span class="str">"num"</span>>1</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>VRAM Memory Overhead:</strong> While parameter-efficient, channel concatenation creates huge tensor copies in memory. Without memory-efficient shared memory allocators, standard DenseNets consume high GPU VRAM.</span>
+      </div>
+    </div>
+
+    <!-- Box 17 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> MobileNet & Depthwise Separable Convolutions</span>
+        <span class="card-tag">Edge Deep Learning</span>
+      </div>
+      <p class="def-text">Howard et al. (2017) factorized standard 2D convolutions into two lightweight stages: (1) <strong>Depthwise Convolution</strong> applying an independent $3\times3$ spatial filter to each input channel separately (`groups=C`); and (2) <strong>Pointwise Convolution</strong> applying a $1\times1$ convolution across all channels to linearly combine features. This factorized operator reduces computational cost and parameters by approximately $\frac{1}{N} + \frac{1}{K^2} \approx \frac{1}{9}$ (an $8\times$ to $9\times$ speedup), enabling high-speed real-time vision on mobile devices.</p>
+      <div class="formula-box">
+        $$\frac{\text{FLOPs}_{DWS}}{\text{FLOPs}_{Std}} = \frac{D_K^2 \cdot M \cdot D_F^2 + M \cdot N \cdot D_F^2}{D_K^2 \cdot M \cdot N \cdot D_F^2} = \frac{1}{N} + \frac{1}{D_K^2} \approx \frac{1}{9}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="55" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="42" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">Depthwise</text>
+          <text x="42" y="42" font-size="7" fill="#64748b" text-anchor="middle">3x3 per Channel</text>
+          <path d="M 75 32 L 105 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="90" y="24" font-size="7.5" fill="#4f46e5" text-anchor="middle">+</text>
+          <rect x="110" y="15" width="55" height="35" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="137" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">Pointwise</text>
+          <text x="137" y="42" font-size="7" fill="#64748b" text-anchor="middle">1x1 across Ch</text>
+          <path d="M 170 32 L 200 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="205" y="15" width="65" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="237" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">8-9x FLOPs</text>
+          <text x="237" y="42" font-size="7" fill="#047857" text-anchor="middle">Reduction</text>
+        </svg>
+        <div class="diagram-caption">Depthwise 3x3 Spatial + Pointwise 1x1 Projection</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>class</span> DepthwiseSeparableConv(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, in_c, out_c):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.depthwise = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(in_c, in_c, <span class=<span class="str">"num"</span>>3</span>, padding=<span class=<span class="str">"num"</span>>1</span>, groups=in_c, bias=False)
+        <span class=<span class="str">"fn"</span>>self</span>.pointwise = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(in_c, out_c, <span class=<span class="str">"num"</span>>1</span>, bias=False)
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, x):
+        <span class=<span class="str">"kw"</span>>return</span> <span class=<span class="str">"fn"</span>>self</span>.pointwise(<span class=<span class="str">"fn"</span>>self</span>.depthwise(x))</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>MobileNetV2 Inverted Residual:</strong> MobileNetV2 introduced 'Inverted Residuals': expanding to high dimensions with $1\times1$, applying $3\times3$ depthwise conv, and squeezing back down with linear (non-ReLU) bottlenecks.</span>
+      </div>
+    </div>
+
+    <!-- Box 18 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> Squeeze-and-Excitation (SE) Channel Attention</span>
+        <span class="card-tag">Channel Attention</span>
+      </div>
+      <p class="def-text">Hu et al. (2018) won the final ImageNet challenge with Squeeze-and-Excitation networks. Standard CNNs weight feature channels equally. The SE block explicitly models interdependencies between channels via a lightweight gating mechanism: (1) <strong>Squeeze</strong>: Global Average Pooling aggregates spatial information into a $1 \times 1 \times C$ vector; (2) <strong>Excitation</strong>: a two-layer bottleneck MLP with Sigmoid outputs channel weights $s_c \in [0, 1]$; (3) <strong>Scale</strong>: input feature maps are scaled channel-wise by $s_c$.</p>
+      <div class="formula-box">
+        $$\mathbf{z}_c = \frac{1}{HW}\sum_{i=1}^H \sum_{j=1}^W u_c(i, j), \quad \mathbf{s} = \sigma\left(W_2 \; \text{ReLU}(W_1 \mathbf{z})\right), \quad \tilde{\mathbf{x}}_c = s_c \cdot \mathbf{u}_c$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="40" height="28" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="35" y="34" font-size="7.5" text-anchor="middle">U [C,H,W]</text>
+          <path d="M 58 32 L 85 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="90" y="20" width="30" height="24" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1"/>
+          <text x="105" y="34" font-size="7" text-anchor="middle">GAP 1x1</text>
+          <path d="M 122 32 L 145 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="150" y="16" width="55" height="32" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+          <text x="177" y="28" font-size="7" text-anchor="middle">FC -> ReLU -> FC</text>
+          <text x="177" y="40" font-size="7" fill="#db2777" font-weight="bold" text-anchor="middle">Sigmoid (0-1)</text>
+          <path d="M 208 32 L 230 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <text x="252" y="35" font-size="8" fill="#10b981" font-weight="bold">s ⊙ U</text>
+        </svg>
+        <div class="diagram-caption">Squeeze Global Pooling & Excitation Scaling Path</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>class</span> SEBlock(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, channels, reduction=<span class=<span class="str">"num"</span>>16</span>):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.fc = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Sequential</span>(
+            <span class=<span class="str">"fn"</span>>nn</span>.AdaptiveAvgPool2d(<span class=<span class="str">"num"</span>>1</span>),
+            <span class=<span class="str">"fn"</span>>nn</span>.Flatten(),
+            <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(channels, channels // reduction, bias=False),
+            <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>ReLU</span>(),
+            <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(channels // reduction, channels, bias=False),
+            <span class=<span class="str">"fn"</span>>nn</span>.Sigmoid()
+        )
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, x):
+        b, c, _, _ = x.shape
+        scale = <span class=<span class="str">"fn"</span>>self</span>.fc(x).view(b, c, <span class=<span class="str">"num"</span>>1</span>, <span class=<span class="str">"num"</span>>1</span>)
+        <span class=<span class="str">"kw"</span>>return</span> x * scale</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Low Compute Footprint:</strong> SE blocks add less than $1\%$ additional parameters and compute, while consistently delivering $1-1.5\%$ top-1 accuracy gains across ResNet and MobileNet backbones.</span>
+      </div>
+    </div>
+
+    <!-- Box 19 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> ConvNeXt: Modernizing ConvNets for the 2020s</span>
+        <span class="card-tag">Modern ConvNet Architecture</span>
+      </div>
+      <p class="def-text">Liu et al. (2022) systematically modernized a standard ResNet-50 by incorporating modern Vision Transformer design principles while maintaining pure convolutional operations: (1) Changing block design to inverted bottlenecks (ratio 4:1); (2) Adopting large $7\times7$ depthwise convolutions; (3) Replacing ReLU with GELU; (4) Using fewer activation and normalization layers; (5) Replacing BatchNorm with LayerNorm. ConvNeXt matches or exceeds Swin Transformer accuracy across ImageNet classification and ADE20K segmentation.</p>
+      <div class="formula-box">
+        $$\text{ConvNeXt Block: } \text{DWConv}_{7\times7} \to \text{LayerNorm} \to \text{Conv}_{1\times1}^{4\times} \to \text{GELU} \to \text{Conv}_{1\times1}^{1\times} + \mathbf{x}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="45" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="37" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">7x7 DW</text>
+          <text x="37" y="40" font-size="7" fill="#64748b" text-anchor="middle">Large Kernel</text>
+          <path d="M 62 32 L 85 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="90" y="15" width="40" height="35" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="110" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">LN</text>
+          <text x="110" y="40" font-size="6.5" fill="#64748b" text-anchor="middle">LayerNorm</text>
+          <path d="M 132 32 L 155 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="160" y="15" width="60" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="190" y="28" font-size="7.5" text-anchor="middle" font-weight="bold">1x1 -> GELU</text>
+          <text x="190" y="40" font-size="7" fill="#047857" text-anchor="middle">4x Inverted</text>
+          <path d="M 222 32 L 245 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <circle cx="255" cy="32" r="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+          <text x="255" y="36" font-size="10" text-anchor="middle">⊕</text>
+        </svg>
+        <div class="diagram-caption">ConvNeXt Block Architecture Mimicking ViT Inverted Feedforward</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>class</span> ConvNeXtBlock(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, dim):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.dwconv = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Conv2d</span>(dim, dim, kernel_size=<span class=<span class="str">"num"</span>>7</span>, padding=<span class=<span class="str">"num"</span>>3</span>, groups=dim)
+        <span class=<span class="str">"fn"</span>>self</span>.norm = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>LayerNorm</span>(dim, eps=<span class=<span class="str">"num"</span>>1e-6</span>)
+        <span class=<span class="str">"fn"</span>>self</span>.pwconv1 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(dim, <span class=<span class="str">"num"</span>>4</span> * dim)  <span class="cm"># 1x1 conv implemented as linear</span>
+        <span class=<span class="str">"fn"</span>>self</span>.act = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>GELU</span>()
+        <span class=<span class="str">"fn"</span>>self</span>.pwconv2 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(<span class=<span class="str">"num"</span>>4</span> * dim, dim)
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, x):
+        input = x
+        x = <span class=<span class="str">"fn"</span>>self</span>.dwconv(x).permute(<span class=<span class="str">"num"</span>>0</span>, <span class=<span class="str">"num"</span>>2</span>, <span class=<span class="str">"num"</span>>3</span>, <span class=<span class="str">"num"</span>>1</span>)  <span class="cm"># [N, C, H, W] -> [N, H, W, C]</span>
+        x = <span class=<span class="str">"fn"</span>>self</span>.pwconv2(<span class=<span class="str">"fn"</span>>self</span>.act(<span class=<span class="str">"fn"</span>>self</span>.pwconv1(<span class=<span class="str">"fn"</span>>self</span>.norm(x))))
+        <span class=<span class="str">"kw"</span>>return</span> input + x.permute(<span class=<span class="str">"num"</span>>0</span>, <span class=<span class="str">"num"</span>>3</span>, <span class=<span class="str">"num"</span>>1</span>, <span class=<span class="str">"num"</span>>2</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Simplicity Advantage:</strong> ConvNeXt eliminates the quadratic token complexity of self-attention while preserving standard $O(N)$ convolutional inference speed and seamless handling of arbitrary image resolutions.</span>
+      </div>
+    </div>
+
+    <!-- Box 20 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">20</span> Computer Vision Transfer Learning & Fine-Tuning Pipeline</span>
+        <span class="card-tag">Production Vision</span>
+      </div>
+      <p class="def-text">Production computer vision workflows adapt pretrained ImageNet backbones to downstream target datasets. The established paradigm proceeds in two phases: (1) <strong>Feature Extraction (Linear Probing)</strong>: freezing backbone parameters (`param.requires_grad = False`) and training only the freshly initialized classification head; (2) <strong>Full Fine-Tuning</strong>: unfreezing deeper backbone layers with discriminative learning rates (e.g. $10\times$ lower learning rate for early feature extractors than head) to prevent destroying pretrained semantic weights.</p>
+      <div class="formula-box">
+        $$\theta_{backbone} \leftarrow \theta_{backbone} - \eta_{low} 
+abla \mathcal{L}, \quad \theta_{head} \leftarrow \theta_{head} - \eta_{high} 
+abla \mathcal{L}, \quad \eta_{low} = 0.1 \cdot \eta_{high}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="115" height="35" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+          <text x="72" y="28" font-size="8" text-anchor="middle" font-weight="bold">Pretrained Backbone</text>
+          <text x="72" y="42" font-size="7" fill="#64748b" text-anchor="middle">Frozen (requires_grad=False)</text>
+          <path d="M 132 32 L 165 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="170" y="15" width="95" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="217" y="28" font-size="8" text-anchor="middle" font-weight="bold">Custom Head</text>
+          <text x="217" y="42" font-size="7" fill="#047857" text-anchor="middle">Trainable (lr=1e-3)</text>
+        </svg>
+        <div class="diagram-caption">Backbone Freezing & Custom Task Head Replacement</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> torchvision.models <span class=<span class="str">"kw"</span>>as</span> models
+
+<span class="cm"># Load pretrained ResNet50 backbone</span>
+<span class=<span class="str">"fn"</span>>model</span> = models.resnet50(weights=models.ResNet50_Weights.DEFAULT)
+
+<span class="cm"># Phase 1: Freeze all backbone layers</span>
+<span class=<span class="str">"kw"</span>>for</span> param <span class=<span class="str">"kw"</span>>in</span> <span class=<span class="str">"fn"</span>>model</span>.parameters():
+    param.requires_grad = False
+
+<span class="cm"># Replace final classification head for custom 10-class task</span>
+<span class=<span class="str">"fn"</span>>model</span>.fc = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(<span class=<span class="str">"fn"</span>>model</span>.fc.in_features, <span class=<span class="str">"num"</span>>10</span>)
+
+<span class="cm"># Phase 2: Optimizer with discriminative learning rates</span>
+<span class=<span class="str">"fn"</span>>optimizer</span> = <span class=<span class="str">"fn"</span>>torch</span>.optim.AdamW([
+    {<span class="str">'params'</span>: <span class=<span class="str">"fn"</span>>model</span>.layer4.parameters(), <span class="str">'lr'</span>: <span class=<span class="str">"num"</span>>1e-4</span>},
+    {<span class="str">'params'</span>: <span class=<span class="str">"fn"</span>>model</span>.fc.parameters(), <span class="str">'lr'</span>: <span class=<span class="str">"num"</span>>1e-3</span>}
+])</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Normalization Statistics Mode:</strong> When fine-tuning on very small downstream datasets, keep BatchNorm layers in `model.eval()` mode even during training to preserve the robust running mean and variance computed on ImageNet.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

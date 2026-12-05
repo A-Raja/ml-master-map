@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-44: Fine-Tuning & PEFT / LoRA Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Surfaces & Backgrounds - Strict Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #6366f1;
+      
+      /* Typography */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #4f46e5;
+      
+      /* Code & Syntax */
+      --code-bg: #f4f4f5;
+      
+      /* Tags & Badges */
+      --tag-bg: #eef2ff;
+      --tag-color: #4338ca;
+      
+      /* Callouts */
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 23px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #4f46e5, #8b5cf6, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #a78bfa;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #eef2ff;
+      color: #4f46e5;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #c7d2fe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11px;
+      color: #4338ca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 8.5pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000000 !important;
+        color: #000000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #cccccc !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-44: Fine-Tuning & PEFT / LoRA Architecture</h1>
+      <div class="sheet-subtitle">Parameter-Efficient Adaptation: LoRA Decomposition, QLoRA NF4, Target Modules, Prefix Tuning & Triton Kernels</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 6: GenAI & LLMs</span>
+      <span class="badge badge-code">AI-04 / CS-44</span>
+      <span class="badge badge-boxes">6 Topics / Standalone</span>
+      <button class="badge badge-print" onclick="window.print()">Print / PDF</button>
+    </div>
+  </header>
+
+  <!-- 6-Box Layout Container -->
+  <main class="grid-container">
+
+    <!-- Box 1: Full Fine-Tuning vs PEFT Paradigms -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">01</span> Full Fine-Tuning vs PEFT</h2>
+        <span class="card-tag">Resource Economics</span>
+      </div>
+      <p class="def-text">
+        <strong>Full Fine-Tuning</strong> modifies all model parameters \(\Phi\). In FP16 with AdamW, it demands \(\mathbf{16\Phi}\) bytes of VRAM (\(2\Phi\) weights, \(2\Phi\) gradients, \(12\Phi\) optimizer states). <strong>PEFT</strong> freezes \(W_0\) and trains \(<1\%\) parameters, eliminating 85% of GPU memory and preventing catastrophic forgetting.
+      </p>
+      <div class="formula-box">
+        $$\text{VRAM}_{\text{AdamW}} = 2\Phi_{\text{model}} + 2\Phi_{\text{grad}} + 12\Phi_{\text{opt}} + \text{Activations} \approx 16\Phi \text{ bytes}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- Full Fine-Tuning Stack -->
+          <g transform="translate(15, 8)">
+            <rect x="0" y="36" width="95" height="12" fill="#3b82f6"/>
+            <text x="47" y="45" font-size="6" fill="#fff" text-anchor="middle">Model 2B (14GB)</text>
+            <rect x="0" y="24" width="95" height="12" fill="#f59e0b"/>
+            <text x="47" y="33" font-size="6" fill="#fff" text-anchor="middle">Gradients 2B (14GB)</text>
+            <rect x="0" y="0" width="95" height="24" fill="#ef4444"/>
+            <text x="47" y="15" font-size="6.5" font-weight="bold" fill="#fff" text-anchor="middle">AdamW States 12B (84GB)</text>
+            <text x="47" y="56" font-size="7" font-weight="bold" fill="#dc2626" text-anchor="middle">Full FT: 112 GB VRAM</text>
+          </g>
+          <!-- PEFT / LoRA Stack -->
+          <g transform="translate(155, 8)">
+            <rect x="0" y="36" width="95" height="12" fill="#3b82f6"/>
+            <text x="47" y="45" font-size="6" fill="#fff" text-anchor="middle">Base Model 2B (Frozen)</text>
+            <rect x="0" y="28" width="95" height="8" fill="#10b981"/>
+            <text x="47" y="34" font-size="5.5" fill="#fff" text-anchor="middle">Adapter Opt (<1GB)</text>
+            <rect x="0" y="0" width="95" height="28" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="2,2"/>
+            <text x="47" y="16" font-size="6.5" fill="#64748b" text-anchor="middle">VRAM Saved (~85%)</text>
+            <text x="47" y="56" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">PEFT: ~16 GB VRAM</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">7B Model VRAM Allocation: Full FT vs PEFT</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡</span>
+        <div><strong>Single GPU Accessibility:</strong> A 70B parameter model requires an 8x A100 cluster for Full FT, but trains on 2x 24GB consumer GPUs with QLoRA!</div>
+      </div>
+    </section>
+
+    <!-- Box 2: LoRA Architecture (Low-Rank Adaptation) -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">02</span> LoRA Matrix Decomposition</h2>
+        <span class="card-tag">Core Algorithm</span>
+      </div>
+      <p class="def-text">
+        <strong>LoRA (Hu et al., 2021)</strong> freezes pre-trained weight \(W_0 \in \mathbb{R}^{d \times k}\) and injects rank decomposition matrices \(B \in \mathbb{R}^{d \times r}\) and \(A \in \mathbb{R}^{r \times k}\) with rank \(r \ll \min(d, k)\). \(A\) uses Gaussian initialization; \(B\) starts at \(0\), ensuring \(\Delta W = 0\) at initialization.
+      </p>
+      <div class="formula-box">
+        $$h = W_0 x + \Delta W x = W_0 x + \frac{\alpha}{r} B A x, \quad A \sim \mathcal{N}(0, \sigma^2), \quad B = 0$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- Input x -->
+          <circle cx="20" cy="32" r="10" fill="#e0e7ff" stroke="#4f46e5"/>
+          <text x="20" y="35" font-size="7" font-weight="bold" text-anchor="middle">x</text>
+          
+          <path d="M 30 25 L 60 15" stroke="#6366f1" stroke-width="1.2"/>
+          <path d="M 30 39 L 60 48" stroke="#6366f1" stroke-width="1.2"/>
+          
+          <!-- Frozen Base Path -->
+          <rect x="60" y="6" width="90" height="18" rx="3" fill="#f1f5f9" stroke="#94a3b8"/>
+          <text x="105" y="18" font-size="7.5" fill="#475569" text-anchor="middle">W₀ (Frozen d × k)</text>
+          
+          <!-- Low-Rank Adapter Path -->
+          <rect x="60" y="38" width="40" height="18" rx="3" fill="#fef3c7" stroke="#d97706"/>
+          <text x="80" y="50" font-size="7" font-weight="bold" fill="#b45309" text-anchor="middle">A (r × k)</text>
+          <path d="M 100 47 L 115 47" stroke="#d97706" stroke-width="1.2"/>
+          <rect x="115" y="38" width="40" height="18" rx="3" fill="#dcfce7" stroke="#10b981"/>
+          <text x="135" y="50" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">B (d × r)</text>
+          
+          <!-- Summation -->
+          <path d="M 150 15 L 205 28 M 155 47 L 205 36" stroke="#6366f1" stroke-width="1.2"/>
+          <circle cx="215" cy="32" r="10" fill="#f8fafc" stroke="#6366f1"/>
+          <text x="215" y="35" font-size="9" text-anchor="middle">+</text>
+          <path d="M 225 32 L 245 32" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <circle cx="255" cy="32" r="10" fill="#f3e8ff" stroke="#9333ea"/>
+          <text x="255" y="35" font-size="8" font-weight="bold" text-anchor="middle">h</text>
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#6366f1"/>
+            </marker>
+          </defs>
+        </svg>
+        <div class="diagram-caption">LoRA Intrinsic Rank Decomposition Architecture</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <pre><code><span class="kw">from</span> peft <span class="kw">import</span> LoraConfig, get_peft_model
+config = LoraConfig(
+    r=<span class="num">16</span>, lora_alpha=<span class="num">32</span>, target_modules=[<span class="str">"q_proj"</span>, <span class="str">"v_proj"</span>],
+    lora_dropout=<span class="num">0.05</span>, bias=<span class="str">"none"</span>, task_type=<span class="str">"CAUSAL_LM"</span>
+)
+peft_model = get_peft_model(base_model, config)</code></pre>
+      </div>
+    </section>
+
+    <!-- Box 3: QLoRA Innovations -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">03</span> QLoRA: NF4, DQ & Paged Optimizers</h2>
+        <span class="card-tag">Quantized Adaptation</span>
+      </div>
+      <p class="def-text">
+        <strong>QLoRA (Dettmers et al., 2023)</strong> enables training 4-bit models without performance degradation via three breakthroughs: <strong>NF4 (NormalFloat4)</strong> optimal information-theoretic quantization, <strong>Double Quantization (DQ)</strong> saving 0.37 bits/param, and <strong>Paged Optimizers</strong> via CUDA unified memory.
+      </p>
+      <div class="formula-box">
+        $$q_i = \text{Quantize}(w_i), \quad w \approx c_1 \cdot c_2 \cdot \text{Dequantize}_{\text{NF4}}(q_i)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- NF4 Quantized Block -->
+          <rect x="10" y="8" width="75" height="48" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="47" y="24" font-size="7" font-weight="bold" fill="#1d4ed8" text-anchor="middle">NF4 Base Weights</text>
+          <text x="47" y="36" font-size="6.5" fill="#334155" text-anchor="middle">Zero-mean Gaussian</text>
+          <text x="47" y="46" font-size="6.5" fill="#64748b" text-anchor="middle">4-bit / Param</text>
+          
+          <!-- DQ Block -->
+          <rect x="95" y="8" width="80" height="48" rx="3" fill="#fef3c7" stroke="#d97706"/>
+          <text x="135" y="24" font-size="7" font-weight="bold" fill="#b45309" text-anchor="middle">Double Quant (DQ)</text>
+          <text x="135" y="36" font-size="6.5" fill="#334155" text-anchor="middle">Quantize Scales</text>
+          <text x="135" y="46" font-size="6.5" fill="#64748b" text-anchor="middle">0.37 bits/param saved</text>
+          
+          <!-- Paged Optimizer Block -->
+          <rect x="185" y="8" width="85" height="48" rx="3" fill="#dcfce7" stroke="#10b981"/>
+          <text x="227" y="24" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Paged Optimizers</text>
+          <text x="227" y="36" font-size="6.5" fill="#334155" text-anchor="middle">Unified CUDA Mem</text>
+          <text x="227" y="46" font-size="6.5" fill="#16a34a" text-anchor="middle">Zero OOM Spikes ✓</text>
+        </svg>
+        <div class="diagram-caption">QLoRA Triad: NF4, Double Quantization & Paged Memory</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <pre><code><span class="kw">from</span> transformers <span class="kw">import</span> BitsAndBytesConfig
+bnb_config = BitsAndBytesConfig(
+    load_in_4bit=<span class="kw">True</span>, bnb_4bit_quant_type=<span class="str">"nf4"</span>,
+    bnb_4bit_use_double_quant=<span class="kw">True</span>, bnb_4bit_compute_dtype=torch.bfloat16
+)
+model = AutoModelForCausalLM.from_pretrained(model_id, quantization_config=bnb_config)</code></pre>
+      </div>
+    </section>
+
+    <!-- Box 4: Target Modules & Adapter Placement -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">04</span> Target Modules & Rank Allocation</h2>
+        <span class="card-tag">Tuning Strategies</span>
+      </div>
+      <p class="def-text">
+        Early LoRA tuned only attention projections (\(W_q, W_v\)). Modern empirical best practice tunes <strong>all linear projections</strong> (\(W_q, W_k, W_v, W_o\) and MLP gate, up, down layers). Adapting all modules at low rank (\(r=8\) or \(16\)) consistently outperforms adapting only \(Q, V\) at high rank (\(r=64\)).
+      </p>
+      <div class="formula-box">
+        $$\text{Modules} = \{W_q, W_k, W_v, W_o\} \cup \{W_{\text{gate}}, W_{\text{up}}, W_{\text{down}}\}, \quad \alpha = 2r$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- Attention block -->
+          <rect x="10" y="8" width="120" height="48" rx="4" fill="#f8fafc" stroke="#6366f1"/>
+          <text x="70" y="20" font-size="7.5" font-weight="bold" fill="#4f46e5" text-anchor="middle">Self-Attention Projections</text>
+          <rect x="15" y="26" width="24" height="15" rx="2" fill="#dcfce7" stroke="#10b981"/>
+          <text x="27" y="37" font-size="6.5" text-anchor="middle">q_proj</text>
+          <rect x="43" y="26" width="24" height="15" rx="2" fill="#dcfce7" stroke="#10b981"/>
+          <text x="55" y="37" font-size="6.5" text-anchor="middle">k_proj</text>
+          <rect x="71" y="26" width="24" height="15" rx="2" fill="#dcfce7" stroke="#10b981"/>
+          <text x="83" y="37" font-size="6.5" text-anchor="middle">v_proj</text>
+          <rect x="99" y="26" width="24" height="15" rx="2" fill="#dcfce7" stroke="#10b981"/>
+          <text x="111" y="37" font-size="6.5" text-anchor="middle">o_proj</text>
+          
+          <!-- MLP block -->
+          <rect x="150" y="8" width="120" height="48" rx="4" fill="#f8fafc" stroke="#d97706"/>
+          <text x="210" y="20" font-size="7.5" font-weight="bold" fill="#b45309" text-anchor="middle">SwiGLU MLP Projections</text>
+          <rect x="156" y="26" width="32" height="15" rx="2" fill="#fef3c7" stroke="#d97706"/>
+          <text x="172" y="37" font-size="6" text-anchor="middle">gate_proj</text>
+          <rect x="194" y="26" width="32" height="15" rx="2" fill="#fef3c7" stroke="#d97706"/>
+          <text x="210" y="37" font-size="6" text-anchor="middle">up_proj</text>
+          <rect x="232" y="26" width="32" height="15" rx="2" fill="#fef3c7" stroke="#d97706"/>
+          <text x="248" y="37" font-size="6" text-anchor="middle">down_proj</text>
+        </svg>
+        <div class="diagram-caption">Universal All-Linear Module Target Strategy</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡</span>
+        <div><strong>Alpha Rule of Thumb:</strong> Set \(\alpha = 2r\) (e.g. \(r=16, \alpha=32\)). This establishes a scaling coefficient of \(2.0\), stabilizing gradient magnitudes across layer depths.</div>
+      </div>
+    </section>
+
+    <!-- Box 5: Prefix Tuning & Prompt Tuning -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">05</span> Prefix Tuning & Prompt Tuning</h2>
+        <span class="card-tag">Alternative PEFT</span>
+      </div>
+      <p class="def-text">
+        <strong>Prompt Tuning (Lester et al.)</strong> prepends continuous trainable virtual token vectors to input word embeddings. <strong>Prefix Tuning (Li & Liang)</strong> prepends learnable continuous prefix vectors to Keys and Values across <em>every</em> Transformer attention layer, giving deeper expressive steering.
+      </p>
+      <div class="formula-box">
+        $$\text{Attn}(Q, K', V') = \text{softmax}\left(\frac{Q [P_K; K]^T}{\sqrt{d_k}}\right) [P_V; V], \quad P_K, P_V \in \mathbb{R}^{L \times d_k}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- Prompt Tuning (Input level) -->
+          <g transform="translate(10, 8)">
+            <text x="55" y="12" font-size="7" font-weight="bold" fill="#4f46e5" text-anchor="middle">Prompt Tuning (Inputs)</text>
+            <rect x="5" y="20" width="40" height="20" rx="3" fill="#e0e7ff" stroke="#4f46e5"/>
+            <text x="25" y="32" font-size="6" font-weight="bold" text-anchor="middle">Soft Prompts</text>
+            <rect x="50" y="20" width="55" height="20" rx="3" fill="#f1f5f9" stroke="#94a3b8"/>
+            <text x="77" y="32" font-size="6" text-anchor="middle">Token Embeds</text>
+          </g>
+          <line x1="125" y1="10" x2="125" y2="55" stroke="#e2e8f0" stroke-width="1.2"/>
+          <!-- Prefix Tuning (Every layer) -->
+          <g transform="translate(140, 8)">
+            <text x="65" y="12" font-size="7" font-weight="bold" fill="#10b981" text-anchor="middle">Prefix Tuning (All Layers)</text>
+            <rect x="10" y="20" width="30" height="20" rx="3" fill="#dcfce7" stroke="#10b981"/>
+            <text x="25" y="32" font-size="6" font-weight="bold" text-anchor="middle">P_K, P_V</text>
+            <text x="48" y="32" font-size="9" text-anchor="middle">+</text>
+            <rect x="58" y="20" width="60" height="20" rx="3" fill="#f1f5f9" stroke="#94a3b8"/>
+            <text x="88" y="32" font-size="6" text-anchor="middle">Keys / Values</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Soft Input Prompts vs Multi-Layer Virtual Key/Value Prefixes</div>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️</span>
+        <div><strong>Inference Penalty:</strong> Prefix and Prompt tuning reduce effective context window length by prefix length \(L\), whereas LoRA consumes zero token slots.</div>
+      </div>
+    </section>
+
+    <!-- Box 6: Weight Merging & Fast Kernel Acceleration -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">06</span> Weight Merging & Fast Kernels</h2>
+        <span class="card-tag">Production Serving</span>
+      </div>
+      <p class="def-text">
+        At inference, LoRA adapters can be merged directly into base model weights: \(W_{\text{merged}} = W_0 + \frac{\alpha}{r} BA\), restoring single-matrix execution with <strong>zero latency overhead</strong>. Fast fine-tuning frameworks (<strong>Unsloth</strong>) implement custom Triton kernels that fuse cross-entropy and derive manual backward passes.
+      </p>
+      <div class="formula-box">
+        $$W_{\text{merged}} = W_0 + \frac{\alpha}{r}(B \cdot A) \implies \text{Latency}_{\text{Adapter}} = 0 \text{ ms}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- Weight Merge Visual -->
+          <rect x="10" y="18" width="60" height="26" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="40" y="34" font-size="7" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Base W₀</text>
+          <text x="80" y="34" font-size="10" font-weight="bold" fill="#475569" text-anchor="middle">+</text>
+          <rect x="90" y="18" width="60" height="26" rx="3" fill="#dcfce7" stroke="#10b981"/>
+          <text x="120" y="34" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">(α/r) · B·A</text>
+          <text x="160" y="34" font-size="10" font-weight="bold" fill="#475569" text-anchor="middle">=</text>
+          <!-- Merged Result -->
+          <rect x="175" y="12" width="95" height="38" rx="4" fill="#f3e8ff" stroke="#9333ea"/>
+          <text x="222" y="28" font-size="7.5" font-weight="bold" fill="#7e22ce" text-anchor="middle">W_merged (Native)</text>
+          <text x="222" y="42" font-size="6.5" fill="#16a34a" text-anchor="middle">Zero Overhead Serving ✓</text>
+        </svg>
+        <div class="diagram-caption">Algebraic Weight Folding for High-Throughput Serving</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <pre><code><span class="cm"># Merge LoRA and export standalone base model</span>
+merged_model = peft_model.merge_and_unload()
+merged_model.save_pretrained(<span class="str">"./finetuned_production_model"</span>)
+tokenizer.save_pretrained(<span class="str">"./finetuned_production_model"</span>)</code></pre>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.parentElement.querySelector('pre code');
+      const text = codeBlock.innerText;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => fallbackCopy(text, btn));
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

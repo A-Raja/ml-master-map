@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-14: Statistics & Hypothesis Testing Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #0284c7;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #0369a1;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f0f9ff;
+      --tag-color: #0369a1;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #0369a1, #0284c7, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #f0f9ff; color: #0284c7; border: 1px solid #bae6fd; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #7dd3fc;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #f0f9ff;
+      color: #0284c7;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #bae6fd;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 12px;
+      color: #0369a1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #0284c7 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#0284c7" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#ef4444" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-14: Statistics & Hypothesis Testing Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 2: Mathematics Engine • Descriptive Stats • Z-Scores • Confidence Intervals • t-Tests • ANOVA • Corrections • Bootstrap</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 2: Mathematics</span>
+      <span class="badge badge-code">Ref: CS-14</span>
+      <span class="badge badge-boxes">20 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 20 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Descriptive Statistics & Moments -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Descriptive Statistics & Moments</span>
+        <span class="card-tag">Distribution Profiling</span>
+      </div>
+      <p class="def-text"><strong>Descriptive statistics</strong> summarize data location (mean, median, mode), scale (variance, standard deviation, IQR), and shape via standardized central moments: <strong>skewness</strong> $\gamma_1$ (third moment, asymmetry) and <strong>kurtosis</strong> $\gamma_2$ (fourth moment, tail heaviness).</p>
+      <div class="formula-box">
+        $$\text{Skew: } \gamma_1 = \mathbb{E}\left[\left(\frac{X-\mu}{\sigma}\right)^3\right], \quad \text{Excess Kurtosis: } \gamma_2 = \mathbb{E}\left[\left(\frac{X-\mu}{\sigma}\right)^4\right] - 3$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Left Skew -->
+          <path d="M 20 58 Q 70 55 90 20 Q 95 58 100 58" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+          <text x="55" y="70" fill="#b91c1c" font-size="8" font-weight="bold" text-anchor="middle">Left Skew (&lt;0)</text>
+          <!-- Normal -->
+          <path d="M 110 58 Q 140 15 170 58" fill="none" stroke="#0284c7" stroke-width="2"/>
+          <text x="140" y="70" fill="#0369a1" font-size="8" font-weight="bold" text-anchor="middle">Symmetric (0)</text>
+          <!-- Right Skew -->
+          <path d="M 180 58 Q 185 20 205 55 Q 225 58 260 58" fill="none" stroke="#10b981" stroke-width="1.8"/>
+          <text x="220" y="70" fill="#047857" font-size="8" font-weight="bold" text-anchor="middle">Right Skew (&gt;0)</text>
+        </svg>
+        <div class="diagram-caption">Distribution Asymmetry: Left Skew, Normal, Right Skew</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> scipy <span class="kw">import</span> stats
+<span class="cm"># Complete descriptive moment profiling</span>
+data = np.<span class="fn">array</span>([<span class="num">12.1</span>, <span class="num">14.5</span>, <span class="num">15.0</span>, <span class="num">15.2</span>, <span class="num">16.1</span>, <span class="num">24.8</span>])
+skew_val = stats.<span class="fn">skew</span>(data)      <span class="cm"># Positive skew (outlier 24.8)</span>
+kurt_val = stats.<span class="fn">kurtosis</span>(data)  <span class="cm"># Excess kurtosis (Fisher=True default)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Mean vs Median in Skewed Data:</strong> In right-skewed data (e.g. salary, latency), $\text{Mean} > \text{Median} > \text{Mode}$. Never optimize the arithmetic mean alone for right-skewed KPIs; heavy tails drag the mean upwards.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Percentiles, Quartiles & Boxplots -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Percentiles, Quartiles & Boxplots</span>
+        <span class="card-tag">Order Statistics</span>
+      </div>
+      <p class="def-text"><strong>Quartiles</strong> partition sorted data into four equal frequency segments: $Q_1$ (25th), $Q_2$ (median, 50th), and $Q_3$ (75th). The <strong>Interquartile Range</strong> $\text{IQR} = Q_3 - Q_1$ measures robust dispersion. John Tukey defined outliers beyond $1.5 \times \text{IQR}$ past hinges.</p>
+      <div class="formula-box">
+        $$\text{IQR} = Q_3 - Q_1, \quad \text{Lower Fence: } Q_1 - 1.5\,\text{IQR}, \quad \text{Upper Fence: } Q_3 + 1.5\,\text{IQR}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Boxplot -->
+          <line x1="45" y1="35" x2="90" y2="35" stroke="#64748b" stroke-width="1.5"/>
+          <line x1="45" y1="25" x2="45" y2="45" stroke="#64748b" stroke-width="1.5"/>
+          <rect x="90" y="20" width="100" height="30" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8"/>
+          <line x1="135" y1="20" x2="135" y2="50" stroke="#0369a1" stroke-width="2.5"/>
+          <line x1="190" y1="35" x2="235" y2="35" stroke="#64748b" stroke-width="1.5"/>
+          <line x1="235" y1="25" x2="235" y2="45" stroke="#64748b" stroke-width="1.5"/>
+          <circle cx="260" cy="35" r="3.5" fill="#ef4444"/>
+          <!-- Labels -->
+          <text x="90" y="62" fill="#0284c7" font-size="8.5" font-weight="bold" text-anchor="middle">Q1</text>
+          <text x="135" y="62" fill="#0369a1" font-size="8.5" font-weight="bold" text-anchor="middle">Median</text>
+          <text x="190" y="62" fill="#0284c7" font-size="8.5" font-weight="bold" text-anchor="middle">Q3</text>
+          <text x="260" y="62" fill="#b91c1c" font-size="8.5" font-weight="bold" text-anchor="middle">Outlier</text>
+        </svg>
+        <div class="diagram-caption">Tukey Boxplot Anatomy: IQR Core, Whiskers & Outliers</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Robust IQR outlier detection</span>
+q1, q3 = np.<span class="fn">percentile</span>(data, [<span class="num">25</span>, <span class="num">75</span>])
+iqr = q3 - q1
+lower_bound, upper_bound = q1 - <span class="num">1.5</span> * iqr, q3 + <span class="num">1.5</span> * iqr
+clean_data = data[(data >= lower_bound) & (data <= upper_bound)]</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Breakdown Point:</strong> The median and IQR possess a high breakdown point of $50\%$, meaning up to half the dataset can be arbitrarily corrupted without causing the estimate to diverge to infinity.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Z-Score & Standardization -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Z-Score & Standardization</span>
+        <span class="card-tag">Standardization</span>
+      </div>
+      <p class="def-text">The <strong>Z-score</strong> transforms arbitrary normal observations into standard units representing distance from the mean in units of standard deviation: $Z \sim \mathcal{N}(0, 1)$. Standardizing features removes scale discrepancies across features in ML models.</p>
+      <div class="formula-box">
+        $$z = \frac{x - \mu}{\sigma}, \quad \text{Threshold: } |z| > 3.0 \implies P(|Z| > 3) \approx 0.0027 \;\; (0.27\% \text{ extreme tail})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 20 60 Q 140 5 260 60" fill="none" stroke="#0284c7" stroke-width="2"/>
+          <line x1="30" y1="60" x2="250" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <!-- Shaded tails |z| > 2 -->
+          <path d="M 20 60 Q 45 59 60 52 L 60 60 Z" fill="#fee2e2"/>
+          <path d="M 220 52 Q 235 59 260 60 L 220 60 Z" fill="#fee2e2"/>
+          <text x="40" y="48" fill="#b91c1c" font-size="8" font-weight="bold">z &lt; -2</text>
+          <text x="240" y="48" fill="#b91c1c" font-size="8" font-weight="bold">z &gt; +2</text>
+          <text x="140" y="70" fill="#334155" font-size="8.5" text-anchor="middle">z = 0 (μ)</text>
+        </svg>
+        <div class="diagram-caption">Standard Normal Scale Cutoff Thresholds</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># SciPy z-score vectorized transformation</span>
+z_scores = stats.<span class="fn">zscore</span>(data)
+outliers = data[np.<span class="fn">abs</span>(z_scores) > <span class="num">3.0</span>]  <span class="cm"># Strict 3-sigma rule</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Masking Effect:</strong> In small samples with extreme outliers, sample mean $\bar{x}$ and sample $s$ are inflated by the outlier itself, suppressing the outlier's own z-score below 3.0. Use Modified Z-Score with MAD (Median Absolute Deviation).</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Standard Error of the Mean (SE) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Standard Error of the Mean (SE)</span>
+        <span class="card-tag">Estimator Precision</span>
+      </div>
+      <p class="def-text">The <strong>standard error</strong> (SE) quantifies the sampling variability of an estimator across hypothetical repeated samples. While standard deviation $\sigma$ measures natural variation between individuals, standard error $\text{SE} = \sigma / \sqrt{n}$ measures uncertainty of the estimated mean.</p>
+      <div class="formula-box">
+        $$\text{SE}_{\bar{x}} = \frac{\sigma}{\sqrt{n}} \approx \frac{s}{\sqrt{n}}, \quad \text{Proportion: } \text{SE}_{\hat{p}} = \sqrt{\frac{\hat{p}(1-\hat{p})}{n}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Broad population distribution -->
+          <path d="M 20 60 Q 140 25 260 60" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="3,3"/>
+          <text x="40" y="32" fill="#64748b" font-size="8">Population SD σ</text>
+          <!-- Narrow sampling distribution -->
+          <path d="M 90 60 Q 140 10 190 60" fill="none" stroke="#0284c7" stroke-width="2.2"/>
+          <text x="140" y="24" fill="#0369a1" font-size="8.5" font-weight="bold" text-anchor="middle">Sampling SE = σ / √n</text>
+          <line x1="140" y1="10" x2="140" y2="60" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="2,2"/>
+        </svg>
+        <div class="diagram-caption">Population Spread σ vs Tight Sampling Error σ/√n</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Standard error computation</span>
+sample_std = np.<span class="fn">std</span>(data, ddof=<span class="num">1</span>)
+se_mean = sample_std / np.<span class="fn">sqrt</span>(<span class="fn">len</span>(data))
+se_scipy = stats.<span class="fn">sem</span>(data)  <span class="cm"># Identical optimized built-in</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Square Root Law:</strong> To cut the standard error of an estimate in half ($2\times$ precision), you must quadruple ($4\times$) the sample size. Diminishing returns govern all empirical data collection.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Confidence Intervals (CI) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Confidence Intervals (CI)</span>
+        <span class="card-tag">Interval Estimation</span>
+      </div>
+      <p class="def-text">A <strong>confidence interval</strong> $[L, U]$ constructed at confidence level $1 - \alpha$ asserts that across hypothetical repeated independent experiments, exactly $(1-\alpha) \times 100\%$ of calculated intervals will contain the fixed true population parameter $\mu$.</p>
+      <div class="formula-box">
+        $$\text{CI}_{1-\alpha} = \bar{x} \pm t^*_{\alpha/2, 
+u} \frac{s}{\sqrt{n}}, \quad \text{Large } n: \;\; \bar{x} \pm z^*_{\alpha/2} \frac{s}{\sqrt{n}} \;\; (z^*_{0.025} \approx 1.96)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="140" y1="5" x2="140" y2="65" stroke="#10b981" stroke-width="2"/>
+          <text x="145" y="14" fill="#047857" font-size="8.5" font-weight="bold">True Parameter μ</text>
+          <!-- CIs covering -->
+          <line x1="90" y1="22" x2="180" y2="22" stroke="#0284c7" stroke-width="1.8"/>
+          <line x1="110" y1="34" x2="170" y2="34" stroke="#0284c7" stroke-width="1.8"/>
+          <line x1="85" y1="46" x2="155" y2="46" stroke="#0284c7" stroke-width="1.8"/>
+          <!-- CI missing -->
+          <line x1="150" y1="58" x2="220" y2="58" stroke="#ef4444" stroke-width="1.8"/>
+          <text x="225" y="61" fill="#b91c1c" font-size="8" font-weight="bold">Misses μ (5%)</text>
+        </svg>
+        <div class="diagram-caption">Frequentist Coverage: 95 of 100 Intervals Enclose True μ</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Exact Student-t Confidence Interval</span>
+confidence = <span class="num">0.95</span>
+df = <span class="fn">len</span>(data) - <span class="num">1</span>
+ci = stats.t.<span class="fn">interval</span>(confidence, df, loc=np.<span class="fn">mean</span>(data), scale=stats.<span class="fn">sem</span>(data))</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Fundamental Frequentist Fallacy:</strong> Once an interval is computed from data (e.g. $[10.2, 14.5]$), it is WRONG to say "there is a 95% probability that $\mu$ lies in this interval." The parameter $\mu$ is a fixed constant, not random; the probability is either 0 or 1!</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Sampling Distributions & CLT -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Sampling Distributions</span>
+        <span class="card-tag">Asymptotic Theory</span>
+      </div>
+      <p class="def-text">A <strong>sampling distribution</strong> is the probability distribution of a statistic over all possible samples of size $n$ from a population. Desirable properties of estimators: <strong>unbiasedness</strong> ($\mathbb{E}[\hat{\theta}] = \theta$) and <strong>consistency</strong> ($\hat{\theta}_n \xrightarrow{P} \theta$ as $n \to \infty$).</p>
+      <div class="formula-box">
+        $$\mathbb{E}[\bar{X}] = \mu, \quad \text{Var}(\bar{X}) = \frac{\sigma^2}{n}, \quad \text{MSE}(\hat{\theta}) = \text{Bias}(\hat{\theta})^2 + \text{Var}(\hat{\theta})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="65" height="38" rx="4" fill="#f1f5f9" stroke="#94a3b8"/>
+          <text x="47" y="32" fill="#334155" font-size="9" font-weight="bold" text-anchor="middle">Population</text>
+          <text x="47" y="45" fill="#64748b" font-size="8" text-anchor="middle">Any Shape</text>
+
+          <path d="M 80 37 L 115 37" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="97" y="32" fill="#0284c7" font-size="7.5" font-weight="bold" text-anchor="middle">Draw n</text>
+
+          <rect x="120" y="18" width="70" height="38" rx="4" fill="#e0f2fe" stroke="#0284c7"/>
+          <text x="155" y="32" fill="#0369a1" font-size="9" font-weight="bold" text-anchor="middle">Sample Mean</text>
+          <text x="155" y="45" fill="#0284c7" font-size="8" text-anchor="middle">x̄ = Σ xᵢ / n</text>
+
+          <path d="M 190 37 L 220 37" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <path d="M 225 56 Q 247 18 270 56" fill="none" stroke="#10b981" stroke-width="2"/>
+          <text x="247" y="68" fill="#047857" font-size="8" font-weight="bold" text-anchor="middle">N(μ, σ²/n)</text>
+        </svg>
+        <div class="diagram-caption">Pipeline: Population Generation to Sampling Distribution</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Empirical verification of unbiasedness of sample variance</span>
+pop = np.random.<span class="fn">exponential</span>(scale=<span class="num">5.0</span>, size=<span class="num">1_000_000</span>)
+sample_vars = [np.<span class="fn">var</span>(np.random.<span class="fn">choice</span>(pop, size=<span class="num">10</span>), ddof=<span class="num">1</span>) <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="num">5000</span>)]
+<span class="cm"># Mean of sample_vars matches true population variance (25.0)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Bessel's Correction:</strong> Dividing by $n-1$ instead of $n$ when computing sample variance eliminates negative bias because deviations are taken from sample mean $\bar{x}$ rather than true population mean $\mu$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Hypothesis Testing Framework -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Hypothesis Testing Framework</span>
+        <span class="card-tag">Decision Theory</span>
+      </div>
+      <p class="def-text">Hypothesis testing pits a default <strong>Null Hypothesis</strong> $H_0$ (no effect, equality) against an <strong>Alternative Hypothesis</strong> $H_1$ (research effect). A test statistic $T(D)$ measures tension between observed data and $H_0$; we reject $H_0$ if $T(D)$ falls into the pre-specified critical region $\mathcal{R}_\alpha$.</p>
+      <div class="formula-box">
+        $$H_0: \theta = \theta_0 \;\; \text{vs} \;\; H_1: \theta 
+eq \theta_0, \quad \text{Decision Rule: Reject } H_0 \iff T(D) \ge c_\alpha$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 20 60 Q 130 10 240 60" fill="none" stroke="#64748b" stroke-width="2"/>
+          <line x1="20" y1="60" x2="260" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <!-- Critical region -->
+          <line x1="200" y1="25" x2="200" y2="60" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="2,2"/>
+          <path d="M 200 48 Q 220 56 240 60 L 200 60 Z" fill="#fee2e2"/>
+          <text x="130" y="45" fill="#334155" font-size="9" font-weight="bold" text-anchor="middle">Retain H₀</text>
+          <text x="220" y="45" fill="#b91c1c" font-size="8.5" font-weight="bold" text-anchor="middle">Rejection α</text>
+          <text x="200" y="70" fill="#ef4444" font-size="8" font-weight="bold" text-anchor="middle">Critical c_α</text>
+        </svg>
+        <div class="diagram-caption">Null Distribution Partitioned by Significance Threshold c_α</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Formal decision rule protocol</span>
+alpha = <span class="num">0.05</span>
+t_stat, p_val = stats.<span class="fn">ttest_1samp</span>(data, popmean=<span class="num">15.0</span>)
+<span class="kw">if</span> p_val < alpha:
+    decision = <span class="str">"Reject H0 in favor of H1"</span>
+<span class="kw">else</span>:
+    decision = <span class="str">"Fail to reject H0 (insufficient evidence)"</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>"Accepting" the Null:</strong> You can NEVER "accept" the null hypothesis. Failing to reject $H_0$ simply denotes lack of statistical power or data to detect a deviation, not proof that $\theta = \theta_0$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: p-Value & Significance Threshold -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> p-Value & Significance Threshold</span>
+        <span class="card-tag">Probability Metric</span>
+      </div>
+      <p class="def-text">The <strong>p-value</strong> is the probability, assuming the null hypothesis $H_0$ is true, of observing a test statistic as extreme or more extreme than the value actually observed. The significance level $\alpha$ is a false-positive threshold fixed <em>prior</em> to data collection.</p>
+      <div class="formula-box">
+        $$p\text{-value} = P\big(T(D) \ge t_{\text{obs}} \mid H_0 \text{ is true}\big) \quad \Big| \quad p \le \alpha \implies \text{Statistically Significant}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 20 60 Q 120 10 240 60" fill="none" stroke="#64748b" stroke-width="1.8"/>
+          <!-- Shaded p-value tail -->
+          <line x1="185" y1="35" x2="185" y2="60" stroke="#0284c7" stroke-width="1.8"/>
+          <path d="M 185 35 Q 210 50 240 60 L 185 60 Z" fill="#bae6fd" opacity="0.8"/>
+          <text x="210" y="48" fill="#0369a1" font-size="8.5" font-weight="bold">p-value area</text>
+          <text x="185" y="70" fill="#0369a1" font-size="8.5" font-weight="bold" text-anchor="middle">t_obs</text>
+        </svg>
+        <div class="diagram-caption">p-Value: Tail Probability Beyond Observed Statistic t_obs</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Two-tailed p-value from t-distribution</span>
+t_obs = <span class="num">2.45</span>
+df = <span class="num">29</span>
+p_val_twotailed = <span class="num">2.0</span> * (<span class="num">1.0</span> - stats.t.<span class="fn">cdf</span>(np.<span class="fn">abs</span>(t_obs), df=df))  <span class="cm"># 0.0205</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>What p-Value is NOT:</strong> A p-value is NOT $P(H_0 \text{ is true})$, nor does $1 - p$ represent the probability of replication. Treating $p$ as posterior truth is the most pervasive error in applied empirical science.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Type I & II Errors and Statistical Power -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Type I / II Errors & Power</span>
+        <span class="card-tag">Error Theory</span>
+      </div>
+      <p class="def-text">Hypothesis decisions carry two inherent error risks: <strong>Type I Error</strong> $\alpha$ (False Positive: rejecting true $H_0$) and <strong>Type II Error</strong> $\beta$ (False Negative: retaining false $H_0$). <strong>Statistical Power</strong> $1 - \beta$ is the probability of correctly detecting a real effect.</p>
+      <div class="formula-box">
+        $$\text{Type I: } \alpha = P(\text{Reject } H_0 \mid H_0 \text{ true}), \quad \text{Power: } 1 - \beta = P(\text{Reject } H_0 \mid H_1 \text{ true}) \ge 0.80$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- H0 Curve -->
+          <path d="M 15 58 Q 90 12 165 58" fill="none" stroke="#64748b" stroke-width="1.8"/>
+          <!-- H1 Curve -->
+          <path d="M 115 58 Q 190 12 265 58" fill="none" stroke="#0284c7" stroke-width="2"/>
+          <line x1="145" y1="15" x2="145" y2="58" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="2,2"/>
+          <text x="75" y="24" fill="#64748b" font-size="8.5" font-weight="bold">H₀: Null</text>
+          <text x="210" y="24" fill="#0284c7" font-size="8.5" font-weight="bold">H₁: Effect</text>
+          <text x="135" y="52" fill="#ef4444" font-size="7.5" font-weight="bold">β</text>
+          <text x="155" y="52" fill="#0369a1" font-size="7.5" font-weight="bold">α</text>
+          <text x="215" y="45" fill="#10b981" font-size="8" font-weight="bold">Power 1-β</text>
+        </svg>
+        <div class="diagram-caption">Dual Distribution Overlap: Type I (α), Type II (β) & Power</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> statsmodels.stats.power <span class="kw">import</span> TTestIndPower
+<span class="cm"># Compute required sample size for 80% power at alpha=0.05</span>
+analysis = TTestIndPower()
+sample_size = analysis.<span class="fn">solve_power</span>(effect_size=<span class="num">0.5</span>, power=<span class="num">0.80</span>, alpha=<span class="num">0.05</span>)
+<span class="cm"># sample_size ≈ 64 observations per variant cohort</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Four Knobs of Power:</strong> Sample size ($N$), significance level ($\alpha$), effect size ($\delta$), and statistical power ($1-\beta$) are mathematically coupled. Fixing any three uniquely determines the fourth.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: One-Sample t-Test -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> One-Sample t-Test</span>
+        <span class="card-tag">Parametric Test</span>
+      </div>
+      <p class="def-text">The <strong>one-sample t-test</strong> evaluates whether the unknown mean $\mu$ of a normally distributed population differs significantly from a specified benchmark value $\mu_0$ when population variance $\sigma^2$ is unknown and estimated by sample variance $s^2$.</p>
+      <div class="formula-box">
+        $$t = \frac{\bar{x} - \mu_0}{s / \sqrt{n}} \sim t(
+u), \quad \text{Degrees of Freedom } 
+u = n - 1$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 20 58 Q 140 10 260 58" fill="none" stroke="#0284c7" stroke-width="2"/>
+          <line x1="50" y1="48" x2="50" y2="58" stroke="#ef4444" stroke-width="1.5"/>
+          <line x1="230" y1="48" x2="230" y2="58" stroke="#ef4444" stroke-width="1.5"/>
+          <path d="M 20 58 Q 35 57 50 48 L 50 58 Z" fill="#fee2e2"/>
+          <path d="M 230 48 Q 245 57 260 58 L 230 58 Z" fill="#fee2e2"/>
+          <text x="140" y="32" fill="#0369a1" font-size="9" font-weight="bold" text-anchor="middle">Student t(n-1) Tails</text>
+          <text x="50" y="68" fill="#b91c1c" font-size="7.5" font-weight="bold" text-anchor="middle">-t_crit</text>
+          <text x="230" y="68" fill="#b91c1c" font-size="7.5" font-weight="bold" text-anchor="middle">+t_crit</text>
+        </svg>
+        <div class="diagram-caption">Two-Tailed Student's t Rejection Symmetric Boundaries</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Testing if mean server latency exceeds 200ms</span>
+latencies = np.<span class="fn">array</span>([<span class="num">204</span>, <span class="num">210</span>, <span class="num">198</span>, <span class="num">208</span>, <span class="num">215</span>, <span class="num">202</span>, <span class="num">209</span>])
+t_stat, p_val = stats.<span class="fn">ttest_1samp</span>(latencies, popmean=<span class="num">200.0</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Normality Assumption:</strong> The t-test assumes parent population normality. While robust to mild skewness when $n > 30$ by CLT, severe outliers or multimodal distributions destroy validity. Use Wilcoxon signed-rank test instead.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Two-Sample & Welch's t-Test -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Two-Sample & Welch's t-Test</span>
+        <span class="card-tag">Parametric Test</span>
+      </div>
+      <p class="def-text">Compares the means of two independent cohorts ($\mu_1$ vs $\mu_2$). Classical Student's t assumes equal variances ($\sigma_1^2 = \sigma_2^2$). <strong>Welch's t-test</strong> drops this unrealistic assumption using Satterthwaite degrees of freedom. It is the modern gold standard.</p>
+      <div class="formula-box">
+        $$t_{\text{Welch}} = \frac{\bar{x}_1 - \bar{x}_2}{\sqrt{\frac{s_1^2}{n_1} + \frac{s_2^2}{n_2}}}, \quad 
+u \approx \frac{\left(s_1^2/n_1 + s_2^2/n_2\right)^2}{\frac{(s_1^2/n_1)^2}{n_1-1} + \frac{(s_2^2/n_2)^2}{n_2-1}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Cohort 1 -->
+          <path d="M 20 58 Q 80 15 140 58" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+          <text x="80" y="30" fill="#1d4ed8" font-size="8.5" font-weight="bold" text-anchor="middle">Group A (s₁²)</text>
+          <!-- Cohort 2 (wider variance) -->
+          <path d="M 120 58 Q 200 30 265 58" fill="none" stroke="#10b981" stroke-width="1.8"/>
+          <text x="200" y="42" fill="#047857" font-size="8.5" font-weight="bold" text-anchor="middle">Group B (s₂² &gt; s₁²)</text>
+          <line x1="80" y1="15" x2="80" y2="58" stroke="#3b82f6" stroke-width="1" stroke-dasharray="2,2"/>
+          <line x1="200" y1="30" x2="200" y2="58" stroke="#10b981" stroke-width="1" stroke-dasharray="2,2"/>
+        </svg>
+        <div class="diagram-caption">Heteroscedastic Cohorts with Unequal Variances</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Always default to equal_var=False for Welch's test!</span>
+group_A = np.random.<span class="fn">normal</span>(loc=<span class="num">10.0</span>, scale=<span class="num">2.0</span>, size=<span class="num">50</span>)
+group_B = np.random.<span class="fn">normal</span>(loc=<span class="num">11.2</span>, scale=<span class="num">4.5</span>, size=<span class="num">40</span>)
+t_stat, p_val = stats.<span class="fn">ttest_ind</span>(group_A, group_B, equal_var=<span class="kw">False</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Default to Welch:</strong> When variances are indeed equal, Welch's t-test incurs essentially zero loss in statistical power; but when variances differ, Student's t severely inflates Type I error. Always use `equal_var=False`.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Paired Samples t-Test -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Paired Samples t-Test</span>
+        <span class="card-tag">Parametric Test</span>
+      </div>
+      <p class="def-text">Used for repeated-measures designs where each subject acts as their own control (e.g. Pre-test vs Post-test). By computing subject-level differences $D_i = X_{1,i} - X_{2,i}$, it removes between-subject baseline variation, dramatically boosting statistical power.</p>
+      <div class="formula-box">
+        $$t = \frac{\bar{d} - 0}{s_d / \sqrt{n}}, \quad d_i = x_{\text{after}, i} - x_{\text{before}, i}, \quad \text{df} = n - 1$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Points and trajectories -->
+          <circle cx="50" cy="48" r="3.5" fill="#64748b"/>
+          <circle cx="230" cy="22" r="3.5" fill="#0284c7"/>
+          <line x1="50" y1="48" x2="230" y2="22" stroke="#0284c7" stroke-width="1.5"/>
+
+          <circle cx="50" cy="55" r="3.5" fill="#64748b"/>
+          <circle cx="230" cy="30" r="3.5" fill="#0284c7"/>
+          <line x1="50" y1="55" x2="230" y2="30" stroke="#0284c7" stroke-width="1.5"/>
+
+          <circle cx="50" cy="38" r="3.5" fill="#64748b"/>
+          <circle cx="230" cy="15" r="3.5" fill="#0284c7"/>
+          <line x1="50" y1="38" x2="230" y2="15" stroke="#0284c7" stroke-width="1.5"/>
+
+          <text x="50" y="68" fill="#475569" font-size="8.5" font-weight="bold" text-anchor="middle">Before Treatment</text>
+          <text x="230" y="68" fill="#0369a1" font-size="8.5" font-weight="bold" text-anchor="middle">After Treatment</text>
+        </svg>
+        <div class="diagram-caption">Subject-Level Trajectories Subtracting Baseline Variance</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Paired test on user interaction time before and after redesign</span>
+before = np.<span class="fn">array</span>([<span class="num">42</span>, <span class="num">55</span>, <span class="num">39</span>, <span class="num">48</span>, <span class="num">62</span>, <span class="num">50</span>])
+after = np.<span class="fn">array</span>([<span class="num">38</span>, <span class="num">49</span>, <span class="num">35</span>, <span class="num">42</span>, <span class="num">56</span>, <span class="num">46</span>])
+t_stat, p_val = stats.<span class="fn">ttest_rel</span>(after, before)  <span class="cm"># Exact paired t-test</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Mistakenly Using Independent t-Test:</strong> Running an independent t-test on paired data fails to eliminate inter-subject variance, yielding artificially inflated standard errors and failing to detect true effects.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Chi-Square Test of Independence -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Chi-Square (χ²) Independence Test</span>
+        <span class="card-tag">Categorical Test</span>
+      </div>
+      <p class="def-text">Tests whether two categorical variables in an $r \times c$ contingency table are statistically independent. It measures the sum of standardized squared discrepancies between observed frequencies $O_{ij}$ and expected frequencies $E_{ij}$ under the independence hypothesis.</p>
+      <div class="formula-box">
+        $$\chi^2 = \sum_{i=1}^r \sum_{j=1}^c \frac{(O_{ij} - E_{ij})^2}{E_{ij}}, \quad E_{ij} = \frac{\text{Row}_i \times \text{Col}_j}{N}, \quad \text{df} = (r - 1)(c - 1)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="30" y="10" width="105" height="50" fill="#f8fafc" stroke="#cbd5e1"/>
+          <rect x="145" y="10" width="105" height="50" fill="#f0f9ff" stroke="#0284c7"/>
+          <text x="82" y="26" fill="#475569" font-size="9" font-weight="bold" text-anchor="middle">Observed O</text>
+          <text x="82" y="44" fill="#64748b" font-size="8.5" text-anchor="middle">[45, 15; 30, 50]</text>
+          <text x="197" y="26" fill="#0369a1" font-size="9" font-weight="bold" text-anchor="middle">Expected E</text>
+          <text x="197" y="44" fill="#0284c7" font-size="8.5" text-anchor="middle">(Row × Col) / N</text>
+        </svg>
+        <div class="diagram-caption">Contingency Matrix Comparison: Observed vs Theoretical Independence</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># 2x2 Contingency Table for A/B signups</span>
+observed = [[<span class="num">120</span>, <span class="num">880</span>], [<span class="num">165</span>, <span class="num">835</span>]]  <span class="cm"># [Converted, Dropped]</span>
+chi2_stat, p_val, dof, expected = stats.<span class="fn">chi2_contingency</span>(observed)
+<span class="cm"># chi2 = 7.55, p = 0.006 (Significant difference)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Cochran's Rule Violation:</strong> The $\chi^2$ asymptotic approximation breaks down if any expected cell frequency $E_{ij} < 5$. In sparse contingency tables, use <strong>Fisher's Exact Test</strong> (`stats.fisher_exact`) instead.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: One-Way ANOVA -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> One-Way ANOVA (F-Test)</span>
+        <span class="card-tag">Omnibus Test</span>
+      </div>
+      <p class="def-text"><strong>Analysis of Variance (ANOVA)</strong> tests for equality of means across $k \ge 3$ groups simultaneously ($H_0: \mu_1 = \dots = \mu_k$). It partitions total variance into between-group variance and within-group error variance, forming an $F$-ratio.</p>
+      <div class="formula-box">
+        $$F = \frac{\text{MS}_{\text{Between}}}{\text{MS}_{\text{Within}}} = \frac{\text{SS}_{\text{Between}} / (k - 1)}{\text{SS}_{\text{Within}} / (N - k)} \sim F(k - 1, N - k)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="25" y="15" width="105" height="40" rx="4" fill="#eff6ff" stroke="#0284c7" stroke-width="1.5"/>
+          <text x="77" y="32" fill="#0369a1" font-size="9" font-weight="bold" text-anchor="middle">SS Between (k-1)</text>
+          <text x="77" y="46" fill="#0284c7" font-size="8" text-anchor="middle">Group Separation</text>
+
+          <text x="140" y="38" fill="#475569" font-size="12" font-weight="bold" text-anchor="middle">/</text>
+
+          <rect x="150" y="15" width="105" height="40" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+          <text x="202" y="32" fill="#334155" font-size="9" font-weight="bold" text-anchor="middle">SS Within (N-k)</text>
+          <text x="202" y="46" fill="#64748b" font-size="8" text-anchor="middle">Noise / Residuals</text>
+        </svg>
+        <div class="diagram-caption">F-Ratio: Signal (Between Groups) over Noise (Within Groups)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># One-way ANOVA across three promotional campaign designs</span>
+design_A = [<span class="num">23</span>, <span class="num">25</span>, <span class="num">28</span>, <span class="num">22</span>]
+design_B = [<span class="num">31</span>, <span class="num">34</span>, <span class="num">29</span>, <span class="num">33</span>]
+design_C = [<span class="num">19</span>, <span class="num">22</span>, <span class="num">20</span>, <span class="num">24</span>]
+f_stat, p_val = stats.<span class="fn">f_oneway</span>(design_A, design_B, design_C)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Post-Hoc Testing:</strong> A significant ANOVA omnibus test ($p < 0.05$) only proves that at least one group mean differs, but does not indicate which pair. Follow up with Tukey's HSD (Honestly Significant Difference) test.</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: Pearson Correlation -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Pearson Linear Correlation</span>
+        <span class="card-tag">Association</span>
+      </div>
+      <p class="def-text"><strong>Pearson correlation coefficient</strong> $r$ measures the strength and direction of linear association between two continuous variables. Testing $H_0: \rho = 0$ uses a Student-t transformation with $n - 2$ degrees of freedom.</p>
+      <div class="formula-box">
+        $$r = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum (x_i - \bar{x})^2 \sum (y_i - \bar{y})^2}}, \quad t = r \sqrt{\frac{n - 2}{1 - r^2}} \sim t(n - 2)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="140" cy="38" rx="85" ry="18" fill="#eff6ff" stroke="#0284c7" stroke-width="1.8" transform="rotate(-18 140 38)"/>
+          <line x1="60" y1="58" x2="220" y2="18" stroke="#0369a1" stroke-width="2"/>
+          <text x="140" y="32" fill="#0369a1" font-size="9" font-weight="bold" text-anchor="middle">Linear Regression Axis: r ≈ +0.88</text>
+        </svg>
+        <div class="diagram-caption">Bivariate Gaussian Scatter Envelope with Linear Trend</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Pearson correlation test in SciPy</span>
+r_val, p_val = stats.<span class="fn">pearsonr</span>(x, y)
+<span class="cm"># Returns Pearson r and two-tailed p-value for testing non-correlation</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Anscombe's Quartet:</strong> Pearson's $r$ can be completely identical ($r = 0.816$) across datasets with wildly different structures (e.g. perfect parabola, extreme single outlier leverage). Always inspect scatter plots!</span>
+      </div>
+    </div>
+
+    <!-- BOX 16: Spearman Rank Correlation -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> Spearman Rank Correlation</span>
+        <span class="card-tag">Non-Parametric</span>
+      </div>
+      <p class="def-text"><strong>Spearman rank correlation</strong> $r_s$ assesses monotonic relationships (whether linear or non-linear) by computing Pearson correlation on ordinal data ranks $\text{rk}(X), \text{rk}(Y)$. It is completely invariant to strictly monotonic transformations.</p>
+      <div class="formula-box">
+        $$r_s = 1 - \frac{6 \sum d_i^2}{n(n^2 - 1)}, \quad d_i = \text{rank}(x_i) - \text{rank}(y_i) \quad (\text{No ties})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Non-linear exponential curve -->
+          <path d="M 30 58 Q 120 56 180 35 T 250 12" fill="none" stroke="#10b981" stroke-width="2.2"/>
+          <circle cx="50" cy="57" r="3" fill="#047857"/>
+          <circle cx="100" cy="53" r="3" fill="#047857"/>
+          <circle cx="150" cy="45" r="3" fill="#047857"/>
+          <circle cx="200" cy="27" r="3" fill="#047857"/>
+          <circle cx="240" cy="14" r="3" fill="#047857"/>
+          <text x="140" y="24" fill="#047857" font-size="9" font-weight="bold" text-anchor="middle">Monotonic y = exp(x): r_s = 1.0, r &lt; 1.0</text>
+        </svg>
+        <div class="diagram-caption">Perfect Monotonic Non-Linear Growth: Spearman rs = 1.0</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Spearman rank evaluation</span>
+rho, p_val = stats.<span class="fn">spearmanr</span>(x, y)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Outlier Robustness:</strong> Because extreme observations are converted to sequential integer ranks ($1, 2, \dots, n$), a single outlier cannot distort Spearman's $r_s$ the way it breaks Pearson's $r$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 17: Effect Size (Cohen's d & Hedge's g) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Effect Size (Cohen's d & Hedge's g)</span>
+        <span class="card-tag">Practical Significance</span>
+      </div>
+      <p class="def-text"><strong>Effect size</strong> quantifies the magnitude of a phenomenon independent of sample size. <strong>Cohen's d</strong> measures difference between means in pooled standard deviation units. <strong>Hedges' g</strong> applies an analytical correction factor for small-sample positive bias.</p>
+      <div class="formula-box">
+        $$d = \frac{\bar{x}_1 - \bar{x}_2}{s_{\text{pooled}}}, \quad s_{\text{pooled}} = \sqrt{\frac{(n_1-1)s_1^2 + (n_2-1)s_2^2}{n_1 + n_2 - 2}}, \quad \text{Small: } 0.2, \; \text{Med: } 0.5, \; \text{Large: } 0.8$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Distribution 1 -->
+          <path d="M 25 58 Q 95 12 165 58" fill="none" stroke="#64748b" stroke-width="1.8"/>
+          <!-- Distribution 2 (shifted by d*sigma) -->
+          <path d="M 85 58 Q 155 12 225 58" fill="none" stroke="#0284c7" stroke-width="2"/>
+          <line x1="95" y1="12" x2="155" y2="12" stroke="#ef4444" stroke-width="1.8"/>
+          <circle cx="95" cy="12" r="3" fill="#ef4444"/>
+          <circle cx="155" cy="12" r="3" fill="#ef4444"/>
+          <text x="125" y="8" fill="#b91c1c" font-size="8" font-weight="bold" text-anchor="middle">Δ = d · s_pooled</text>
+        </svg>
+        <div class="diagram-caption">Separation Shift between Distributions Measured by Cohen's d</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Cohen's d calculation</span>
+n1, n2 = <span class="fn">len</span>(group_A), <span class="fn">len</span>(group_B)
+s_pooled = np.<span class="fn">sqrt</span>(((n1 - <span class="num">1</span>)*np.<span class="fn">var</span>(group_A, ddof=<span class="num">1</span>) + (n2 - <span class="num">1</span>)*np.<span class="fn">var</span>(group_B, ddof=<span class="num">1</span>)) / (n1 + n2 - <span class="num">2</span>))
+cohens_d = (np.<span class="fn">mean</span>(group_A) - np.<span class="fn">mean</span>(group_B)) / s_pooled</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>p-Value vs Effect Size:</strong> With large sample sizes ($N > 100{,}000$), an effect size of $d = 0.005$ will achieve $p < 10^{-15}$. Never confuse statistical significance ($p < 0.05$) with practical importance!</span>
+      </div>
+    </div>
+
+    <!-- BOX 18: Multiple Testing Corrections -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> Multiple Testing Corrections</span>
+        <span class="card-tag">Alpha Inflation</span>
+      </div>
+      <p class="def-text">When running $m$ simultaneous tests, the Family-Wise Error Rate soars: $\alpha_{\text{FWER}} = 1 - (1-\alpha)^m$. <strong>Bonferroni</strong> controls FWER via conservative threshold $\alpha / m$. <strong>Benjamini-Hochberg (BH)</strong> controls the False Discovery Rate (FDR), preserving power in high-throughput settings.</p>
+      <div class="formula-box">
+        $$\text{Bonferroni: } p_i \le \frac{\alpha}{m} \quad \Big| \quad \text{Benjamini-Hochberg: } p_{(i)} \le \frac{i}{m} Q \quad (\text{Sorted } p_{(1)} \le \dots \le p_{(m)})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="58" x2="250" y2="58" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="30" y1="10" x2="30" y2="58" stroke="#94a3b8" stroke-width="1.2"/>
+          <!-- BH threshold line -->
+          <line x1="30" y1="58" x2="240" y2="15" stroke="#0284c7" stroke-width="1.8"/>
+          <text x="180" y="22" fill="#0369a1" font-size="8" font-weight="bold">BH Critical Line (i/m)*Q</text>
+          <!-- Raw Bonferroni line -->
+          <line x1="30" y1="52" x2="240" y2="52" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="220" y="48" fill="#b91c1c" font-size="7.5" font-weight="bold">Bonferroni α/m</text>
+        </svg>
+        <div class="diagram-caption">Benjamini-Hochberg Adaptive Step-Up FDR vs Strict Bonferroni</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> statsmodels.stats.multitest <span class="kw">import</span> multipletests
+<span class="cm"># FDR Benjamini-Hochberg correction on vector of raw p-values</span>
+raw_pvals = np.<span class="fn">array</span>([<span class="num">0.001</span>, <span class="num">0.012</span>, <span class="num">0.045</span>, <span class="num">0.120</span>, <span class="num">0.780</span>])
+reject, p_adjusted, _, _ = <span class="fn">multipletests</span>(raw_pvals, alpha=<span class="num">0.05</span>, method=<span class="str">'fdr_bh'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Genome-Wide / A/B Metric Suites:</strong> Testing 100 metrics in an A/B test without correction guarantees $\approx 5$ spurious "statistically significant" discoveries. Use FDR adjustment to control false positive discoveries.</span>
+      </div>
+    </div>
+
+    <!-- BOX 19: Bootstrap Resampling -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> Bootstrap Resampling</span>
+        <span class="card-tag">Non-Parametric</span>
+      </div>
+      <p class="def-text">The <strong>bootstrap</strong> constructs an empirical sampling distribution for any arbitrary statistic $\hat{\theta}$ by repeatedly resampling the observed sample $D$ with replacement $B$ times (e.g. $B=10{,}000$). It requires zero distributional assumptions (valid for ratios, medians, eigenvalues).</p>
+      <div class="formula-box">
+        $$D^{*(b)} = \{x_1^*, \dots, x_n^*\} \sim \text{UniformWithReplacement}(D), \quad \text{Percentile CI: } [\hat{\theta}^*_{\alpha/2}, \hat{\theta}^*_{1 - \alpha/2}]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="60" height="38" rx="4" fill="#f1f5f9" stroke="#94a3b8"/>
+          <text x="45" y="32" fill="#334155" font-size="8.5" font-weight="bold" text-anchor="middle">Data (n)</text>
+          <text x="45" y="45" fill="#64748b" font-size="7.5" text-anchor="middle">Original</text>
+
+          <path d="M 75 37 L 110 37" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="92" y="32" fill="#0284c7" font-size="7" font-weight="bold" text-anchor="middle">Resample</text>
+
+          <rect x="115" y="10" width="70" height="54" rx="4" fill="#e0f2fe" stroke="#0284c7"/>
+          <text x="150" y="24" fill="#0369a1" font-size="8" font-weight="bold" text-anchor="middle">B Replicates</text>
+          <text x="150" y="38" fill="#0284c7" font-size="7.5" text-anchor="middle">θ*(1), θ*(2)...</text>
+          <text x="150" y="52" fill="#0284c7" font-size="7.5" text-anchor="middle">θ*(B)</text>
+
+          <path d="M 185 37 L 215 37" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <path d="M 220 56 Q 245 15 270 56" fill="none" stroke="#10b981" stroke-width="2"/>
+          <text x="245" y="68" fill="#047857" font-size="7.5" font-weight="bold" text-anchor="middle">Bootstrap CI</text>
+        </svg>
+        <div class="diagram-caption">Plug-in Principle: Sample Acts as Stand-in for Population</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Bootstrap 95% CI for sample median</span>
+res = stats.<span class="fn">bootstrap</span>((data,), statistic=np.median, confidence_level=<span class="num">0.95</span>, n_resamples=<span class="num">10_000</span>, method=<span class="str">'BCa'</span>)
+ci_lower, ci_upper = res.confidence_interval.low, res.confidence_interval.high</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Extreme Quantiles Failure:</strong> The bootstrap fails for statistics heavily dependent on the extreme tails of the support (such as sample minimum $\min(X)$ or maximum $\max(X)$), because extreme points appear with high probability or not at all.</span>
+      </div>
+    </div>
+
+    <!-- BOX 20: SciPy & Statsmodels Code Matrix -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">20</span> SciPy & Statsmodels Test Selector</span>
+        <span class="card-tag">Code Matrix</span>
+      </div>
+      <p class="def-text">Complete decision framework mapping experimental hypotheses, data structures, and statistical assumptions to optimized Python production functions across <code>scipy.stats</code> and <code>statsmodels</code>.</p>
+      <div class="formula-box">
+        $$\text{Pipeline: } \text{Data Type} \to \text{Cohorts } (k) \to \text{Normality Check} \to \text{Test Selection} \to \text{Correction}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="10" width="70" height="30" rx="3" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.5"/>
+          <text x="50" y="24" fill="#0369a1" font-size="8" font-weight="bold" text-anchor="middle">Data Distribution</text>
+          <text x="50" y="34" fill="#0284c7" font-size="7" text-anchor="middle">(Shapiro-Wilk)</text>
+
+          <path d="M 85 20 L 140 12" stroke="#0284c7" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="108" y="12" fill="#0369a1" font-size="7" font-weight="bold">Normal</text>
+
+          <path d="M 85 30 L 140 38" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="108" y="42" fill="#64748b" font-size="7" font-weight="bold">Skewed</text>
+
+          <rect x="145" y="5" width="120" height="20" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="205" y="18" fill="#047857" font-size="7.5" font-weight="bold" text-anchor="middle">Parametric: t-test / ANOVA</text>
+
+          <rect x="145" y="30" width="120" height="20" rx="3" fill="#fef3c7" stroke="#d97706"/>
+          <text x="205" y="43" fill="#b45309" font-size="7.5" font-weight="bold" text-anchor="middle">Non-Parametric: MWU / Kruskal</text>
+        </svg>
+        <div class="diagram-caption">Hypothesis Test Selection Decision Logic Flow</div>
+      </div>
+      <table class="compact-table">
+        <thead>
+          <tr>
+            <th>Experimental Goal</th>
+            <th>Parametric (Normal)</th>
+            <th>Non-Parametric (Non-Normal)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1 Group vs Constant</td>
+            <td><code>ttest_1samp</code></td>
+            <td><code>wilcoxon</code></td>
+          </tr>
+          <tr>
+            <td>2 Independent Groups</td>
+            <td><code>ttest_ind(equal_var=False)</code></td>
+            <td><code>mannwhitneyu</code></td>
+          </tr>
+          <tr>
+            <td>2 Paired Measurements</td>
+            <td><code>ttest_rel</code></td>
+            <td><code>wilcoxon</code></td>
+          </tr>
+          <tr>
+            <td>$\ge 3$ Independent Groups</td>
+            <td><code>f_oneway</code> (ANOVA)</td>
+            <td><code>kruskal</code></td>
+          </tr>
+          <tr>
+            <td>Categorical Independence</td>
+            <td><code>chi2_contingency</code></td>
+            <td><code>fisher_exact</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Complete testing suite import template</span>
+<span class="kw">from</span> scipy.stats <span class="kw">import</span> ttest_ind, mannwhitneyu, chi2_contingency, f_oneway
+<span class="kw">from</span> statsmodels.stats.multitest <span class="kw">import</span> multipletests</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Mann-Whitney U:</strong> When data is heavily skewed or ordinal, the Mann-Whitney U test (`stats.mannwhitneyu`) is the non-parametric analogue to the independent two-sample t-test, testing stochastic dominance of distributions.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

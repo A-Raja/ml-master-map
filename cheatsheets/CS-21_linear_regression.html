@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-21: Linear Regression Reference Architecture</title>
+  <!-- KaTeX for crisp mathematical formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Base Surface Tokens - 100% Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #059669;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #047857;
+      --code-bg: #f8fafc;
+      --tag-bg: #ecfdf5;
+      --tag-color: #065f46;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #059669, #0284c7, #4f46e5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #059669;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #6ee7b7;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #ecfdf5;
+      color: #059669;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #a7f3d0;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #065f46;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #334155;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #059669; color: #fff; border-color: #059669; }
+
+    /* Syntax Highlighting */
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #94a3b8; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7c3aed; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #991b1b;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #065f46;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000000 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #059669 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#059669" />
+      </marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#ef4444" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-21: Linear Regression Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 4: Classical Machine Learning • Ordinary Least Squares • Gauss-Markov Assumptions • Regularization (Ridge, Lasso, ElasticNet) • Diagnostics</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 4: Classical ML</span>
+      <span class="badge badge-code">Ref: CS-21</span>
+      <span class="badge badge-boxes">15 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- 15 Content Cards Grid -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Simple Linear Regression -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Simple Linear Regression</span>
+        <span class="card-tag">Univariate Baseline</span>
+      </div>
+      <p class="def-text">
+        Simple Linear Regression models the affine relationship between a continuous scalar feature \(x\) and response \(y\): \(y = \beta_0 + \beta_1 x + \epsilon\). The optimal parameters minimize the <em>Residual Sum of Squares (RSS)</em>: \(\sum e_i^2 = \sum (y_i - (\beta_0 + \beta_1 x_i))^2\). Setting partial derivatives \(\frac{\partial \text{RSS}}{\partial \beta_0} = 0\) and \(\frac{\partial \text{RSS}}{\partial \beta_1} = 0\) yields exact closed-form univariate estimators.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Regression Line -->
+          <line x1="30" y1="58" x2="250" y2="16" stroke="#059669" stroke-width="2"/>
+          <!-- Data points with vertical residual lines -->
+          <line x1="60" y1="52" x2="60" y2="35" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2 2"/>
+          <circle cx="60" cy="35" r="3" fill="#3b82f6"/>
+
+          <line x1="110" y1="43" x2="110" y2="58" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2 2"/>
+          <circle cx="110" cy="58" r="3" fill="#3b82f6"/>
+
+          <line x1="170" y1="31" x2="170" y2="18" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2 2"/>
+          <circle cx="170" cy="18" r="3" fill="#3b82f6"/>
+
+          <line x1="220" y1="21" x2="220" y2="32" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2 2"/>
+          <circle cx="220" cy="32" r="3" fill="#3b82f6"/>
+
+          <text x="180" y="52" font-size="8.5" font-weight="bold" fill="#059669">\(\hat{y} = \hat{\beta}_0 + \hat{\beta}_1 x\)</text>
+          <text x="65" y="44" font-size="7.5" font-weight="bold" fill="#ef4444">Residual \(e_i\)</text>
+        </svg>
+        <div class="diagram-caption">Vertical Orthogonal Residual Minimization (OLS)</div>
+      </div>
+      <div class="formula-box">
+        $$\hat{\beta}_1 = \frac{\sum_{i=1}^N (x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^N (x_i - \bar{x})^2} = \frac{\text{Cov}(x, y)}{\text{Var}(x)}, \quad \hat{\beta}_0 = \bar{y} - \hat{\beta}_1 \bar{x}$$
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Geometry Distinction:</strong> OLS minimizes vertical distance \((y - \hat{y})^2\), whereas PCA minimizes perpendicular Euclidean projection distance to the line.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Multiple Linear Regression (Matrix Form) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Multiple Linear Regression</span>
+        <span class="card-tag">Matrix Formulation</span>
+      </div>
+      <p class="def-text">
+        Generalizing to \(D\) predictors, the model assumes \(\mathbf{y} = \mathbf{X}\mathbf{w} + \boldsymbol{\epsilon}\), where \(\mathbf{X} \in \mathbb{R}^{N \times (D+1)}\) represents the design matrix augmented with an initial column of ones (\(x_0 = 1\)) for the bias intercept. The mean squared objective is represented compactly in vector-matrix notation as \(J(\mathbf{w}) = \frac{1}{2N} \|\mathbf{y} - \mathbf{X}\mathbf{w}\|_2^2 = \frac{1}{2N} (\mathbf{y} - \mathbf{X}\mathbf{w})^T (\mathbf{y} - \mathbf{X}\mathbf{w})\).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Vector y -->
+          <rect x="15" y="10" width="28" height="55" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="29" y="38" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">\(\mathbf{y}\)</text>
+          <text x="29" y="52" font-size="7" fill="#64748b" text-anchor="middle">\(N \times 1\)</text>
+
+          <text x="50" y="42" font-size="12" font-weight="bold" fill="#334155">=</text>
+
+          <!-- Matrix X -->
+          <rect x="62" y="10" width="75" height="55" rx="3" fill="#ecfdf5" stroke="#059669" stroke-width="1.2"/>
+          <text x="100" y="38" font-size="9" font-weight="bold" fill="#065f46" text-anchor="middle">\(\mathbf{X}\)</text>
+          <text x="100" y="52" font-size="7" fill="#64748b" text-anchor="middle">\(N \times (D+1)\)</text>
+
+          <text x="145" y="42" font-size="10" font-weight="bold" fill="#334155">\(\times\)</text>
+
+          <!-- Vector w -->
+          <rect x="158" y="10" width="30" height="55" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="173" y="38" font-size="9" font-weight="bold" fill="#6b21a8" text-anchor="middle">\(\mathbf{w}\)</text>
+          <text x="173" y="52" font-size="7" fill="#64748b" text-anchor="middle">\((D+1) \times 1\)</text>
+
+          <text x="198" y="42" font-size="12" font-weight="bold" fill="#334155">+</text>
+
+          <!-- Vector epsilon -->
+          <rect x="210" y="10" width="28" height="55" rx="3" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="224" y="38" font-size="9" font-weight="bold" fill="#b91c1c" text-anchor="middle">\(\boldsymbol{\epsilon}\)</text>
+          <text x="224" y="52" font-size="7" fill="#64748b" text-anchor="middle">\(N \times 1\)</text>
+        </svg>
+        <div class="diagram-caption">Vectorized Linear Model Tensor Topography</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cm"># Augment design matrix with bias column</span>
+X_design = np.c_[np.ones(X.shape[<span class="num">0</span>]), X]
+y_pred = X_design @ w_weights</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Origin Trap:</strong> Forgetting to prepend a bias column of ones \(\mathbf{1}_N\) forces the regression hyperplane through the coordinate origin \((0, 0, \dots, 0)\), causing massive estimation bias.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: OLS Closed-Form Solution & Geometric Projection -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> OLS Normal Equations &amp; Projection</span>
+        <span class="card-tag">Analytical Solution</span>
+      </div>
+      <p class="def-text">
+        Setting the gradient to zero: \(
+abla_{\mathbf{w}} J(\mathbf{w}) = -\mathbf{X}^T (\mathbf{y} - \mathbf{X}\mathbf{w}) = \mathbf{0}\) yields the <strong>Normal Equations</strong>: \(\mathbf{X}^T \mathbf{X} \mathbf{w} = \mathbf{X}^T \mathbf{y}\). When \(\mathbf{X}^T \mathbf{X}\) is full rank, the unique global minimizer is \(\hat{\mathbf{w}} = (\mathbf{X}^T \mathbf{X})^{-1} \mathbf{X}^T \mathbf{y}\). Geometrically, \(\hat{\mathbf{y}} = \mathbf{X}\hat{\mathbf{w}} = \mathbf{P}_{\mathbf{X}} \mathbf{y}\) is the orthogonal projection of \(\mathbf{y}\) onto the column space \(\text{Col}(\mathbf{X})\) via the hat matrix \(\mathbf{H} = \mathbf{X}(\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Column space subspace plane -->
+          <polygon points="20,60 180,60 230,35 70,35" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="160" y="55" font-size="7.5" fill="#64748b" font-weight="bold">\(\text{Col}(\mathbf{X})\) Hyperplane</text>
+          <!-- Vector y pointing into space -->
+          <line x1="70" y1="50" x2="135" y2="12" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="100" y="24" font-size="8.5" font-weight="bold" fill="#1e40af">Target \(\mathbf{y}\)</text>
+          <!-- Orthogonal projection vector y_hat -->
+          <line x1="70" y1="50" x2="135" y2="45" stroke="#059669" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+          <text x="105" y="56" font-size="8" font-weight="bold" fill="#047857">Projection \(\hat{\mathbf{y}}\)</text>
+          <!-- Perpendicular residual line e -->
+          <line x1="135" y1="14" x2="135" y2="45" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2 2"/>
+          <text x="142" y="30" font-size="7.5" font-weight="bold" fill="#b91c1c">\(\mathbf{e} \perp \text{Col}(\mathbf{X})\)</text>
+          <!-- Right angle symbol -->
+          <polyline points="135,39 140,39 140,45" fill="none" stroke="#64748b" stroke-width="1"/>
+        </svg>
+        <div class="diagram-caption">Orthogonal Subspace Projection Mechanics</div>
+      </div>
+      <div class="formula-box">
+        $$\hat{\mathbf{w}} = (\mathbf{X}^T \mathbf{X})^{-1} \mathbf{X}^T \mathbf{y} = \mathbf{X}^\dagger \mathbf{y}, \quad \hat{\mathbf{y}} = \mathbf{H}\mathbf{y} \quad \text{where } \mathbf{H} = \mathbf{X}(\mathbf{X}^T \mathbf{X})^{-1}\mathbf{X}^T$$
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Stable Solution: Never compute explicit matrix inverse!</span>
+w_opt, residuals, rank, s = np.linalg.lstsq(X_design, y, rcond=<span class="kw">None</span>)</code></pre>
+      </div>
+    </div>
+
+    <!-- BOX 04: Gauss-Markov Assumptions (LINE Framework) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Gauss-Markov Theorem (LINE)</span>
+        <span class="card-tag">Statistical Assumptions</span>
+      </div>
+      <p class="def-text">
+        The <strong>Gauss-Markov Theorem</strong> states that if the <strong>LINE</strong> assumptions hold, OLS is the <strong>BLUE</strong> (<em>Best Linear Unbiased Estimator</em>), achieving minimal variance among all linear unbiased estimators.
+        <br><strong>L: Linearity</strong> in parameters: \(y = \mathbf{X}\mathbf{w} + \epsilon\).
+        <br><strong>I: Independence</strong> of errors: \(\text{Cov}(\epsilon_i, \epsilon_j) = 0, \forall i 
+eq j\).
+        <br><strong>N: Normality</strong>: \(\epsilon \sim \mathcal{N}(0, \sigma^2)\) (required for hypothesis tests).
+        <br><strong>E: Equal Variance</strong> (Homoscedasticity): \(\text{Var}(\epsilon_i) = \sigma^2\).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- 4 Grid blocks representing LINE -->
+          <rect x="10" y="8" width="58" height="56" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="39" y="24" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">[L] Linearity</text>
+          <line x1="20" y1="52" x2="58" y2="34" stroke="#3b82f6" stroke-width="1.5"/>
+
+          <rect x="75" y="8" width="58" height="56" rx="3" fill="#ecfdf5" stroke="#059669" stroke-width="1.2"/>
+          <text x="104" y="24" font-size="9" font-weight="bold" fill="#065f46" text-anchor="middle">[I] Indep.</text>
+          <circle cx="95" cy="42" r="2" fill="#059669"/><circle cx="105" cy="36" r="2" fill="#059669"/><circle cx="115" cy="48" r="2" fill="#059669"/>
+
+          <rect x="140" y="8" width="60" height="56" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="170" y="24" font-size="8.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">[N] Normal</text>
+          <path d="M 148 50 Q 170 28 192 50" fill="none" stroke="#8b5cf6" stroke-width="1.5"/>
+
+          <rect x="207" y="8" width="62" height="56" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+          <text x="238" y="24" font-size="8" font-weight="bold" fill="#92400e" text-anchor="middle">[E] Equal Var</text>
+          <line x1="215" y1="48" x2="260" y2="48" stroke="#d97706" stroke-width="1"/>
+          <line x1="215" y1="36" x2="260" y2="36" stroke="#d97706" stroke-width="1"/>
+        </svg>
+        <div class="diagram-caption">The LINE Foundation of the BLUE Property</div>
+      </div>
+      <div class="formula-box">
+        $$\mathbb{E}[\boldsymbol{\epsilon}|\mathbf{X}] = \mathbf{0}, \quad \text{Var}(\boldsymbol{\epsilon}|\mathbf{X}) = \sigma^2 \mathbf{I}_N \implies \text{Cov}(\hat{\mathbf{w}}) = \sigma^2 (\mathbf{X}^T \mathbf{X})^{-1}$$
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Violation Hazard:</strong> If errors exhibit heteroscedasticity or temporal autocorrelation, standard errors are dramatically underestimated, generating spurious \(p < 0.05\) statistical significance.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Checking Assumptions (Diagnostic Plots & Tests) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Diagnostic Plots &amp; Hypothesis Tests</span>
+        <span class="card-tag">Diagnostics</span>
+      </div>
+      <p class="def-text">
+        Assumption validity is evaluated via standard 4-panel residual diagnostics:
+        <br>1. <strong>Residuals vs Fitted</strong>: Checks linearity and homoscedasticity (should exhibit a uniform horizontal band around zero with no curved or funnel shapes).
+        <br>2. <strong>Normal Q-Q Plot</strong>: Compares sample quantiles against theoretical normal distribution (departures at tails indicate fat tails or skew).
+        <br>3. <strong>Breusch-Pagan Test</strong>: Rigorous statistical hypothesis test for heteroscedasticity.
+        <br>4. <strong>Durbin-Watson Test</strong>: Detects first-order autocorrelation (\(d \approx 2\) indicates no serial correlation).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Quadrant 1: Res vs Fit -->
+          <rect x="15" y="10" width="115" height="26" rx="2" fill="#ffffff" stroke="#cbd5e1"/>
+          <line x1="20" y1="23" x2="120" y2="23" stroke="#cbd5e1" stroke-dasharray="2 2"/>
+          <circle cx="40" cy="18" r="1.8" fill="#059669"/><circle cx="70" cy="27" r="1.8" fill="#059669"/><circle cx="100" cy="19" r="1.8" fill="#059669"/>
+          <text x="70" y="16" font-size="7" fill="#64748b" text-anchor="middle">Residuals vs Fitted (Clean)</text>
+
+          <!-- Quadrant 2: Q-Q plot -->
+          <rect x="145" y="10" width="115" height="26" rx="2" fill="#ffffff" stroke="#cbd5e1"/>
+          <line x1="150" y1="32" x2="255" y2="14" stroke="#ef4444" stroke-width="1"/>
+          <circle cx="165" cy="29" r="1.8" fill="#3b82f6"/><circle cx="202" cy="23" r="1.8" fill="#3b82f6"/><circle cx="240" cy="17" r="1.8" fill="#3b82f6"/>
+          <text x="202" y="16" font-size="7" fill="#64748b" text-anchor="middle">Normal Q-Q (On Line)</text>
+
+          <!-- Quadrant 3: Heteroscedastic Funnel -->
+          <rect x="15" y="42" width="115" height="26" rx="2" fill="#fef2f2" stroke="#ef4444" stroke-width="1"/>
+          <path d="M 25 55 L 120 46 M 25 55 L 120 64" stroke="#ef4444" stroke-width="1" stroke-dasharray="2 2"/>
+          <text x="70" y="57" font-size="7" fill="#b91c1c" text-anchor="middle">Heteroscedastic Funnel Trap</text>
+
+          <!-- Quadrant 4: Statistical Tests -->
+          <rect x="145" y="42" width="115" height="26" rx="2" fill="#ecfdf5" stroke="#059669" stroke-width="1"/>
+          <text x="202" y="52" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Breusch-Pagan: \(p &gt; 0.05\)</text>
+          <text x="202" y="63" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Durbin-Watson: \(d \approx 2.0\)</text>
+        </svg>
+        <div class="diagram-caption">Residual Diagnostic Quadrants &amp; Tests</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> statsmodels.api <span class="kw">as</span> sm
+<span class="kw">from</span> statsmodels.stats.diagnostic <span class="kw">import</span> het_breuschpagan
+<span class="kw">from</span> statsmodels.stats.stattools <span class="kw">import</span> durbin_watson
+
+ols_res = sm.OLS(y, X_design).fit()
+bp_test = het_breuschpagan(ols_res.resid, ols_res.model.exog)
+dw_val = durbin_watson(ols_res.resid)</code></pre>
+      </div>
+    </div>
+
+    <!-- BOX 06: Goodness of Fit (R² & Adjusted R²) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> \(R^2\) &amp; Adjusted \(R^2\) Mechanics</span>
+        <span class="card-tag">Model Evaluation</span>
+      </div>
+      <p class="def-text">
+        <strong>Coefficient of Determination (\(R^2\))</strong> quantifies the proportion of total variance in \(y\) explained by linear predictors: \(R^2 = 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}\). A critical flaw of raw \(R^2\) is that it is mathematically non-decreasing: adding arbitrary noise features can never decrease \(R^2\). <strong>Adjusted \(R^2\)</strong> counteracts this artificial inflation by penalizing model degrees of freedom based on parameter count \(p\).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Total Sum of Squares Bar -->
+          <rect x="20" y="15" width="240" height="24" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <!-- SS_reg (Explained) -->
+          <rect x="20" y="15" width="168" height="24" rx="3 0 0 3" fill="#dcfce7" stroke="#059669" stroke-width="1.5"/>
+          <text x="104" y="31" font-size="9" font-weight="bold" fill="#065f46" text-anchor="middle">\(SS_{\text{reg}}\) Explained Variance (70%)</text>
+          <!-- SS_res (Unexplained) -->
+          <rect x="188" y="15" width="72" height="24" rx="0 3 3 0" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="224" y="31" font-size="8.5" font-weight="bold" fill="#991b1b" text-anchor="middle">\(SS_{\text{res}}\) (30%)</text>
+          <!-- Total Label -->
+          <text x="140" y="58" font-size="8.5" fill="#475569" text-anchor="middle">Total Sum of Squares: \(SS_{\text{tot}} = \sum (y_i - \bar{y})^2\)</text>
+        </svg>
+        <div class="diagram-caption">Additive Variance Decomposition Geometry</div>
+      </div>
+      <div class="formula-box">
+        $$R^2 = 1 - \frac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y})^2}, \quad R^2_{\text{adj}} = 1 - \left[\frac{(1 - R^2)(N - 1)}{N - p - 1}\right]$$
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Evaluation Pitfall:</strong> High \(R^2\) does not guarantee model correctness. An incorrectly specified linear fit on nonlinear data can yield \(R^2 = 0.90\) while failing to capture underlying curvature.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: MSE, RMSE, MAE, Huber Loss -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Regression Loss Geometries</span>
+        <span class="card-tag">Loss Functions</span>
+      </div>
+      <p class="def-text">
+        Loss selection dictates sensitivity to extreme anomalies:
+        <br>• <strong>MSE</strong>: Penalizes errors quadratically (\(e^2\)); heavily weights extreme outliers; models the conditional mean \(\mathbb{E}[y|x]\).
+        <br>• <strong>MAE</strong>: Penalizes errors linearly (\(|e|\)); robust to outliers; models the conditional median.
+        <br>• <strong>Huber Loss</strong>: Hybrid loss combining quadratic sensitivity for small errors (\(|e| \le \delta\)) with linear robustness for large residuals (\(|e| > \delta\)).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Axes -->
+          <line x1="140" y1="10" x2="140" y2="65" stroke="#cbd5e1"/>
+          <line x1="20" y1="65" x2="260" y2="65" stroke="#cbd5e1"/>
+          <!-- MSE parabola -->
+          <path d="M 40 15 Q 140 85 240 15" fill="none" stroke="#ef4444" stroke-width="2"/>
+          <text x="235" y="24" font-size="8" font-weight="bold" fill="#ef4444">MSE (\(e^2\))</text>
+          <!-- MAE V-shape -->
+          <path d="M 40 20 L 140 65 L 240 20" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+          <text x="235" y="38" font-size="8" font-weight="bold" fill="#3b82f6">MAE (\(|e|\))</text>
+          <!-- Huber curve -->
+          <path d="M 40 25 Q 90 45 120 60 Q 140 66 160 60 Q 190 45 240 25" fill="none" stroke="#059669" stroke-width="1.8" stroke-dasharray="3 2"/>
+          <text x="65" y="52" font-size="8" font-weight="bold" fill="#047857">Huber Loss</text>
+        </svg>
+        <div class="diagram-caption">Error Magnitude Penalty Trajectories</div>
+      </div>
+      <div class="formula-box">
+        $$L_\delta(e) = \begin{cases} \frac{1}{2} e^2 & \text{for } |e| \le \delta \\ \delta(|e| - \frac{1}{2}\delta) & \text{otherwise} \end{cases}$$
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Financial Modeling:</strong> In equity returns with fat-tailed Cauchy or Student-t distributions, HuberRegressor outperforms standard OLS by attenuating market flash-crash spikes.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Percentage & Relative Metrics (MAPE, sMAPE) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Relative &amp; Percentage Metrics</span>
+        <span class="card-tag">Business Evaluation</span>
+      </div>
+      <p class="def-text">
+        Scale-independent metrics allow performance comparison across heterogeneous asset prices or retail inventory volumes:
+        <br>• <strong>MAPE</strong>: Mean Absolute Percentage Error: \(\frac{100\%}{N} \sum |\frac{y - \hat{y}}{y}|\). Asymmetric: infinite if \(y=0\); penalizes over-forecasting far less than under-forecasting.
+        <br>• <strong>sMAPE</strong>: Symmetric MAPE: Bounded between 0% and 200%, balancing over- and under-predictions by normalizing with \((|y| + |\hat{y}|)/2\).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="10" width="118" height="55" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>
+          <text x="74" y="24" font-size="8.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">MAPE Asymmetry</text>
+          <text x="74" y="38" font-size="7.5" fill="#475569" text-anchor="middle">If \(y = 1, \hat{y} = 0 \implies 100\%\)</text>
+          <text x="74" y="50" font-size="7.5" fill="#475569" text-anchor="middle">If \(y = 1, \hat{y} = 3 \implies 200\%\)</text>
+          <text x="74" y="61" font-size="7" fill="#ef4444" text-anchor="middle">Severe Division-by-Zero Risk</text>
+
+          <rect x="147" y="10" width="118" height="55" rx="3" fill="#ecfdf5" stroke="#059669"/>
+          <text x="206" y="24" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">sMAPE Stability</text>
+          <text x="206" y="40" font-size="7.5" fill="#047857" text-anchor="middle">Symmetric Normalizer</text>
+          <text x="206" y="52" font-size="7.5" fill="#047857" text-anchor="middle">\((|y| + |\hat{y}|)/2\)</text>
+          <text x="206" y="62" font-size="7" fill="#065f46" text-anchor="middle">Bounded in \([0, 200\%]\)</text>
+        </svg>
+        <div class="diagram-caption">Percentage Error Distortion Characteristics</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">safe_mape</span>(y_true, y_pred, eps=<span class="num">1e-8</span>):
+    <span class="kw">return</span> np.mean(np.abs((y_true - y_pred) / np.maximum(np.abs(y_true), eps))) * <span class="num">100.0</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Production Gotcha:</strong> Training with MAPE loss incentives algorithms to under-predict demand, systematically causing stockouts in retail inventory operations.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Ridge Regression (L2 Regularization) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Ridge Regression (\(L_2\) Penalty)</span>
+        <span class="card-tag">Tikhonov Regularization</span>
+      </div>
+      <p class="def-text">
+        <strong>Ridge Regression</strong> augments the OLS objective with a quadratic weight penalty: \(J(\mathbf{w}) = \|\mathbf{y} - \mathbf{X}\mathbf{w}\|_2^2 + \lambda \|\mathbf{w}\|_2^2\). This shrinks coefficients asymptotically toward zero without zeroing them out entirely. Crucially, adding \(\lambda \mathbf{I}\) adds positive values along the diagonal of \(\mathbf{X}^T\mathbf{X}\), rendering the normal equations strictly invertible even when features exceed observations (\(D > N\)) or exhibit severe collinearity.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- OLS elliptical contours -->
+          <ellipse cx="190" cy="25" rx="55" ry="20" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>
+          <ellipse cx="190" cy="25" rx="35" ry="12" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>
+          <circle cx="190" cy="25" r="2.5" fill="#ef4444"/>
+          <text x="190" y="18" font-size="7" fill="#ef4444">OLS Minima</text>
+          <!-- L2 Constraint Circle -->
+          <circle cx="95" cy="45" r="26" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+          <text x="95" y="47" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">\(L_2\) Ball</text>
+          <!-- Tangency contact point -->
+          <circle cx="118" cy="36" r="3.5" fill="#059669"/>
+          <text x="135" y="32" font-size="7.5" font-weight="bold" fill="#047857">\(\mathbf{w}^*_{\text{ridge}}\)</text>
+          <line x1="95" y1="45" x2="190" y2="25" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2"/>
+        </svg>
+        <div class="diagram-caption">Spherical \(L_2\) Constraint Tangent to Elliptical Contours</div>
+      </div>
+      <div class="formula-box">
+        $$\hat{\mathbf{w}}_{\text{ridge}} = (\mathbf{X}^T \mathbf{X} + \lambda \mathbf{I}_{D+1})^{-1} \mathbf{X}^T \mathbf{y}$$
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> Ridge
+
+ridge = Ridge(alpha=<span class="num">1.0</span>, solver=<span class="str">'auto'</span>)
+ridge.fit(X_train_scaled, y_train)</code></pre>
+      </div>
+    </div>
+
+    <!-- BOX 10: Lasso Regression (L1 Regularization & Sparsity) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Lasso Regression (\(L_1\) Sparsity)</span>
+        <span class="card-tag">Feature Selection</span>
+      </div>
+      <p class="def-text">
+        <strong>Lasso (Least Absolute Shrinkage and Selection Operator)</strong> penalizes the \(L_1\) norm: \(J(\mathbf{w}) = \|\mathbf{y} - \mathbf{X}\mathbf{w}\|_2^2 + \lambda \|\mathbf{w}\|_1\). Because the \(L_1\) unit ball forms a diamond with sharp vertices positioned precisely along the coordinate axes, the elliptical loss contours typically make contact at a vertex where one or more parameters equal exactly zero. This makes Lasso an embedded <em>feature selection</em> engine.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Axes -->
+          <line x1="95" y1="8" x2="95" y2="68" stroke="#cbd5e1"/>
+          <line x1="35" y1="38" x2="155" y2="38" stroke="#cbd5e1"/>
+          <!-- L1 Diamond Constraint -->
+          <polygon points="95,14 125,38 95,62 65,38" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.8"/>
+          <text x="82" y="34" font-size="7.5" font-weight="bold" fill="#6b21a8">\(L_1\) Diamond</text>
+          <!-- Contours touching sharp vertex at (95, 14) -->
+          <ellipse cx="140" cy="10" rx="48" ry="18" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>
+          <circle cx="95" cy="14" r="3.5" fill="#059669"/>
+          <text x="125" y="24" font-size="8" font-weight="bold" fill="#047857">Corner Contact (\(w_1 = 0\))</text>
+        </svg>
+        <div class="diagram-caption">Diamond Vertices Inducing Parameter Sparsity</div>
+      </div>
+      <div class="formula-box">
+        $$\mathcal{S}(z_j, \lambda) = \text{sign}(z_j) \max(0, |z_j| - \lambda) \quad \text{[Coordinate Descent Soft-Threshold]}$$
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> Lasso
+
+lasso = Lasso(alpha=<span class="num">0.1</span>, max_iter=<span class="num">2000</span>)
+lasso.fit(X_train_scaled, y_train)
+zero_features = np.sum(lasso.coef_ == <span class="num">0.0</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Lasso Limit:</strong> When features are highly correlated, Lasso arbitrarily picks one feature and zeroes out the rest, discarding genuine group predictive signals.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: ElasticNet Regression (Hybrid Regularization) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> ElasticNet Regression (Hybrid)</span>
+        <span class="card-tag">Convex Combination</span>
+      </div>
+      <p class="def-text">
+        <strong>ElasticNet</strong> resolves the limitations of Lasso by linearly blending \(L_1\) and \(L_2\) penalties: \(J(\mathbf{w}) = \frac{1}{2N}\|\mathbf{y} - \mathbf{X}\mathbf{w}\|_2^2 + \alpha \rho \|\mathbf{w}\|_1 + \frac{\alpha(1-\rho)}{2} \|\mathbf{w}\|_2^2\), where \(\rho \in [0, 1]\) (`l1_ratio`). The \(L_2\) component encourages group shrinkage of correlated variables, while the \(L_1\) component induces sparsity. It smoothly handles situations where feature count exceeds sample count (\(D \gg N\)).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Blend Progression -->
+          <rect x="15" y="10" width="75" height="55" rx="3" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="52" y="26" font-size="8.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">\(L_1\) Diamond</text>
+          <text x="52" y="42" font-size="7.5" fill="#475569" text-anchor="middle">\(\rho = 1.0\)</text>
+          <text x="52" y="54" font-size="7" fill="#7c3aed" text-anchor="middle">Pure Sparsity</text>
+
+          <path d="M 95 38 L 115 38" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+
+          <rect x="120" y="10" width="75" height="55" rx="3" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="157" y="26" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">ElasticNet</text>
+          <text x="157" y="42" font-size="7.5" fill="#047857" text-anchor="middle">Rounded Diamond</text>
+          <text x="157" y="54" font-size="7" fill="#065f46" text-anchor="middle">Sparsity + Grouping</text>
+
+          <path d="M 200 38 L 220 38" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="225" y="10" width="50" height="55" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="250" y="26" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">\(L_2\) Ball</text>
+          <text x="250" y="42" font-size="7.5" fill="#475569" text-anchor="middle">\(\rho = 0.0\)</text>
+        </svg>
+        <div class="diagram-caption">Convex Geometry Blend Across Mixing Parameter \(\rho\)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> ElasticNetCV
+
+enet = ElasticNetCV(l1_ratio=[<span class="num">0.1</span>, <span class="num">0.5</span>, <span class="num">0.7</span>, <span class="num">0.9</span>], cv=<span class="num">5</span>, random_state=<span class="num">42</span>)
+enet.fit(X_train_scaled, y_train)
+print(f<span class="str">"Optimal alpha: {enet.alpha_:.4f}, l1_ratio: {enet.l1_ratio_:.2f}"</span>)</code></pre>
+      </div>
+    </div>
+
+    <!-- BOX 12: Multicollinearity & Variance Inflation Factor (VIF) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Multicollinearity &amp; VIF</span>
+        <span class="card-tag">Covariate Diagnostics</span>
+      </div>
+      <p class="def-text">
+        <strong>Multicollinearity</strong> arises when two or more predictor features exhibit high linear interdependence. When this occurs, \(\mathbf{X}^T\mathbf{X}\) approaches singularity, driving parameter estimation variance to extreme values: \(\text{Var}(\hat{\beta}_j) = \frac{\sigma^2}{(N-1)\text{Var}(x_j)} \cdot \text{VIF}_j\). While overall predictive power (\(\hat{y}\)) remains unaffected, individual coefficient estimates fluctuate wildly and become statistically uninterpretable.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Collinear Canyon Contours -->
+          <ellipse cx="140" cy="38" rx="110" ry="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" transform="rotate(-25 140 38)"/>
+          <ellipse cx="140" cy="38" rx="75" ry="7" fill="#fee2e2" stroke="#ef4444" stroke-width="1.2" transform="rotate(-25 140 38)"/>
+          <text x="140" y="32" font-size="8" font-weight="bold" fill="#b91c1c" text-anchor="middle">Elongated Flat Loss Canyon</text>
+          <line x1="60" y1="62" x2="220" y2="14" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <text x="75" y="70" font-size="7.5" fill="#64748b">VIF &gt; 10: Infinite Solutions Along Valley</text>
+        </svg>
+        <div class="diagram-caption">Ill-Conditioned Parameter Space Geometry</div>
+      </div>
+      <div class="formula-box">
+        $$\text{VIF}_j = \frac{1}{1 - R_j^2} \quad \text{where } R_j^2 \text{ is from regressing } x_j \text{ on all remaining features}$$
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> statsmodels.stats.outliers_influence <span class="kw">import</span> variance_inflation_factor
+
+vifs = [variance_inflation_factor(X_design, i) <span class="kw">for</span> i <span class="kw">in</span> range(X_design.shape[<span class="num">1</span>])]
+<span class="cm"># Remedy: Drop features where VIF &gt; 5.0 or apply Ridge regularizer</span></code></pre>
+      </div>
+    </div>
+
+    <!-- BOX 13: Polynomial Regression & Basis Expansion -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Polynomial Regression</span>
+        <span class="card-tag">Basis Expansions</span>
+      </div>
+      <p class="def-text">
+        Non-linear physical processes can be modeled within a linear estimation framework by expanding the input feature space via nonlinear basis mappings: \(\phi(x) = [1, x, x^2, \dots, x^d]^T\). While non-linear with respect to feature \(x\), the hypothesis is strictly <em>linear in the parameters \(\mathbf{w}\)</em>, preserving closed-form convexity. However, high-degree expansions (\(d > 5\)) suffer from Runge's phenomenon, oscillating uncontrollably near boundary endpoints.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- True nonlinear curve -->
+          <circle cx="35" cy="55" r="2.5" fill="#64748b"/>
+          <circle cx="70" cy="25" r="2.5" fill="#64748b"/>
+          <circle cx="120" cy="18" r="2.5" fill="#64748b"/>
+          <circle cx="180" cy="35" r="2.5" fill="#64748b"/>
+          <circle cx="235" cy="62" r="2.5" fill="#64748b"/>
+          <!-- Quadratic fit (good) -->
+          <path d="M 25 65 Q 120 5 245 68" fill="none" stroke="#059669" stroke-width="2"/>
+          <text x="120" y="14" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">Degree 2 (Convex Quadratic)</text>
+          <!-- Degree 8 wild boundary oscillation -->
+          <path d="M 25 15 Q 35 68 70 25 T 120 18 T 180 35 T 210 15 T 245 70" fill="none" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="2 2"/>
+          <text x="220" y="24" font-size="7" fill="#ef4444">Degree 8 Oscillation</text>
+        </svg>
+        <div class="diagram-caption">Polynomial Boundary Dynamics &amp; Runge Instability</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> PolynomialFeatures
+<span class="kw">from</span> sklearn.pipeline <span class="kw">import</span> make_pipeline
+
+poly_reg = make_pipeline(
+    PolynomialFeatures(degree=<span class="num">2</span>, include_bias=<span class="kw">False</span>),
+    Ridge(alpha=<span class="num">0.1</span>)  <span class="cm"># Always regularize high degrees</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Scaling Requirement:</strong> Expanding unscaled features to high powers creates extreme numerical overflow (e.g. \(100^5 = 10^{10}\)). Always standardize inputs before polynomial expansion!</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Regularization Paths & Alpha Dynamics -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Regularization Paths</span>
+        <span class="card-tag">Hyperparameter Dynamics</span>
+      </div>
+      <p class="def-text">
+        A <strong>regularization path</strong> plots the continuous trajectory of each feature weight \(\beta_j(\lambda)\) as regularization penalty \(\log(\lambda)\) varies across logarithmic orders of magnitude. In Ridge, weights smoothly decay asymptotically toward zero without touching the axis. In Lasso, coefficients follow piecewise linear trajectories, sequentially hitting the zero axis and dropping out of the active set at distinct singular critical thresholds.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Ridge Path Panel -->
+          <rect x="15" y="8" width="118" height="58" rx="2" fill="#ffffff" stroke="#cbd5e1"/>
+          <line x1="20" y1="38" x2="128" y2="38" stroke="#94a3b8" stroke-dasharray="2 2"/>
+          <path d="M 22 15 Q 70 34 125 37" fill="none" stroke="#3b82f6" stroke-width="1.5"/>
+          <path d="M 22 58 Q 70 42 125 39" fill="none" stroke="#8b5cf6" stroke-width="1.5"/>
+          <text x="74" y="20" font-size="7.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Ridge: Smooth Decay</text>
+
+          <!-- Lasso Path Panel -->
+          <rect x="147" y="8" width="118" height="58" rx="2" fill="#ffffff" stroke="#cbd5e1"/>
+          <line x1="152" y1="38" x2="260" y2="38" stroke="#94a3b8" stroke-dasharray="2 2"/>
+          <path d="M 154 15 L 195 28 L 225 38 L 260 38" fill="none" stroke="#ef4444" stroke-width="1.5"/>
+          <path d="M 154 60 L 180 50 L 205 38 L 260 38" fill="none" stroke="#059669" stroke-width="1.5"/>
+          <text x="206" y="20" font-size="7.5" font-weight="bold" fill="#065f46" text-anchor="middle">Lasso: Truncation to 0</text>
+        </svg>
+        <div class="diagram-caption">Coefficient Trajectory Comparison Across \(\log(\lambda)\)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> lasso_path
+
+alphas, coefs, _ = lasso_path(X_scaled, y, alphas=np.logspace(-<span class="num">3</span>, <span class="num">1</span>, <span class="num">50</span>))
+<span class="cm"># coefs has shape (n_features, n_alphas)</span></code></pre>
+      </div>
+    </div>
+
+    <!-- BOX 15: Production Scikit-Learn Regression Pipeline -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Production Regression Pipeline</span>
+        <span class="card-tag">ML Engineering</span>
+      </div>
+      <p class="def-text">
+        Industrial-grade linear regression models require unified encapsulation combining numerical scaling, categorical encoding, target variance transformation, and cross-validated hyperparameter tuning within an atomic, leak-free DAG. Wrapping models in `TransformedTargetRegressor` applies logarithmic transformations to right-skewed positive monetary targets while automatically exponentiating predictions back to the natural scale at serving time.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Flow DAG -->
+          <rect x="10" y="20" width="50" height="36" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="35" y="36" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">Raw Data</text>
+          <text x="35" y="47" font-size="7" fill="#64748b" text-anchor="middle">Num + Cat</text>
+
+          <path d="M 60 38 L 78 38" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="80" y="20" width="75" height="36" rx="3" fill="#ecfdf5" stroke="#059669"/>
+          <text x="117" y="34" font-size="7.5" font-weight="bold" fill="#065f46" text-anchor="middle">ColumnTransformer</text>
+          <text x="117" y="47" font-size="7" fill="#047857" text-anchor="middle">Scaler + OHE</text>
+
+          <path d="M 155 38 L 173 38" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+
+          <rect x="175" y="20" width="95" height="36" rx="3" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="222" y="34" font-size="7.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">TargetRegressor</text>
+          <text x="222" y="47" font-size="7" fill="#7c3aed" text-anchor="middle">\(\log(y)\) + RidgeCV</text>
+        </svg>
+        <div class="diagram-caption">End-to-End Leak-Free Pipeline Topology</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.compose <span class="kw">import</span> ColumnTransformer, TransformedTargetRegressor
+<span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> StandardScaler, OneHotEncoder
+<span class="kw">from</span> sklearn.pipeline <span class="kw">import</span> Pipeline
+
+pre = ColumnTransformer([
+    (<span class="str">'num'</span>, StandardScaler(), num_cols),
+    (<span class="str">'cat'</span>, OneHotEncoder(drop=<span class="str">'first'</span>), cat_cols)
+])
+pipe = Pipeline([(<span class="str">'pre'</span>, pre), (<span class="str">'reg'</span>, RidgeCV(alphas=np.logspace(-<span class="num">2</span>, <span class="num">2</span>, <span class="num">10</span>)))])
+prod_model = TransformedTargetRegressor(regressor=pipe, func=np.log1p, inverse_func=np.expm1)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Target Skew Remedy:</strong> For financial volumes or real estate prices, `TransformedTargetRegressor` stabilizes variance and enforces strictly positive outputs (\(\hat{y} > 0\)).</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Clipboard JS Script -->
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#059669';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

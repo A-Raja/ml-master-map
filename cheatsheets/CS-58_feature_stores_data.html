@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-58: Feature Stores & Data Pipelines Architecture Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #059669;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #059669;
+      --code-bg: #f4f4f5;
+      --tag-bg: #ecfdf5;
+      --tag-color: #047857;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #059669, #0284c7, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #ecfdf5; color: #047857; border: 1px solid var(--border-color); }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #059669;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #ecfdf5;
+      color: #047857;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #059669;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #059669; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { 
+        border-bottom: 2px solid #000 !important; 
+        margin-bottom: 12px !important; 
+      }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #059669 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#059669" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-58: Feature Stores & Data Pipelines Architecture Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 7: Production MLOps • Dual-Storage Architecture • Point-in-Time Correctness • Streaming Aggregations • Declarative Registries • Data Contracts</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 7: Production MLOps</span>
+      <span class="badge badge-code">Ref: CS-58</span>
+      <span class="badge badge-boxes">5 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Dual-Storage Feature Store Architecture</span>
+        <span class="card-tag">Single Source of Truth</span>
+      </div>
+      <p class="def-text">Production ML systems suffer from <strong>training-serving skew</strong> when feature transformations diverge between offline notebooks and online APIs. Modern <strong>Feature Stores</strong> (Feast, Hopsworks) unify feature engineering into a dual-storage paradigm: an <strong>Online Store</strong> (Redis, DynamoDB) for ultra-low-latency sub-5ms key-value point reads during live inference, and an <strong>Offline Store</strong> (Parquet, Iceberg, Delta Lake) for high-throughput batch historical training.</p>
+      <div class="formula-box">
+        $$\text{Dual Storage: } \mathcal{F}(x) \longrightarrow \begin{cases} \text{Online KV (Redis)}: & \text{Latency } \le 5\text{ms}, \; \text{Key: } \langle \text{entity\_id} \rangle \\ \text{Offline Lake (Parquet)}: & \text{Throughput } \ge 10^7 \text{ rows/sec}, \; \text{Audit Trails} \end{cases}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="18" width="60" height="30" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="38" y="32" font-size="7.5" font-weight="bold" text-anchor="middle">Data Sources</text>
+          <text x="38" y="42" font-size="6" fill="#64748b" text-anchor="middle">Stream & Batch</text>
+          <path d="M 70 25 L 105 16" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <path d="M 70 38 L 105 48" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+          <rect x="110" y="6" width="75" height="22" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="147" y="17" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Online Store (Redis)</text>
+          <text x="147" y="25" font-size="6" fill="#059669" text-anchor="middle">&lt; 3ms Point Lookups</text>
+          <rect x="110" y="38" width="75" height="22" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="147" y="49" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Offline Lake (Parquet)</text>
+          <text x="147" y="57" font-size="6" fill="#1e40af" text-anchor="middle">Historical Training</text>
+          <path d="M 188 17 L 210 17" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="215" y="6" width="60" height="22" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="245" y="20" font-size="7" font-weight="bold" fill="#6b21a8" text-anchor="middle">Model Serving</text>
+        </svg>
+        <div class="diagram-caption">Dual-Storage Pipeline Unifying Real-Time Ingestion and Offline Analytics</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> feast <span class="kw">import</span> Entity, Field, FeatureView, FileSource
+<span class="kw">from</span> feast.types <span class="kw">import</span> Int64, Float32
+
+user_entity = <span class="fn">Entity</span>(name=<span class="str">"user_id"</span>, join_keys=[<span class="str">"user_id"</span>])
+user_fv = <span class="fn">FeatureView</span>(
+    name=<span class="str">"user_activity_stats"</span>,
+    entities=[user_entity],
+    schema=[
+        <span class="fn">Field</span>(name=<span class="str">"clicks_last_1h"</span>, dtype=Int64),
+        <span class="fn">Field</span>(name=<span class="str">"avg_spend_30d"</span>, dtype=Float32)
+    ],
+    online=<span class="kw">True</span>, source=batch_source
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Synchronization Drift:</strong> If streaming transformations write exclusively to the online key-value cache while offline batch exports lag by 24 hours, offline training datasets evaluate stale distributions. Enforce dual-write pipelines.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Point-in-Time (AS-OF) Joins</span>
+        <span class="card-tag">Time-Travel Joins</span>
+      </div>
+      <p class="def-text"><strong>Data Leakage</strong> occurs when training datasets join features containing information timestamped after the observation event (e.g. loan default at $T_0$ joined with credit score updated at $T_0 + 3	ext{ days}$). <strong>Point-in-Time Correctness (AS-OF Join)</strong> searches backwards from the observation timestamp, fetching the most recent feature state valid strictly prior to $T_0$.</p>
+      <div class="formula-box">
+        $$\text{AS-OF Join: } \mathcal{F}(e, T_{\text{event}}) = \arg\max_{t \le T_{\text{event}}} \mathcal{F}_{\text{snapshot}}(e, t) \quad (\text{Strictly No Future Knowledge})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="10" y1="35" x2="270" y2="35" stroke="#94a3b8" stroke-width="1.5"/>
+          <text x="260" y="47" font-size="6.5" fill="#64748b">Time</text>
+          <circle cx="50" cy="35" r="4" fill="#3b82f6"/>
+          <text x="50" y="24" font-size="7" fill="#1d4ed8" text-anchor="middle">Feat: $100</text>
+          <circle cx="130" cy="35" r="4" fill="#3b82f6"/>
+          <text x="130" y="24" font-size="7" fill="#1d4ed8" text-anchor="middle">Feat: $250</text>
+          <line x1="175" y1="12" x2="175" y2="52" stroke="#ef4444" stroke-width="2"/>
+          <text x="175" y="8" font-size="7.5" font-weight="bold" fill="#ef4444" text-anchor="middle">Event \(T_0\)</text>
+          <path d="M 170 30 C 155 15, 140 15, 133 22" fill="none" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+          <text x="145" y="10" font-size="6.5" fill="#047857" font-weight="bold">Valid Match</text>
+          <circle cx="220" cy="35" r="4" fill="#94a3b8"/>
+          <text x="220" y="24" font-size="6.5" fill="#94a3b8" text-anchor="middle">Feat: $900 (Leak ✗)</text>
+        </svg>
+        <div class="diagram-caption">Point-in-Time Join Matching Event Observation to Valid Historical State</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> feast <span class="kw">import</span> FeatureStore
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+
+store = <span class="fn">FeatureStore</span>(repo_path=<span class="str">"."</span>)
+<span class="cm"># entity_df containing observation events with exact timestamps</span>
+training_data = store.<span class="fn">get_historical_features</span>(
+    entity_df=events_df,  <span class="cm"># entity_id + event_timestamp</span>
+    features=[<span class="str">"user_activity_stats:clicks_last_1h"</span>, <span class="str">"user_activity_stats:avg_spend_30d"</span>]
+).<span class="fn">to_df</span>()</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Phantom 99% AUC:</strong> Naive left joins without temporal bounds leak future outcomes, resulting in deceptively flawless 0.99 validation AUC that catastrophically collapses to random guessing upon production release.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Streaming Feature Computation</span>
+        <span class="card-tag">Real-Time Processing</span>
+      </div>
+      <p class="def-text">Real-time features capture sub-minute behavioral velocity (e.g. transaction count in last 5 minutes for fraud detection). Event streams ingested from <strong>Apache Kafka</strong> are processed by stateful streaming engines (<strong>Apache Flink</strong>, Spark Structured Streaming) maintaining sliding and tumbling aggregate windows with watermarks to resolve out-of-order delivery.</p>
+      <div class="formula-box">
+        $$\text{Sliding Window: } W(t, \Delta t, S) = \sum_{e_i \in [t - \Delta t, \, t]} \phi(e_i), \quad \text{Watermark: } \tau_{\text{wm}} = \max(t_{\text{event}}) - \delta_{\text{delay}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="14" width="55" height="38" rx="3" fill="#fff7ed" stroke="#d97706" stroke-width="1.2"/>
+          <text x="35" y="28" font-size="7.5" font-weight="bold" fill="#b45309" text-anchor="middle">Apache Kafka</text>
+          <text x="35" y="42" font-size="6.5" fill="#78350f" text-anchor="middle">Partitioned Log</text>
+          <path d="M 68 33 L 95 33" stroke="#d97706" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+          <rect x="100" y="8" width="80" height="48" rx="3" fill="#eff6ff" stroke="#0284c7" stroke-width="1.3"/>
+          <text x="140" y="23" font-size="8" font-weight="bold" fill="#0369a1" text-anchor="middle">Apache Flink</text>
+          <text x="140" y="35" font-size="6.5" fill="#0284c7" text-anchor="middle">Sliding 5m Window</text>
+          <text x="140" y="47" font-size="6" fill="#64748b" text-anchor="middle">Watermark Gate</text>
+          <path d="M 183 23 L 208 17" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <path d="M 183 43 L 208 49" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+          <rect x="210" y="6" width="65" height="22" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="242" y="20" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Redis (Live KV)</text>
+          <rect x="210" y="38" width="65" height="22" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="242" y="52" font-size="7" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Parquet Sink</text>
+        </svg>
+        <div class="diagram-caption">Event-Driven Stream Processing with Watermarked Sliding Window Aggregates</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> pyspark.sql <span class="kw">import</span> functions <span class="kw">as</span> F
+
+<span class="cm"># Watermarked 10-minute sliding window with 2-minute slide</span>
+windowed_counts = (
+    kafka_stream
+    .<span class="fn">withWatermark</span>(<span class="str">"timestamp"</span>, <span class="str">"2 minutes"</span>)
+    .<span class="fn">groupBy</span>(
+        F.<span class="fn">window</span>(<span class="str">"timestamp"</span>, <span class="str">"10 minutes"</span>, <span class="str">"2 minutes"</span>),
+        F.<span class="fn">col</span>(<span class="str">"user_id"</span>)
+    )
+    .<span class="fn">count</span>()
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Aggressive Watermarks:</strong> Setting watermark delays too tight causes legitimate late-arriving mobile transaction events to be permanently dropped, underestimating transaction velocity and blinding fraud models.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Declarative Feature Registries</span>
+        <span class="card-tag">GitOps Feature Store</span>
+      </div>
+      <p class="def-text">Managing features as code enables peer-reviewed feature engineering, CI/CD schema verification, and cross-team asset discovery. <strong>Declarative Feature Registries</strong> store feature metadata: data types, entity keys, source queries, ownership tags, and statistical SLAs. Running `feast apply` synchronizes registry state with underlying storage infrastructure.</p>
+      <div class="formula-box">
+        $$\text{Feature Registry Schema: } \mathcal{R} = \{ \text{Entity}, \, \text{FeatureView}, \, \text{Source}, \, \text{TTL}, \, \text{Owner}, \, \text{Lineage} \}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="15" width="60" height="35" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="38" y="30" font-size="7.5" font-weight="bold" text-anchor="middle">Git Repo</text>
+          <text x="38" y="42" font-size="6.5" fill="#64748b" text-anchor="middle">features.py</text>
+          <path d="M 70 32 L 95 32" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="82" y="26" font-size="6.5" fill="#6366f1">CI Push</text>
+          <rect x="100" y="10" width="80" height="45" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.3"/>
+          <text x="140" y="26" font-size="8" font-weight="bold" fill="#6b21a8" text-anchor="middle">Central Registry</text>
+          <text x="140" y="38" font-size="6.5" fill="#7e22ce" text-anchor="middle">Metadata Catalog</text>
+          <text x="140" y="48" font-size="6" fill="#64748b" text-anchor="middle">feast apply</text>
+          <path d="M 183 32 L 208 32" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="212" y="15" width="60" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="242" y="30" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Redis / Lake</text>
+          <text x="242" y="42" font-size="6.5" fill="#059669" text-anchor="middle">Sync Tables</text>
+        </svg>
+        <div class="diagram-caption">Declarative GitOps Workflow Synchronizing Features to Infrastructure</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Hopsworks declarative feature group definition</span>
+<span class="kw">import</span> hsfs
+
+connection = hsfs.<span class="fn">connection</span>()
+fs = connection.<span class="fn">get_feature_store</span>()
+user_fg = fs.<span class="fn">get_or_create_feature_group</span>(
+    name=<span class="str">"user_embeddings"</span>, version=<span class="num">1</span>,
+    primary_key=[<span class="str">"user_id"</span>], online_enabled=<span class="kw">True</span>
+)
+user_fg.<span class="fn">insert</span>(user_embeddings_df)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Zombie Features:</strong> Unmonitored feature views continue consuming expensive online Redis RAM and ingestion compute cycles indefinitely. Enforce strict TTL and deprecation lifecycles.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Feature Quality & Schema Contracts</span>
+        <span class="card-tag">Data Integrity</span>
+      </div>
+      <p class="def-text">Upstream data bugs propagate silently into model inference failures. <strong>Data Contracts & Quality Assertion Suites</strong> (Great Expectations, Feast expectations) enforce deterministic schema rules before feature ingestion: non-null constraints, bounded numerical ranges ($z \in [0, 100]$), and allowed categorical sets to protect downstream embeddings.</p>
+      <div class="formula-box">
+        $$\text{Contract Gate: } \text{Assert}\left( \text{NullPct}(X_i) = 0 \;\land\; X_i \in [a, b] \;\land\; \text{Card}(X_{\text{cat}}) \le K \right) = \text{True}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="18" width="55" height="30" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="35" y="32" font-size="7" font-weight="bold" text-anchor="middle">Raw Stream</text>
+          <text x="35" y="42" font-size="6" fill="#64748b" text-anchor="middle">Batch Ingest</text>
+          <path d="M 66 33 L 95 33" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="98" y="10" width="85" height="45" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="140" y="25" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Great Expectations</text>
+          <text x="140" y="37" font-size="6.5" fill="#065f46" text-anchor="middle">Schema Gate: Pass ✓</text>
+          <text x="140" y="47" font-size="6" fill="#059669" text-anchor="middle">Range & Null Checks</text>
+          <path d="M 186 23 L 212 16" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="215" y="6" width="58" height="22" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="244" y="20" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Feature Store</text>
+          <path d="M 186 43 L 212 49" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="215" y="38" width="58" height="22" rx="3" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="244" y="52" font-size="7" font-weight="bold" fill="#b91c1c" text-anchor="middle">Dead Letter ✗</text>
+        </svg>
+        <div class="diagram-caption">Validation Gate Quarantining Corrupted Ingestion Batches to Dead-Letter Queue</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> great_expectations <span class="kw">as</span> gx
+
+context = gx.<span class="fn">get_context</span>()
+validator = context.sources.<span class="fn">get_validator</span>(batch_request)
+validator.<span class="fn">expect_column_values_to_not_be_null</span>(<span class="str">"user_id"</span>)
+validator.<span class="fn">expect_column_values_to_be_between</span>(<span class="str">"age"</span>, min_value=<span class="num">18</span>, max_value=<span class="num">120</span>)
+results = validator.<span class="fn">validate</span>()
+<span class="kw">assert</span> results.success, <span class="str">"Data Contract Violation in Feature Ingestion!"</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Silent Categorical Drift:</strong> Upstream systems adding new enum values not present in embedding vocabulary files causes embedding lookups to default to uninitialized zero vectors silently degrading model inference.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-08: DSA — Arrays, Hashing, Stacks, Queues & Searching Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #8b5cf6;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #7c3aed;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f3e8ff;
+      --tag-color: #6b21a8;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #6d28d9, #8b5cf6, #2563eb);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #c4b5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #faf5ff;
+      color: #9333ea;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e9d5ff;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #7e22ce;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #7c3aed !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-08: DSA — Arrays, Hashing, Stacks, Queues & Searching</h1>
+      <div class="sheet-subtitle">Phase 1: Programming & CS Foundations • Contiguous Arrays • Two Pointers • Sliding Window • Monotonic Stacks • Binary Search • Heaps • Sorting</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 1: CS Foundations</span>
+      <span class="badge badge-code">Ref: CS-08</span>
+      <span class="badge badge-boxes">13 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 13 Boxes -->
+  <div class="grid-container">
+    <!-- BOX 01: Array Basics & Memory Geometry -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Array Basics & Memory Geometry</span>
+        <span class="card-tag">Contiguous Buffers</span>
+      </div>
+      <p class="def-text">An <strong>Array</strong> is a contiguous block of uniform memory elements. Random access takes strict $O(1)$ time via pointer arithmetic: $\text{Address}(i) = \text{Base} + i \times \text{sizeof}(\text{Element})$. <strong>Dynamic Arrays</strong> amortize append costs to $O(1)$ by over-allocating buffer capacity by a geometric growth factor (typically $1.5\times$ to $2.0\times$); insertions or deletions at arbitrary index $i$ require shifting elements, incurring $O(N)$ overhead.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="20" width="45" height="32" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="37" y="36" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">arr[0]</text>
+  <text x="37" y="47" font-size="7.5" fill="#64748b" text-anchor="middle">0x1000</text>
+  <rect x="60" y="20" width="45" height="32" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="82" y="36" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">arr[1]</text>
+  <text x="82" y="47" font-size="7.5" fill="#64748b" text-anchor="middle">0x1008</text>
+  <rect x="105" y="20" width="45" height="32" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="127" y="36" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">arr[2]</text>
+  <text x="127" y="47" font-size="7.5" fill="#64748b" text-anchor="middle">0x1010</text>
+  <rect x="150" y="20" width="45" height="32" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="172" y="36" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">arr[3]</text>
+  <text x="172" y="47" font-size="7.5" fill="#64748b" text-anchor="middle">0x1018</text>
+  <rect x="195" y="20" width="70" height="32" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="3,2"/>
+  <text x="230" y="36" font-size="8.5" fill="#64748b" text-anchor="middle">Unallocated</text>
+  <text x="230" y="47" font-size="7.5" fill="#94a3b8" text-anchor="middle">Overhead</text>
+</svg>
+        <div class="diagram-caption">Contiguous Memory Addressing & Buffer Over-allocation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Dynamic array operations & in-place mutation</span>
+arr = [<span class="num">10</span>, <span class="num">20</span>, <span class="num">30</span>, <span class="num">40</span>]
+arr.<span class="fn">append</span>(<span class="num">50</span>)      <span class="cm"># O(1) Amortized</span>
+val = arr[<span class="num">2</span>]        <span class="cm"># O(1) Random access via pointer math</span>
+arr.<span class="fn">insert</span>(<span class="num">1</span>, <span class="num">15</span>)   <span class="cm"># O(N) Shifts elements right</span>
+arr.<span class="fn">pop</span>(<span class="num">1</span>)          <span class="cm"># O(N) Shifts elements left</span>
+arr.<span class="fn">reverse</span>()       <span class="cm"># O(N) In-place two-pointer swap</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Slicing Creates Shallow Copies:</strong> Python list slicing <code>sub = arr[1:4]</code> allocates a new list and copies pointer references in $O(K)$ time. It does NOT create a view. Modifying <code>sub</code> does not affect <code>arr</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Two Pointers Paradigm -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Two Pointers Paradigm</span>
+        <span class="card-tag">Linear Optimization</span>
+      </div>
+      <p class="def-text">The <strong>Two Pointers</strong> pattern reduces nested $O(N^2)$ iterations to $O(N)$ linear scans across sorted sequences. <strong>Opposite-direction pointers</strong> (left and right converging inward) solve Two-Sum on sorted arrays, palindrome validation, and Container With Most Water. <strong>Same-direction pointers</strong> (fast and slow runners) solve Floyd's Cycle Detection and in-place element deduplication.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="25" y="22" width="35" height="28" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+  <text x="42" y="38" font-size="9" font-weight="bold" fill="#065f46" text-anchor="middle">L &rarr;</text>
+  <rect x="65" y="22" width="32" height="28" rx="2" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="81" y="38" font-size="8.5" fill="#475569" text-anchor="middle">3</text>
+  <rect x="102" y="22" width="32" height="28" rx="2" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="118" y="38" font-size="8.5" fill="#475569" text-anchor="middle">7</text>
+  <rect x="139" y="22" width="32" height="28" rx="2" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="155" y="38" font-size="8.5" fill="#475569" text-anchor="middle">11</text>
+  <rect x="176" y="22" width="32" height="28" rx="2" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="192" y="38" font-size="8.5" fill="#475569" text-anchor="middle">15</text>
+  <rect x="213" y="22" width="35" height="28" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+  <text x="230" y="38" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">&larr; R</text>
+  <text x="136" y="62" font-size="8" fill="#64748b" text-anchor="middle">If sum &gt; target &rarr; R -= 1; If sum &lt; target &rarr; L += 1</text>
+</svg>
+        <div class="diagram-caption">Converging Inward Pointer Search on Sorted Array</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">two_sum_sorted</span>(nums: <span class="type">list</span>[<span class="type">int</span>], target: <span class="type">int</span>) -&gt; <span class="type">list</span>[<span class="type">int</span>]:
+    left, right = <span class="num">0</span>, <span class="fn">len</span>(nums) - <span class="num">1</span>
+    <span class="kw">while</span> left &lt; right:
+        curr = nums[left] + nums[right]
+        <span class="kw">if</span> curr == target:
+            <span class="kw">return</span> [left, right]
+        <span class="kw">elif</span> curr &lt; target:
+            left += <span class="num">1</span>   <span class="cm"># Increase sum</span>
+        <span class="kw">else</span>:
+            right -= <span class="num">1</span>  <span class="cm"># Decrease sum</span>
+    <span class="kw">return</span> []</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Floyd's Cycle Proof:</strong> In Floyd's fast/slow cycle detection: once fast ($2\times$) meets slow ($1\times$), moving slow back to head and advancing both at $1\times$ guarantees meeting exactly at the cycle entrance.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Sliding Window Architecture -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Sliding Window Architecture</span>
+        <span class="card-tag">Subarray Scans</span>
+      </div>
+      <p class="def-text">The <strong>Sliding Window</strong> pattern maintains an active contiguous subarray/substring state bounded by left and right indices. <strong>Fixed-size windows</strong> shift forward by adding $R$ and dropping $L$ in $O(1)$. <strong>Dynamic variable-size windows</strong> expand $R$ to explore valid candidates and contract $L$ to restore constraints, processing $N$ elements in amortized $O(N)$ linear time.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="250" height="40" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="65" y="12" width="120" height="46" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" stroke-dasharray="4,2"/>
+  <text x="75" y="32" font-size="8" font-weight="bold" fill="#1e40af">L</text>
+  <text x="175" y="32" font-size="8" font-weight="bold" fill="#1e40af">R</text>
+  <text x="125" y="38" font-size="9" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Active Window State</text>
+  <text x="125" y="50" font-size="7.5" fill="#64748b" text-anchor="middle">Expand R &rarr; / Shrink L &rarr;</text>
+</svg>
+        <div class="diagram-caption">Dynamic Window Boundary Expansion and Contraction</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Longest substring without duplicate characters</span>
+<span class="kw">def</span> <span class="fn">length_of_longest_substring</span>(s: <span class="type">str</span>) -&gt; <span class="type">int</span>:
+    seen, left, max_len = {}, <span class="num">0</span>, <span class="num">0</span>
+    <span class="kw">for</span> right, ch <span class="kw">in</span> <span class="fn">enumerate</span>(s):
+        <span class="kw">if</span> ch <span class="kw">in</span> seen <span class="kw">and</span> seen[ch] &gt;= left:
+            left = seen[ch] + <span class="num">1</span>  <span class="cm"># Fast-forward L</span>
+        seen[ch] = right
+        max_len = <span class="fn">max</span>(max_len, right - left + <span class="num">1</span>)
+    <span class="kw">return</span> max_len</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Amortized Complexity:</strong> Even though there is a nested while loop to shrink $L$, both $L$ and $R$ increment monotonically at most $N$ times. Total operations are bounded strictly by $2N \implies O(N)$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Prefix Sum & 2D Inclusion-Exclusion -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Prefix Sum & 2D Inclusion-Exclusion</span>
+        <span class="card-tag">Range Queries</span>
+      </div>
+      <p class="def-text">A <strong>Prefix Sum</strong> array pre-computes cumulative sums in $O(N)$ time so that any range sum query over $[i, j]$ resolves in $O(1)$: $\text{Sum}(i, j) = P[j+1] - P[i]$. In 2D matrices, the principle of <strong>Inclusion-Exclusion</strong> enables $O(1)$ submatrix sum queries: $\text{Area} = P[r_2][c_2] - P[r_1-1][c_2] - P[r_2][c_1-1] + P[r_1-1][c_1-1]$.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="15" width="105" height="45" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="72" y="32" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">P[j] = &Sigma; arr[0..j]</text>
+  <text x="72" y="48" font-size="8" fill="#2563eb" text-anchor="middle">Range = P[j] - P[i-1]</text>
+  <path d="M 130 37 L 160 37" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="165" y="15" width="95" height="45" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="212" y="32" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">2D Inclusion/Exclusion</text>
+  <text x="212" y="48" font-size="8" fill="#047857" text-anchor="middle">4 Corner Lookups</text>
+</svg>
+        <div class="diagram-caption">1D and 2D Prefix Sum Subarray Range Queries</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">PrefixSum1D</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, nums: <span class="type">list</span>[<span class="type">int</span>]):
+        self.p = [<span class="num">0</span>] * (<span class="fn">len</span>(nums) + <span class="num">1</span>)
+        <span class="kw">for</span> i, x <span class="kw">in</span> <span class="fn">enumerate</span>(nums):
+            self.p[i + <span class="num">1</span>] = self.p[i] + x
+
+    <span class="kw">def</span> <span class="fn">range_sum</span>(self, left: <span class="type">int</span>, right: <span class="type">int</span>) -&gt; <span class="type">int</span>:
+        <span class="kw">return</span> self.p[right + <span class="num">1</span>] - self.p[left]  <span class="cm"># O(1)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Zero-Padding Boundary Guard:</strong> Always allocate prefix sum arrays with size $N+1$ initialized with $P[0] = 0$. This eliminates boundary branch checks when computing range sums starting at index 0.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Binary Search & Predicate Space -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Binary Search & Predicate Space</span>
+        <span class="card-tag">Divide & Conquer</span>
+      </div>
+      <p class="def-text"><strong>Binary Search</strong> halves the search space at each comparison step, achieving $O(\log N)$ time on sorted arrays. Beyond discrete keys, binary search applies to <strong>monotonic predicate spaces</strong> $f(x) \in \{0, 1\}$ to find boundary transition points (e.g. capacity minimization, root finding). Python's <code>bisect_left</code> and <code>bisect_right</code> locate insertion bounds.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="20" width="75" height="30" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="52" y="38" font-size="8" fill="#64748b" text-anchor="middle">low &rarr; mid-1</text>
+  <rect x="95" y="16" width="90" height="38" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="140" y="33" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">mid = low + (h-l)//2</text>
+  <text x="140" y="46" font-size="7.5" fill="#3b82f6" text-anchor="middle">Target Comparison</text>
+  <rect x="190" y="20" width="75" height="30" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="227" y="38" font-size="8" fill="#64748b" text-anchor="middle">mid+1 &rarr; high</text>
+</svg>
+        <div class="diagram-caption">Logarithmic Search Space Halving at Pivot Mid</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">binary_search</span>(arr: <span class="type">list</span>[<span class="type">int</span>], target: <span class="type">int</span>) -&gt; <span class="type">int</span>:
+    low, high = <span class="num">0</span>, <span class="fn">len</span>(arr) - <span class="num">1</span>
+    <span class="kw">while</span> low &lt;= high:
+        mid = low + (high - low) // <span class="num">2</span>  <span class="cm"># Avoids int overflow</span>
+        <span class="kw">if</span> arr[mid] == target:
+            <span class="kw">return</span> mid
+        <span class="kw">elif</span> arr[mid] &lt; target:
+            low = mid + <span class="num">1</span>
+        <span class="kw">else</span>:
+            high = mid - <span class="num">1</span>
+    <span class="kw">return</span> -<span class="num">1</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Avoid Mid Integer Overflow:</strong> Writing <code>(low + high) // 2</code> overflows fixed-width 32-bit integers in languages like C/Java when $(low + high) > 2^{31}-1$. The robust pattern is <code>low + (high - low) // 2</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: HashMap Architecture & Patterns -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> HashMap Architecture & Patterns</span>
+        <span class="card-tag">Hash Tables</span>
+      </div>
+      <p class="def-text">A <strong>HashMap</strong> maps keys to bucket slots via a hash function, delivering $O(1)$ expected time for insertions, lookups, and deletions. Collisions are handled via separate chaining (linked lists / red-black trees) or open addressing. Classic interview patterns: Two-Sum complement lookup, frequency counters, and canonical signature grouping (e.g. Anagram sorting).</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="65" height="42" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="47" y="32" font-size="8" fill="#64748b" text-anchor="middle">Key: "apple"</text>
+  <text x="47" y="47" font-size="8.5" font-weight="bold" fill="#334155" text-anchor="middle">hash(key)</text>
+  <path d="M 80 36 L 115 36" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="120" y="12" width="60" height="48" rx="4" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="150" y="28" font-size="8" fill="#1e40af" text-anchor="middle">Bucket Slot</text>
+  <text x="150" y="44" font-size="9" font-weight="bold" fill="#1e40af" text-anchor="middle">Index 4</text>
+  <path d="M 180 36 L 210 36" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+  <rect x="215" y="15" width="50" height="42" rx="4" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="240" y="32" font-size="8" fill="#065f46" text-anchor="middle">Node Val</text>
+  <text x="240" y="47" font-size="9" font-weight="bold" fill="#065f46" text-anchor="middle">42</text>
+</svg>
+        <div class="diagram-caption">Key Hashing, Bucket Indexing and Node Chaining</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> collections <span class="kw">import</span> defaultdict
+
+<span class="cm"># Group anagrams via character tuple signature</span>
+<span class="kw">def</span> <span class="fn">group_anagrams</span>(strs: <span class="type">list</span>[<span class="type">str</span>]) -&gt; <span class="type">list</span>[<span class="type">list</span>[<span class="type">str</span>]]:
+    groups = <span class="fn">defaultdict</span>(<span class="type">list</span>)
+    <span class="kw">for</span> s <span class="kw">in</span> strs:
+        key = <span class="fn">tuple</span>(<span class="fn">sorted</span>(s))  <span class="cm"># Canonical signature</span>
+        groups[key].<span class="fn">append</span>(s)
+    <span class="kw">return</span> <span class="fn">list</span>(groups.<span class="fn">values</span>())</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Hash Table Invariant:</strong> Keys in hash tables MUST be immutable. If a mutable key (like a list) is mutated while stored in a hash table, its hash value changes, making it permanently unfindable!</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: HashSet & Existence Patterns -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> HashSet & Existence Patterns</span>
+        <span class="card-tag">Set Invariants</span>
+      </div>
+      <p class="def-text">A <strong>HashSet</strong> implements a mathematical set backed by a hash table, maintaining strictly unique keys with $O(1)$ average membership testing (<code>x in s</code>). Key patterns include Duplicate Detection, Set Intersection/Union in $O(N)$, and the canonical <strong>Longest Consecutive Sequence</strong> problem resolved in $O(N)$ time by checking sequence anchors.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="115" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="72" y="32" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Sequence Start Anchor</text>
+  <text x="72" y="47" font-size="8" fill="#2563eb" text-anchor="middle">if num - 1 not in set:</text>
+  <path d="M 130 37 L 160 37" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+  <rect x="165" y="15" width="100" height="45" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="215" y="32" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Forward Streak</text>
+  <text x="215" y="47" font-size="8" fill="#047857" text-anchor="middle">while num + len in set:</text>
+</svg>
+        <div class="diagram-caption">Anchor Identification for Longest Consecutive Sequence</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">longest_consecutive</span>(nums: <span class="type">list</span>[<span class="type">int</span>]) -&gt; <span class="type">int</span>:
+    num_set = <span class="fn">set</span>(nums)
+    max_streak = <span class="num">0</span>
+    <span class="kw">for</span> x <span class="kw">in</span> num_set:
+        <span class="cm"># Only start counting if x is the beginning of a sequence</span>
+        <span class="kw">if</span> (x - <span class="num">1</span>) <span class="kw">not in</span> num_set:
+            curr, streak = x, <span class="num">1</span>
+            <span class="kw">while</span> (curr + <span class="num">1</span>) <span class="kw">in</span> num_set:
+                curr += <span class="num">1</span>
+                streak += <span class="num">1</span>
+            max_streak = <span class="fn">max</span>(max_streak, streak)
+    <span class="kw">return</span> max_streak</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Strict Linear Time Guarantee:</strong> The condition <code>(x - 1) not in num_set</code> guarantees each number is visited inside the inner while loop at most once, maintaining $O(N)$ total time complexity.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Monotonic Stack Pattern -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Monotonic Stack Pattern</span>
+        <span class="card-tag">Linear Optimization</span>
+      </div>
+      <p class="def-text">A <strong>Monotonic Stack</strong> maintains its elements strictly in increasing or decreasing order. When encountering a new candidate that violates the monotonicity invariant, existing elements are repeatedly popped and resolved. Classic applications: <strong>Next Greater Element</strong>, <strong>Daily Temperatures</strong>, and <strong>Largest Rectangle in Histogram</strong> in $O(N)$ linear time.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="40" height="45" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="20" y="42" width="30" height="15" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="35" y="53" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">73</text>
+  <rect x="20" y="24" width="30" height="15" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="35" y="35" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">74</text>
+  <path d="M 65 37 L 110 37" stroke="#ef4444" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="87" y="30" font-size="7.5" font-weight="bold" fill="#ef4444" text-anchor="middle">75 Arrives</text>
+  <text x="87" y="50" font-size="7" fill="#64748b" text-anchor="middle">Pops 74, 73</text>
+  <rect x="120" y="15" width="145" height="45" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="192" y="32" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Resolved Boundaries</text>
+  <text x="192" y="46" font-size="8" fill="#047857" text-anchor="middle">Span = curr_idx - popped_idx</text>
+</svg>
+        <div class="diagram-caption">Monotonic Stack Element Eviction and Resolution</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Next greater element index distance in O(N)</span>
+<span class="kw">def</span> <span class="fn">daily_temperatures</span>(temps: <span class="type">list</span>[<span class="type">int</span>]) -&gt; <span class="type">list</span>[<span class="type">int</span>]:
+    ans = [<span class="num">0</span>] * <span class="fn">len</span>(temps)
+    stack = []  <span class="cm"># Stores indices: decreasing temperature</span>
+    <span class="kw">for</span> i, t <span class="kw">in</span> <span class="fn">enumerate</span>(temps):
+        <span class="kw">while</span> stack <span class="kw">and</span> temps[stack[-<span class="num">1</span>]] &lt; t:
+            prev_idx = stack.<span class="fn">pop</span>()
+            ans[prev_idx] = i - prev_idx
+        stack.<span class="fn">append</span>(i)
+    <span class="kw">return</span> ans</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>O(N) Amortized Proof:</strong> Every index is pushed onto the stack exactly once and popped at most once. Total push and pop operations cannot exceed $2N \implies O(N)$ time.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Stack Basics & Parser Machines -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Stack Basics & Parser Machines</span>
+        <span class="card-tag">LIFO Architecture</span>
+      </div>
+      <p class="def-text">A <strong>Stack</strong> is a Last-In, First-Out (LIFO) abstract data type supporting $O(1)$ <code>push()</code>, <code>pop()</code>, and <code>peek()</code>. Stacks model recursive function call stacks, arithmetic expression parsers (Shunting-Yard algorithm, Reverse Polish Notation), and nested delimiter matching (Valid Parentheses). Python's standard <code>list</code> serves as an optimal stack via <code>append()</code> and <code>pop()</code>.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="30" y="10" width="70" height="55" fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="0,70,70,70"/>
+  <rect x="35" y="44" width="60" height="16" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="65" y="56" font-size="8" fill="#1e40af" text-anchor="middle">Bottom: '('</text>
+  <rect x="35" y="24" width="60" height="16" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="65" y="36" font-size="8" fill="#1e40af" text-anchor="middle">Middle: '['</text>
+  <rect x="35" y="4" width="60" height="16" rx="2" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="65" y="16" font-size="8" font-weight="bold" fill="#1e3a8a" text-anchor="middle">Top: '{'</text>
+  <path d="M 120 12 L 155 12" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="137" y="8" font-size="7.5" fill="#2563eb" text-anchor="middle">LIFO Pop</text>
+  <rect x="165" y="15" width="100" height="45" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="215" y="32" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Matching Bracket</text>
+  <text x="215" y="46" font-size="8" fill="#047857" text-anchor="middle">'}' matches '{'</text>
+</svg>
+        <div class="diagram-caption">LIFO Push/Pop Buffer & Delimiter Parsing</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">is_valid_parentheses</span>(s: <span class="type">str</span>) -&gt; <span class="type">bool</span>:
+    mapping = {<span class="str">')'</span>: <span class="str">'('</span>, <span class="str">'}'</span>: <span class="str">'{'</span>, <span class="str">']'</span>: <span class="str">'['</span>}
+    stack = []
+    <span class="kw">for</span> char <span class="kw">in</span> s:
+        <span class="kw">if</span> char <span class="kw">in</span> mapping:
+            top = stack.<span class="fn">pop</span>() <span class="kw">if</span> stack <span class="kw">else</span> <span class="str">'#'</span>
+            <span class="kw">if</span> mapping[char] != top:
+                <span class="kw">return False</span>
+        <span class="kw">else</span>:
+            stack.<span class="fn">append</span>(char)
+    <span class="kw">return</span> <span class="kw">not</span> stack</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Stack vs Deque Performance:</strong> Do not import <code>collections.deque</code> solely for a stack! Python's built-in <code>list</code> has superior cache locality and lower memory overhead for pure LIFO operations.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Queue & Deque Architecture -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Queue & Deque Architecture</span>
+        <span class="card-tag">FIFO & Buffers</span>
+      </div>
+      <p class="def-text">A <strong>Queue</strong> provides First-In, First-Out (FIFO) semantics, serving as the backbone for Breadth-First Search (BFS) and task schedulers. A <strong>Deque</strong> (Double-Ended Queue) allows $O(1)$ push/pop at both ends. Using a monotonic deque solves the <strong>Sliding Window Maximum</strong> problem in strict $O(N)$ time by discarding dominated elements from the back.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 15 37 L 40 37" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+  <text x="25" y="30" font-size="7.5" fill="#047857">push</text>
+  <rect x="45" y="18" width="190" height="38" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <rect x="52" y="24" width="38" height="26" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="71" y="40" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">Rear</text>
+  <rect x="120" y="24" width="38" height="26" rx="2" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="139" y="40" font-size="8" fill="#475569" text-anchor="middle">...</text>
+  <rect x="190" y="24" width="38" height="26" rx="2" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="209" y="40" font-size="8" font-weight="bold" fill="#065f46" text-anchor="middle">Front</text>
+  <path d="M 240 37 L 265 37" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="252" y="30" font-size="7.5" fill="#1e40af">popleft</text>
+</svg>
+        <div class="diagram-caption">FIFO Double-Ended Queue (collections.deque)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> collections <span class="kw">import</span> deque
+
+<span class="cm"># Sliding window maximum in O(N) using monotonic deque</span>
+<span class="kw">def</span> <span class="fn">max_sliding_window</span>(nums: <span class="type">list</span>[<span class="type">int</span>], k: <span class="type">int</span>) -&gt; <span class="type">list</span>[<span class="type">int</span>]:
+    dq, ans = <span class="fn">deque</span>(), []
+    <span class="kw">for</span> i, x <span class="kw">in</span> <span class="fn">enumerate</span>(nums):
+        <span class="cm"># Evict expired indices outside window [i-k+1, i]</span>
+        <span class="kw">if</span> dq <span class="kw">and</span> dq[<span class="num">0</span>] &lt;= i - k:
+            dq.<span class="fn">popleft</span>()
+        <span class="cm"># Evict smaller elements from back</span>
+        <span class="kw">while</span> dq <span class="kw">and</span> nums[dq[-<span class="num">1</span>]] &lt; x:
+            dq.<span class="fn">pop</span>()
+        dq.<span class="fn">append</span>(i)
+        <span class="kw">if</span> i &gt;= k - <span class="num">1</span>:
+            ans.<span class="fn">append</span>(nums[dq[<span class="num">0</span>]])
+    <span class="kw">return</span> ans</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>List pop(0) is O(N) Anti-Pattern:</strong> Never write <code>queue.pop(0)</code> on a standard list! It shifts all remaining $N-1$ elements in memory, degenerating your algorithm to $O(N^2)$. Always use <code>collections.deque.popleft()</code> for guaranteed $O(1)$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Binary Heap & Priority Queue -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Binary Heap & Priority Queue</span>
+        <span class="card-tag">Tree Invariants</span>
+      </div>
+      <p class="def-text">A <strong>Binary Heap</strong> is a complete binary tree serialized into an array: for node at index $i$, $\text{Parent} = \lfloor(i-1)/2\rfloor$, $\text{Left} = 2i+1$, $\text{Right} = 2i+2$. In a min-heap, $\text{Parent} \le \text{Children}$. <code>heapify()</code> builds a heap in linear $O(N)$ time. <code>heappush()</code> and <code>heappop()</code> maintain tree invariants via sift-up and sift-down in $O(\log N)$.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="140" cy="18" r="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+  <text x="140" y="22" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">10 (0)</text>
+  <line x1="130" y1="26" x2="80" y2="44" stroke="#64748b" stroke-width="1.2"/>
+  <line x1="150" y1="26" x2="200" y2="44" stroke="#64748b" stroke-width="1.2"/>
+  <circle cx="80" cy="50" r="12" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="80" y="54" font-size="8" font-weight="bold" fill="#334155" text-anchor="middle">20 (1)</text>
+  <circle cx="200" cy="50" r="12" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="200" y="54" font-size="8" font-weight="bold" fill="#334155" text-anchor="middle">30 (2)</text>
+  <text x="140" y="70" font-size="7.5" fill="#64748b" text-anchor="middle">Array Serialized: [10, 20, 30]</text>
+</svg>
+        <div class="diagram-caption">Complete Binary Min-Heap Array Index Serialization</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> heapq
+
+nums = [<span class="num">50</span>, <span class="num">20</span>, <span class="num">40</span>, <span class="num">10</span>, <span class="num">30</span>]
+heapq.<span class="fn">heapify</span>(nums)            <span class="cm"># O(N) In-place linear build</span>
+heapq.<span class="fn">heappush</span>(nums, <span class="num">15</span>)       <span class="cm"># O(log N) Sift-up</span>
+smallest = heapq.<span class="fn">heappop</span>(nums) <span class="cm"># O(log N) Sift-down (returns 10)</span>
+
+<span class="cm"># Max-Heap trick: negate keys</span>
+max_heap = [-x <span class="kw">for</span> x <span class="kw">in</span> [<span class="num">10</span>, <span class="num">50</span>, <span class="num">30</span>]]
+heapq.<span class="fn">heapify</span>(max_heap)
+largest = -heapq.<span class="fn">heappop</span>(max_heap)  <span class="cm"># 50</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Why Heapify is O(N):</strong> Building a heap bottom-up via <code>heapify()</code> takes $O(N)$ because the majority of nodes are leaves with height 0 (zero sifts). Mathematically: $\sum_{h=0}^{\log N} \frac{N}{2^{h+1}} \cdot O(h) = O(N)$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Sorting Algorithms Benchmark -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Sorting Algorithms Benchmark</span>
+        <span class="card-tag">Algorithmic Bounds</span>
+      </div>
+      <p class="def-text">Comparison-based sorting has a proven theoretical lower bound of $\Omega(N \log N)$ operations. <strong>Merge Sort</strong> offers stable $O(N \log N)$ worst-case at the expense of $O(N)$ auxiliary memory. <strong>Quick Sort</strong> operates in-place ($O(1)$ extra space) with $O(N \log N)$ average time, but degrades to $O(N^2)$ without randomized pivots. <strong>Timsort</strong> exploits pre-sorted runs.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+  <rect x="90" y="8" width="100" height="18" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="140" y="20" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">[4, 2, 7, 1, 9, 3]</text>
+  <line x1="120" y1="26" x2="65" y2="38" stroke="#3b82f6"/>
+  <line x1="160" y1="26" x2="215" y2="38" stroke="#3b82f6"/>
+  <rect x="30" y="38" width="70" height="16" rx="2" fill="#f8fafc" stroke="#64748b"/>
+  <text x="65" y="49" font-size="7.5" fill="#334155" text-anchor="middle">[4, 2, 7]</text>
+  <rect x="180" y="38" width="70" height="16" rx="2" fill="#f8fafc" stroke="#64748b"/>
+  <text x="215" y="49" font-size="7.5" fill="#334155" text-anchor="middle">[1, 9, 3]</text>
+  <text x="140" y="66" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Divide &rarr; Sort Leaves &rarr; Merge Back in O(N log N)</text>
+</svg>
+        <div class="diagram-caption">Merge Sort Divide-and-Conquer Recursion Tree</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># In-place Quickselect for K-th largest in O(N) average</span>
+<span class="kw">def</span> <span class="fn">quickselect</span>(arr: <span class="type">list</span>[<span class="type">int</span>], k: <span class="type">int</span>) -&gt; <span class="type">int</span>:
+    pivot = arr[-<span class="num">1</span>]
+    left = [x <span class="kw">for</span> x <span class="kw">in</span> arr <span class="kw">if</span> x &gt; pivot]
+    mid  = [x <span class="kw">for</span> x <span class="kw">in</span> arr <span class="kw">if</span> x == pivot]
+    right = [x <span class="kw">for</span> x <span class="kw">in</span> arr <span class="kw">if</span> x &lt; pivot]
+    <span class="kw">if</span> k &lt;= <span class="fn">len</span>(left):
+        <span class="kw">return</span> <span class="fn">quickselect</span>(left, k)
+    <span class="kw">elif</span> k &lt;= <span class="fn">len</span>(left) + <span class="fn">len</span>(mid):
+        <span class="kw">return</span> pivot
+    <span class="kw">else</span>:
+        <span class="kw">return</span> <span class="fn">quickselect</span>(right, k - <span class="fn">len</span>(left) - <span class="fn">len</span>(mid))</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Non-Comparison Linear Sorts:</strong> When sorting bounded integers (e.g. range $[0, K]$), <strong>Counting Sort</strong> and <strong>Radix Sort</strong> bypass the $\Omega(N \log N)$ comparison barrier, achieving $O(N + K)$ linear runtime.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Comprehensive Complexity Matrix -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Comprehensive Complexity Matrix</span>
+        <span class="card-tag">Big-O Reference</span>
+      </div>
+      <p class="def-text">Algorithmic complexity quantifies computational scalability as problem size $N \to \infty$. Understanding worst-case versus average-case tradeoffs across data structures is essential for systems design and competitive programming.</p>
+      
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+  <line x1="20" y1="75" x2="260" y2="75" stroke="#cbd5e1" stroke-width="1.5"/>
+  <line x1="20" y1="75" x2="20" y2="10" stroke="#cbd5e1" stroke-width="1.5"/>
+  <line x1="20" y1="70" x2="260" y2="70" stroke="#10b981" stroke-width="2"/>
+  <text x="245" y="66" font-size="7" fill="#065f46">O(1)</text>
+  <path d="M 20 75 Q 80 58 260 52" fill="none" stroke="#3b82f6" stroke-width="2"/>
+  <text x="245" y="48" font-size="7" fill="#1e40af">O(log N)</text>
+  <line x1="20" y1="75" x2="220" y2="25" stroke="#8b5cf6" stroke-width="2"/>
+  <text x="215" y="22" font-size="7" fill="#7c3aed">O(N)</text>
+  <path d="M 20 75 Q 120 70 180 15" fill="none" stroke="#f59e0b" stroke-width="2"/>
+  <text x="175" y="12" font-size="7" fill="#b45309">O(N log N)</text>
+  <path d="M 20 75 Q 60 70 90 12" fill="none" stroke="#ef4444" stroke-width="2"/>
+  <text x="85" y="10" font-size="7" fill="#b91c1c">O(N²)</text>
+</svg>
+        <div class="diagram-caption">Big-O Time Complexity Growth Trajectories</div>
+      </div>
+      <div style="background:var(--code-bg); border:1px solid #e4e4e7; border-radius:6px; padding:6px; overflow-x:auto;">
+        <table class="compact-table">
+  <thead>
+    <tr><th>Structure</th><th>Access</th><th>Search</th><th>Insert</th><th>Delete</th><th>Space</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Array</td><td>O(1)</td><td>O(N)</td><td>O(N)</td><td>O(N)</td><td>O(N)</td></tr>
+    <tr><td>Hash Table</td><td>N/A</td><td>O(1) avg</td><td>O(1) avg</td><td>O(1) avg</td><td>O(N)</td></tr>
+    <tr><td>Binary Heap</td><td>N/A</td><td>O(N)</td><td>O(log N)</td><td>O(log N)</td><td>O(N)</td></tr>
+    <tr><td>Balanced BST</td><td>O(log N)</td><td>O(log N)</td><td>O(log N)</td><td>O(log N)</td><td>O(N)</td></tr>
+  </tbody>
+</table>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>The 10^8 Operations Benchmark:</strong> In modern computing, standard CPU cores execute approximately $10^7$ to $10^8$ basic operations per second. For $N = 10^5$, an $O(N^2)$ algorithm ($10^{10}$ ops) causes Time Limit Exceeded (TLE); an $O(N \log N)$ algorithm ($1.6 \times 10^6$ ops) finishes in ~20ms.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

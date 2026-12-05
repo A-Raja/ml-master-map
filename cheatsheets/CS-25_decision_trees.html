@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-25: Decision Trees Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #16a34a; /* Classical ML Green Accent */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #15803d;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f0fdf4;
+      --tag-color: #166534;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #166534, #16a34a, #0d9488);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #16a34a;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #86efac;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #f0fdf4;
+      color: #16a34a;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #bbf7d0;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #166534;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #16a34a !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#16a34a" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-25: Decision Trees Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 4: Classical Machine Learning • CART Algorithm • Entropy & Gini • Information Gain • Pruning & Regularization • Scikit-Learn</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 4: Classical ML</span>
+      <span class="badge badge-code">Ref: CS-25 / ML-06</span>
+      <span class="badge badge-boxes">15 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 15 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Tree Architecture & Recursive Binary Splitting -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Architecture & Recursive Binary Splitting</span>
+        <span class="card-tag">Tree Foundations</span>
+      </div>
+      <p class="def-text">
+        A <strong>Decision Tree</strong> is a hierarchical directed acyclic graph composed of a single <em>Root node</em>, internal <em>Decision nodes</em>, and terminal <em>Leaf nodes</em>. The space partitioning is strictly axis-aligned: each internal node executes an orthogonal test condition $x_j \le t$, recursively bisecting the feature domain $\mathbb{R}^d$ into non-overlapping hyper-rectangles $R_m$. The <strong>CART</strong> (Classification and Regression Trees) algorithm utilizes a greedy top-down recursive binary splitting strategy.
+      </p>
+      <div class="formula-box">
+        $$R_1 = \{X \mid x_1 \le t_1, x_2 \le t_2\}, \quad \hat{y}(x \in R_m) = \text{mode}(y_{i \in R_m}) \text{ or } \frac{1}{|R_m|}\sum_{i \in R_m} y_i$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 90" width="100%" height="80" xmlns="http://www.w3.org/2000/svg">
+          <!-- Left: Binary Tree Structure -->
+          <!-- Root -->
+          <rect x="25" y="8" width="55" height="20" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2"/>
+          <text x="52" y="21" fill="#166534" font-size="7.5" font-weight="bold" text-anchor="middle">X₁ ≤ 3.5</text>
+          <!-- Branches from Root -->
+          <line x1="40" y1="28" x2="25" y2="45" stroke="#64748b" stroke-width="1.2"/>
+          <line x1="65" y1="28" x2="80" y2="45" stroke="#64748b" stroke-width="1.2"/>
+          <!-- Child Node & Leaf -->
+          <rect x="5" y="45" width="40" height="18" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="25" y="57" fill="#1d4ed8" font-size="7" font-weight="bold" text-anchor="middle">Leaf 1</text>
+          <rect x="60" y="45" width="48" height="18" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2"/>
+          <text x="84" y="57" fill="#166534" font-size="7" font-weight="bold" text-anchor="middle">X₂ ≤ 6.0</text>
+          <line x1="72" y1="63" x2="60" y2="74" stroke="#64748b" stroke-width="1.2"/>
+          <line x1="96" y1="63" x2="108" y2="74" stroke="#64748b" stroke-width="1.2"/>
+          <rect x="45" y="74" width="30" height="14" rx="2" fill="#ecfdf5" stroke="#059669" stroke-width="1"/>
+          <text x="60" y="84" fill="#065f46" font-size="6.5" text-anchor="middle">Leaf 2</text>
+          <rect x="95" y="74" width="30" height="14" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="110" y="84" fill="#1d4ed8" font-size="6.5" text-anchor="middle">Leaf 3</text>
+          <!-- Right: 2D Space Partitioning -->
+          <rect x="150" y="10" width="115" height="70" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+          <!-- X1 split line -->
+          <line x1="195" y1="10" x2="195" y2="80" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="195" y="7" fill="#ef4444" font-size="7.5" font-weight="bold" text-anchor="middle">X₁ = 3.5</text>
+          <!-- X2 split line in right region -->
+          <line x1="195" y1="48" x2="265" y2="48" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="230" y="44" fill="#3b82f6" font-size="7" font-weight="bold">X₂ = 6.0</text>
+          <!-- Region Labels -->
+          <text x="172" y="46" fill="#1d4ed8" font-size="8" font-weight="bold" text-anchor="middle">R₁ (Leaf 1)</text>
+          <text x="230" y="30" fill="#065f46" font-size="7.5" font-weight="bold" text-anchor="middle">R₂ (Leaf 2)</text>
+          <text x="230" y="66" fill="#1d4ed8" font-size="7.5" font-weight="bold" text-anchor="middle">R₃ (Leaf 3)</text>
+        </svg>
+        <div class="diagram-caption">Binary Tree Graph (Left) and Corresponding Axis-Aligned 2D Rectangles (Right)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.tree <span class="kw">import</span> DecisionTreeClassifier
+
+clf = <span class="fn">DecisionTreeClassifier</span>(max_depth=<span class="num">3</span>, random_state=<span class="num">42</span>)
+clf.<span class="fn">fit</span>(X_train, y_train)
+
+<span class="cm"># Inspect underlying tree array data structures</span>
+tree_ = clf.tree_
+<span class="fn">print</span>(f<span class="str">"Node count: {tree_.node_count}, Features: {tree_.feature}"</span>)
+<span class="fn">print</span>(f<span class="str">"Split thresholds: {tree_.threshold}"</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Greedy Horizon Pitfall:</strong> CART is a greedy algorithm that makes the locally optimal split at each node. It never backtracks; an early split that looks suboptimal may have unlocked a near-perfect split at the next level, but CART will miss it.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Shannon Entropy & Information Theory -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Shannon Entropy & Uncertainty</span>
+        <span class="card-tag">Impurity Metrics</span>
+      </div>
+      <p class="def-text">
+        <strong>Shannon Entropy</strong> measures the expected information content, disorder, or statistical impurity in a set of training instances. For a node $S$ with $C$ discrete class labels, entropy quantifies the minimum number of bits needed to encode a class label drawn from the empirical distribution $p_i$. When a node is completely pure (all samples belong to a single class), entropy is $H=0$. When classes are uniformly mixed ($p_i = 1/C$), entropy reaches its theoretical maximum $\log_2(C)$.
+      </p>
+      <div class="formula-box">
+        $$H(S) = -\sum_{i=1}^C p_i \log_2(p_i) \quad \text{with convention } \lim_{p \to 0} p \log_2(p) = 0$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Parabolic Entropy Curve -->
+          <line x1="30" y1="70" x2="250" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="30" y1="10" x2="30" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Inverted U curve -->
+          <path d="M 30 70 Q 140 -5 250 70" fill="none" stroke="#16a34a" stroke-width="2.2"/>
+          <!-- Peak marker at p=0.5 -->
+          <line x1="140" y1="15" x2="140" y2="70" stroke="#16a34a" stroke-width="1" stroke-dasharray="2,2"/>
+          <circle cx="140" cy="15" r="3.5" fill="#16a34a"/>
+          <text x="140" y="10" fill="#166534" font-size="8.5" font-weight="bold" text-anchor="middle">Max Entropy = 1.0 bit (p = 0.5)</text>
+          <!-- Pure markers -->
+          <circle cx="30" cy="70" r="3" fill="#3b82f6"/>
+          <circle cx="250" cy="70" r="3" fill="#3b82f6"/>
+          <text x="35" y="65" fill="#3b82f6" font-size="7.5">Pure: H=0</text>
+          <text x="245" y="65" fill="#3b82f6" font-size="7.5" text-anchor="end">Pure: H=0</text>
+          <text x="140" y="80" fill="#64748b" font-size="7.5" text-anchor="middle">Proportion of Positive Class p</text>
+        </svg>
+        <div class="diagram-caption">Binary Shannon Entropy Function Peaking at Maximum Class Uncertainty</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="kw">def</span> <span class="fn">shannon_entropy</span>(y):
+    <span class="cm"># Compute empirical class probability distribution</span>
+    _, counts = np.<span class="fn">unique</span>(y, return_counts=<span class="kw">True</span>)
+    probs = counts / <span class="fn">len</span>(y)
+    <span class="cm"># Filter out zero probabilities to avoid log2(0) NaN</span>
+    probs = probs[probs &gt; <span class="num">0</span>]
+    <span class="kw">return</span> -np.<span class="fn">sum</span>(probs * np.<span class="fn">log2</span>(probs))</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Bit Interpretation:</strong> In binary classification, $H(S)=0.81$ means an ideal compression code would require $0.81$ bits per sample on average to communicate class assignments to a receiver.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Gini Impurity (CART Default) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Gini Impurity (CART Default)</span>
+        <span class="card-tag">Impurity Metrics</span>
+      </div>
+      <p class="def-text">
+        <strong>Gini Impurity</strong> measures the probability that a randomly chosen element from the set would be incorrectly labeled if it were randomly categorized according to the label distribution in the subset. For binary classification with positive fraction $p$, $G(S) = 2p(1-p)$. Gini reaches its maximum at $0.5$ when classes are evenly split, and reaches $0.0$ when the node is pure. Because Gini requires <strong>no logarithmic computations</strong>, it executes significantly faster than entropy during tree construction.
+      </p>
+      <div class="formula-box">
+        $$G(S) = 1 - \sum_{i=1}^C p_i^2 = \sum_{i=1}^C p_i (1 - p_i) = \sum_{i 
+e j} p_i p_j$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Comparison: Half Entropy vs Gini Impurity vs Misclassification Error -->
+          <line x1="30" y1="70" x2="250" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="30" y1="10" x2="30" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Half Entropy (Red dotted) -->
+          <path d="M 30 70 Q 140 18 250 70" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <!-- Gini Curve (Green solid) -->
+          <path d="M 30 70 Q 140 25 250 70" fill="none" stroke="#16a34a" stroke-width="2.2"/>
+          <!-- Misclassification Error (Blue triangle) -->
+          <path d="M 30 70 L 140 38 L 250 70" fill="none" stroke="#3b82f6" stroke-width="1.5"/>
+          <!-- Legend -->
+          <text x="140" y="14" fill="#ef4444" font-size="7.5" font-weight="bold" text-anchor="middle">½ Shannon Entropy (Max = 0.50)</text>
+          <text x="140" y="27" fill="#166534" font-size="8" font-weight="bold" text-anchor="middle">Gini Impurity (Max = 0.50)</text>
+          <text x="140" y="47" fill="#1d4ed8" font-size="7.5" font-weight="bold" text-anchor="middle">Misclassification (Max = 0.50)</text>
+          <text x="140" y="80" fill="#64748b" font-size="7.5" text-anchor="middle">Class Probability p</text>
+        </svg>
+        <div class="diagram-caption">Gini Impurity Closely Tracks Scaled Entropy While Eliminating Expensive Logarithms</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">gini_impurity</span>(y):
+    _, counts = np.<span class="fn">unique</span>(y, return_counts=<span class="kw">True</span>)
+    probs = counts / <span class="fn">len</span>(y)
+    <span class="kw">return</span> <span class="num">1.0</span> - np.<span class="fn">sum</span>(probs ** <span class="num">2</span>)
+
+<span class="cm"># Scikit-Learn defaults to Gini for maximum training speed</span>
+clf = <span class="fn">DecisionTreeClassifier</span>(criterion=<span class="str">'gini'</span>)  <span class="cm"># Alternative: criterion='entropy'</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Empirical Parity:</strong> In $>98\%$ of production scenarios, Gini and Entropy choose identical splitting thresholds. Using Gini yields a $20\%-40\%$ reduction in tree training runtime on large datasets!</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Information Gain (IG) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Information Gain (IG)</span>
+        <span class="card-tag">Splitting Criteria</span>
+      </div>
+      <p class="def-text">
+        <strong>Information Gain (IG)</strong> quantifies the reduction in impurity achieved by partitioning a node $S$ on feature $A$ into child subsets $S_L$ and $S_R$. The split evaluator iterates across all candidate features $j$ and sorted threshold boundaries $t$, calculating the weighted impurity of the resulting children. CART selects the exact feature index and split threshold $(j^*, t^*)$ that maximizes Information Gain (or equivalently, minimizes child impurity).
+      </p>
+      <div class="formula-box">
+        $$IG(S, A) = I(S) - \left[ \frac{|S_L|}{|S|} I(S_L) + \frac{|S_R|}{|S|} I(S_R) \right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Parent Node -->
+          <rect x="95" y="8" width="90" height="24" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+          <text x="140" y="19" fill="#1e293b" font-size="8" font-weight="bold" text-anchor="middle">Parent (N=100)</text>
+          <text x="140" y="29" fill="#ef4444" font-size="7" font-weight="bold" text-anchor="middle">Gini = 0.50 (50/50)</text>
+          <!-- Split Arrows -->
+          <path d="M 120 32 L 60 48" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow-slate)"/>
+          <path d="M 160 32 L 220 48" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow-slate)"/>
+          <!-- Left Child -->
+          <rect x="15" y="50" width="90" height="24" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="60" y="61" fill="#1d4ed8" font-size="7.5" font-weight="bold" text-anchor="middle">Left (N=60, 50/10)</text>
+          <text x="60" y="71" fill="#059669" font-size="7" text-anchor="middle">Gini = 0.28</text>
+          <!-- Right Child -->
+          <rect x="175" y="50" width="90" height="24" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="1.2"/>
+          <text x="220" y="61" fill="#065f46" font-size="7.5" font-weight="bold" text-anchor="middle">Right (N=40, 0/40)</text>
+          <text x="220" y="71" fill="#059669" font-size="7" font-weight="bold" text-anchor="middle">Pure! Gini = 0.00</text>
+        </svg>
+        <div class="diagram-caption">Parent Impurity (0.50) Minus Weighted Child Impurity (0.17) = IG of 0.33</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">compute_information_gain</span>(y_parent, y_left, y_right, criterion=gini_impurity):
+    n_p, n_l, n_r = <span class="fn">len</span>(y_parent), <span class="fn">len</span>(y_left), <span class="fn">len</span>(y_right)
+    weighted_child_impurity = (n_l / n_p) * <span class="fn">criterion</span>(y_left) + (n_r / n_p) * <span class="fn">criterion</span>(y_right)
+    <span class="kw">return</span> <span class="fn">criterion</span>(y_parent) - weighted_child_impurity</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Cardinality Bias:</strong> Standard Information Gain has a notorious bias toward features with many unique values (e.g. User IDs, dates), as partitioning into many small slices artificially inflates apparent gain.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Gain Ratio & High-Cardinality Normalization -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Gain Ratio & High-Cardinality Bias</span>
+        <span class="card-tag">Splitting Criteria</span>
+      </div>
+      <p class="def-text">
+        To prevent algorithms like ID3/C4.5 from selecting pathological high-cardinality features (e.g. an <em>SSN</em> or <em>Customer_ID</em> column where each unique ID creates a pure 1-element leaf with $IG = 1.0$), Quinlan introduced the <strong>Gain Ratio</strong>. It penalizes splits that create numerous fragmented subsets by dividing Information Gain by the <strong>Split Information</strong>—the intrinsic entropy of the partition sizes themselves.
+      </p>
+      <div class="formula-box">
+        $$\text{GainRatio}(S, A) = \frac{IG(S, A)}{\text{SplitInfo}(S, A)}, \quad \text{SplitInfo}(S, A) = -\sum_{v=1}^K \frac{|S_v|}{|S|} \log_2\left(\frac{|S_v|}{|S|}\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Split Information Penalization Graphic -->
+          <!-- Multi-fragment split -->
+          <rect x="15" y="12" width="115" height="50" rx="3" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="72" y="27" fill="#b91c1c" font-size="8" font-weight="bold" text-anchor="middle">Customer_ID (1000 Splits)</text>
+          <text x="72" y="39" fill="#64748b" font-size="7.5" text-anchor="middle">IG = 1.0 (Looks Pure)</text>
+          <text x="72" y="52" fill="#ef4444" font-size="8" font-weight="bold" text-anchor="middle">SplitInfo = 9.96 bits</text>
+          <!-- Ratio arrow -->
+          <path d="M 135 37 L 155 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <!-- Normalized result -->
+          <rect x="160" y="12" width="105" height="50" rx="3" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="212" y="27" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">Gain Ratio</text>
+          <text x="212" y="41" fill="#64748b" font-size="8" text-anchor="middle">1.0 / 9.96 = 0.10</text>
+          <text x="212" y="54" fill="#059669" font-size="7.5" font-weight="bold" text-anchor="middle">Pathology Blocked!</text>
+        </svg>
+        <div class="diagram-caption">SplitInfo Acts as an Intrinsic Regularizer to Suppress High-Cardinality Overfitting</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">gain_ratio</span>(y_parent, y_subsets):
+    ig = <span class="fn">compute_information_gain_multi</span>(y_parent, y_subsets)
+    n_p = <span class="fn">len</span>(y_parent)
+    split_info = -<span class="fn">sum</span>((<span class="fn">len</span>(s)/n_p) * np.<span class="fn">log2</span>(<span class="fn">len</span>(s)/n_p) <span class="kw">for</span> s <span class="kw">in</span> y_subsets <span class="kw">if</span> <span class="fn">len</span>(s) &gt; <span class="num">0</span>)
+    <span class="kw">return</span> ig / (split_info + <span class="num">1e-10</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>CART Design Choice:</strong> CART circumvents high-cardinality multi-way fragmentation entirely by strictly enforcing <strong>binary splits</strong> ($x_j \le t$ vs $x_j > t$) at every node!</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Splitting for Regression (Variance Reduction) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Splitting for Regression</span>
+        <span class="card-tag">Continuous Targets</span>
+      </div>
+      <p class="def-text">
+        <strong>Regression Trees</strong> predict a continuous numerical output $y \in \mathbb{R}$. Within each leaf partition $R_m$, the optimal model is the local empirical sample mean $\hat{y}_m = \frac{1}{|R_m|}\sum_{i \in R_m} y_i$. The impurity criterion is typically the <strong>Mean Squared Error (MSE)</strong> or sample variance. Splitting chooses the threshold that yields the greatest reduction in variance, producing piecewise-constant horizontal regression steps.
+      </p>
+      <div class="formula-box">
+        $$L(R_m) = \frac{1}{|R_m|} \sum_{i \in R_m} (y_i - \bar{y}_m)^2, \quad \Delta \text{Variance} = \text{Var}(S) - \left[ \frac{|S_L|}{|S|}\text{Var}(S_L) + \frac{|S_R|}{|S|}\text{Var}(S_R) \right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Step Function Regression Curve -->
+          <line x1="20" y1="70" x2="260" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="20" y1="10" x2="20" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Split boundaries -->
+          <line x1="100" y1="10" x2="100" y2="70" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"/>
+          <line x1="180" y1="10" x2="180" y2="70" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"/>
+          <!-- True function curve (gray) -->
+          <path d="M 25 60 Q 90 10 180 35 T 255 15" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+          <!-- Stepped Prediction lines (green solid) -->
+          <line x1="20" y1="52" x2="100" y2="52" stroke="#16a34a" stroke-width="2.5"/>
+          <line x1="100" y1="25" x2="180" y2="25" stroke="#16a34a" stroke-width="2.5"/>
+          <line x1="180" y1="18" x2="260" y2="18" stroke="#16a34a" stroke-width="2.5"/>
+          <line x1="100" y1="52" x2="100" y2="25" stroke="#16a34a" stroke-width="1" stroke-dasharray="2,2"/>
+          <line x1="180" y1="25" x2="180" y2="18" stroke="#16a34a" stroke-width="1" stroke-dasharray="2,2"/>
+          <text x="60" y="46" fill="#166534" font-size="7.5" font-weight="bold">ŷ₁ = 22.4</text>
+          <text x="140" y="20" fill="#166534" font-size="7.5" font-weight="bold">ŷ₂ = 58.1</text>
+          <text x="220" y="13" fill="#166534" font-size="7.5" font-weight="bold">ŷ₃ = 84.7</text>
+        </svg>
+        <div class="diagram-caption">Regression Trees Approximate Continuous Target Dynamics via Discrete Mean Steps</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.tree <span class="kw">import</span> DecisionTreeRegressor
+
+<span class="cm"># Squared error criterion (MSE variance reduction)</span>
+reg_tree = <span class="fn">DecisionTreeRegressor</span>(criterion=<span class="str">'squared_error'</span>, max_depth=<span class="num">4</span>)
+reg_tree.<span class="fn">fit</span>(X_train, y_continuous_train)
+y_pred_steps = reg_tree.<span class="fn">predict</span>(X_test)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Extrapolation Inability:</strong> Just like KNN, regression trees predict the constant mean of training leaves. They cannot extrapolate linear trends beyond the bounding range of historical labels observed in training.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Stopping Criteria & Growth Constraints -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Stopping Criteria & Constraints</span>
+        <span class="card-tag">Regularization</span>
+      </div>
+      <p class="def-text">
+        Without explicit constraints, a decision tree will continue splitting until every terminal leaf contains exactly one sample ($G=0$), yielding zero training error but memorizing noise and failing completely on test data. <strong>Stopping criteria</strong> halt tree growth during recursive descent whenever specified threshold bounds are met, acting as foundational regularizers.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Tree depth levels with blocked split icon -->
+          <!-- Level 0: Root -->
+          <rect x="110" y="8" width="60" height="18" rx="3" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/>
+          <text x="140" y="20" fill="#1e293b" font-size="7" font-weight="bold" text-anchor="middle">Root: N=200</text>
+          <line x1="125" y1="26" x2="65" y2="40" stroke="#64748b" stroke-width="1.2"/>
+          <line x1="155" y1="26" x2="215" y2="40" stroke="#64748b" stroke-width="1.2"/>
+          <!-- Level 1 -->
+          <rect x="35" y="40" width="60" height="18" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="65" y="52" fill="#1d4ed8" font-size="7" text-anchor="middle">Node: N=150</text>
+          <rect x="185" y="40" width="60" height="18" rx="3" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="215" y="52" fill="#b91c1c" font-size="7" font-weight="bold" text-anchor="middle">Node: N=8 (STOP)</text>
+          <!-- Blocked indicator -->
+          <line x1="205" y1="58" x2="225" y2="70" stroke="#ef4444" stroke-width="2"/>
+          <line x1="225" y1="58" x2="205" y2="70" stroke="#ef4444" stroke-width="2"/>
+          <text x="215" y="80" fill="#ef4444" font-size="6.5" font-weight="bold" text-anchor="middle">min_samples_split=20</text>
+          <!-- Valid child -->
+          <line x1="50" y1="58" x2="30" y2="68" stroke="#64748b" stroke-width="1"/>
+          <line x1="80" y1="58" x2="100" y2="68" stroke="#64748b" stroke-width="1"/>
+          <text x="65" y="80" fill="#166534" font-size="6.5" text-anchor="middle">max_depth = 3</text>
+        </svg>
+        <div class="diagram-caption">Sample Threshold Constraints Block Overfitting by Terminating Node Splitting</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Fundamental stopping hyperparameters in Scikit-Learn</span>
+clf_constrained = <span class="fn">DecisionTreeClassifier</span>(
+    max_depth=<span class="num">5</span>,                  <span class="cm"># Limit maximum path from root to leaf</span>
+    min_samples_split=<span class="num">20</span>,         <span class="cm"># Minimum samples required to split internal node</span>
+    min_samples_leaf=<span class="num">10</span>,          <span class="cm"># Minimum samples guaranteed in any leaf</span>
+    max_leaf_nodes=<span class="num">30</span>,            <span class="cm"># Cap total terminal leaves</span>
+    min_impurity_decrease=<span class="num">0.01</span>    <span class="cm"># Split only if gain exceeds threshold</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Production Rule of Thumb:</strong> Constraining <code>min_samples_leaf=20</code> is frequently more robust than limiting <code>max_depth</code>, as it automatically adapts tree depth locally based on data density.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Pre-Pruning (Early Stopping) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Pre-Pruning (Early Stopping)</span>
+        <span class="card-tag">Regularization</span>
+      </div>
+      <p class="def-text">
+        <strong>Pre-pruning</strong> halts the recursive construction of the tree before it achieves complete training sample purity. At each candidate node, the algorithm evaluates stopping heuristics (depth bounds, sample minimums, or statistical significance tests). If the criteria are triggered, the node is immediately converted into a terminal leaf. While pre-pruning is computationally efficient ($\mathcal{O}(N d \log N)$), it suffers from the <em>horizon effect</em>, risking underfitting.
+      </p>
+      <div class="formula-box">
+        $$\text{If } \Delta I(t^*) < \tau \text{ or } \text{Depth}(t) \ge d_{\max} \implies \text{Declare Leaf!}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Flowchart: Decision diamond -->
+          <rect x="15" y="28" width="70" height="26" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="50" y="44" fill="#1e293b" font-size="8" font-weight="bold" text-anchor="middle">Candidate Node</text>
+          <path d="M 85 41 L 110 41" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <!-- Diamond -->
+          <polygon points="140,20 165,41 140,62 115,41" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+          <text x="140" y="44" fill="#b45309" font-size="7" font-weight="bold" text-anchor="middle">Gain &gt; τ ?</text>
+          <!-- Yes -> Split -->
+          <path d="M 165 41 L 195 25" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="200" y="14" width="70" height="22" rx="3" fill="#ecfdf5" stroke="#16a34a" stroke-width="1.2"/>
+          <text x="235" y="28" fill="#166534" font-size="7.5" font-weight="bold" text-anchor="middle">Binary Split</text>
+          <!-- No -> Leaf -->
+          <path d="M 165 41 L 195 57" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <rect x="200" y="48" width="70" height="22" rx="3" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="235" y="62" fill="#b91c1c" font-size="7.5" font-weight="bold" text-anchor="middle">Pre-Pruned Leaf</text>
+        </svg>
+        <div class="diagram-caption">Pre-Pruning Decision Flow Halts Tree Construction Early During Recursive Descent</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> GridSearchCV
+
+<span class="cm"># Systematic cross-validation over pre-pruning hyperparameters</span>
+param_grid = {
+    <span class="str">'max_depth'</span>: [<span class="num">3</span>, <span class="num">5</span>, <span class="num">7</span>, <span class="num">10</span>],
+    <span class="str">'min_samples_split'</span>: [<span class="num">10</span>, <span class="num">20</span>, <span class="num">50</span>],
+    <span class="str">'min_impurity_decrease'</span>: [<span class="num">0.0</span>, <span class="num">0.005</span>, <span class="num">0.01</span>]
+}
+cv_tree = <span class="fn">GridSearchCV</span>(<span class="fn">DecisionTreeClassifier</span>(), param_grid, cv=<span class="num">5</span>)
+cv_tree.<span class="fn">fit</span>(X_train, y_train)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Horizon Effect Warning:</strong> Greedy pre-pruning may abort an initial split because its immediate impurity reduction is low, completely missing an XOR-like second split that would have yielded near-perfect classification!</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Post-Pruning & Cost-Complexity Pruning (ccp_alpha) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Post-Pruning & Cost-Complexity ($ccp\_\alpha$)</span>
+        <span class="card-tag">Advanced Pruning</span>
+      </div>
+      <p class="def-text">
+        <strong>Cost-Complexity Pruning</strong> (Minimal Cost-Complexity Pruning) avoids the horizon effect by first growing the full, unconstrained tree $T_{\max}$ and then systematically pruning branches back. It penalizes tree complexity using a cost parameter $\alpha \ge 0$. As $\alpha$ increases from $0$ to $\infty$, subtrees that provide negligible impurity decrease relative to their leaf count are collapsed into leaves, tracing out an optimal nested subtree hierarchy.
+      </p>
+      <div class="formula-box">
+        $$R_\alpha(T) = R(T) + \alpha |T| = \sum_{m=1}^{|T|} N_m I(R_m) + \alpha |T|$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Effective Alpha Path vs Validation Accuracy Curve -->
+          <line x1="30" y1="70" x2="250" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="30" y1="10" x2="30" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Train Accuracy (Monotonically drops as alpha rises) -->
+          <path d="M 35 15 L 90 22 L 150 35 L 210 52 L 245 65" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="245" y="60" fill="#64748b" font-size="7">Train Acc</text>
+          <!-- Validation Accuracy (Inverted U peaking at alpha*) -->
+          <path d="M 35 48 Q 80 40 120 18 Q 160 22 245 65" fill="none" stroke="#16a34a" stroke-width="2.2"/>
+          <!-- Peak marker -->
+          <line x1="120" y1="10" x2="120" y2="70" stroke="#16a34a" stroke-width="1" stroke-dasharray="2,2"/>
+          <circle cx="120" cy="18" r="3.5" fill="#16a34a"/>
+          <text x="120" y="8" fill="#166534" font-size="8" font-weight="bold" text-anchor="middle">Optimal α* (Peak Generalization)</text>
+          <text x="35" y="80" fill="#ef4444" font-size="7.5">α=0 (T_max overfit)</text>
+          <text x="235" y="80" fill="#3b82f6" font-size="7.5" text-anchor="end">High α (Stump)</text>
+        </svg>
+        <div class="diagram-caption">Effective Alpha Path Balances Misclassification Loss R(T) Against Leaf Penalty α|T|</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Compute the full pruning path of effective alphas</span>
+clf_full = <span class="fn">DecisionTreeClassifier</span>(random_state=<span class="num">0</span>)
+path = clf_full.<span class="fn">cost_complexity_pruning_path</span>(X_train, y_train)
+ccp_alphas, impurities = path.ccp_alphas, path.impurities
+
+<span class="cm"># Evaluate subtrees across alpha spectrum on validation data</span>
+models = [<span class="fn">DecisionTreeClassifier</span>(ccp_alpha=a).<span class="fn">fit</span>(X_train, y_train) <span class="kw">for</span> a <span class="kw">in</span> ccp_alphas]
+val_scores = [m.<span class="fn">score</span>(X_val, y_val) <span class="kw">for</span> m <span class="kw">in</span> models]
+best_alpha = ccp_alphas[np.<span class="fn">argmax</span>(val_scores)]</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Superiority of Post-Pruning:</strong> Cost-complexity pruning is mathematically guaranteed to explore the exact Pareto-optimal frontier between subtree size $|T|$ and training empirical loss $R(T)$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Handling Categorical Features -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Handling Categorical Features</span>
+        <span class="card-tag">Data Encodings</span>
+      </div>
+      <p class="def-text">
+        When an attribute has $K$ unordered discrete categories, a multi-way split into $K$ child nodes fractures data too rapidly. CART evaluates binary partitions of the category set into two disjoint subsets $S_1 \cup S_2 = \{c_1, \dots, c_K\}$. Because there are $2^{K-1} - 1$ possible binary groupings, combinatorial search is intractable for large $K$. For binary classification, sorting categories by the proportion of positive class $P(y=1 | X=c_k)$ allows CART to find the exact optimal subset split in only $O(K \log K)$ time!
+      </p>
+      <div class="formula-box">
+        $$\text{Combinatorial Partitions: } 2^{K-1} - 1 \quad \xrightarrow{\text{Sorted Positive Proportion}} \mathcal{O}(K \log K) \text{ Linear Scan}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Multi-way vs Binary Subset Split -->
+          <rect x="15" y="10" width="110" height="60" rx="3" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="70" y="24" fill="#b91c1c" font-size="7.5" font-weight="bold" text-anchor="middle">Multi-Way (C4.5)</text>
+          <text x="70" y="37" fill="#64748b" font-size="7" text-anchor="middle">K=5 Categories</text>
+          <text x="70" y="52" fill="#ef4444" font-size="7.5" font-weight="bold" text-anchor="middle">5 Child Leaves (Fragmented)</text>
+          <path d="M 130 40 L 150 40" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <rect x="155" y="10" width="110" height="60" rx="3" fill="#ecfdf5" stroke="#16a34a" stroke-width="1.2"/>
+          <text x="210" y="24" fill="#166534" font-size="7.5" font-weight="bold" text-anchor="middle">Binary Subset (CART)</text>
+          <text x="210" y="37" fill="#64748b" font-size="7" text-anchor="middle">Left: {NY, CA} | Right: {TX, FL, OH}</text>
+          <text x="210" y="52" fill="#166534" font-size="7.5" font-weight="bold" text-anchor="middle">Balanced 2 Leaves</text>
+        </svg>
+        <div class="diagram-caption">Binary Category Subset Splitting Preserves Sample Size and Statistical Power</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> TargetEncoder
+<span class="kw">from</span> sklearn.pipeline <span class="kw">import</span> make_pipeline
+
+<span class="cm"># TargetEncoder smoothly orders high-cardinality categories without explosion</span>
+pipe = <span class="fn">make_pipeline</span>(
+    <span class="fn">TargetEncoder</span>(smooth=<span class="str">'auto'</span>, cv=<span class="num">5</span>),
+    <span class="fn">DecisionTreeClassifier</span>(max_depth=<span class="num">6</span>)
+)
+pipe.<span class="fn">fit</span>(X_categorical_train, y_train)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>One-Hot Explosion:</strong> Applying <code>OneHotEncoder</code> to categories with 50+ levels creates massive, sparse, single-feature splits where the tree wastes depth isolating rare one-hot categories instead of capturing joint patterns.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Missing Value Handling & Surrogate Splits -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Missing Values & Surrogate Splits</span>
+        <span class="card-tag">Missing Data</span>
+      </div>
+      <p class="def-text">
+        In real-world data, features contain missing values ($NaN$). CART handles this natively via <strong>surrogate splits</strong>. When evaluating node splits, CART ranks secondary features that produce partitions most closely mimicking the primary split's left/right routing. During inference, if a sample lacks the primary feature $x_j^*$, the tree seamlessly routes it using the best available surrogate feature. Modern Scikit-Learn natively evaluates missingness as a potential split direction during training.
+      </p>
+      <div class="formula-box">
+        $$\text{Surrogate Agreement: } \lambda(j^*, k) = \frac{\sum \mathbb{I}(\text{Left}_{j^*} = \text{Left}_k) + \mathbb{I}(\text{Right}_{j^*} = \text{Right}_k)}{N}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Primary vs Surrogate Split Path -->
+          <rect x="20" y="15" width="90" height="30" rx="3" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/>
+          <text x="65" y="28" fill="#1e293b" font-size="7.5" font-weight="bold" text-anchor="middle">Primary: Income &gt; 50k</text>
+          <text x="65" y="39" fill="#ef4444" font-size="7" text-anchor="middle">Value Missing (NaN)?</text>
+          <!-- Branch to surrogate -->
+          <path d="M 110 30 L 140 30" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2" marker-end="url(#arrow-slate)"/>
+          <rect x="145" y="15" width="115" height="30" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+          <text x="202" y="28" fill="#166534" font-size="7.5" font-weight="bold" text-anchor="middle">Surrogate: HomeOwner == 1</text>
+          <text x="202" y="39" fill="#64748b" font-size="7" text-anchor="middle">Agreement: 88.4% Match</text>
+          <!-- Final routing -->
+          <path d="M 202 45 L 202 62" stroke="#16a34a" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <text x="202" y="74" fill="#166534" font-size="7.5" font-weight="bold" text-anchor="middle">Route to Designated Child Node</text>
+        </svg>
+        <div class="diagram-caption">Surrogate Features Substitute for Missing Attributes at Inference Without Imputation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> sklearn.tree <span class="kw">import</span> DecisionTreeClassifier
+
+<span class="cm"># Scikit-Learn >= 1.3 natively routes NaN values without throwing errors</span>
+X_with_nan = np.<span class="fn">array</span>([[<span class="num">1.2</span>, np.nan], [<span class="num">2.5</span>, <span class="num">4.1</span>], [np.nan, <span class="num">3.2</span>], [<span class="num">0.8</span>, <span class="num">1.1</span>]])
+y_labels = np.<span class="fn">array</span>([<span class="num">0</span>, <span class="num">1</span>, <span class="num">0</span>, <span class="num">1</span>])
+
+clf_native_nan = <span class="fn">DecisionTreeClassifier</span>()
+clf_native_nan.<span class="fn">fit</span>(X_with_nan, y_labels)  <span class="cm"># Learns optimal default branch routing for NaNs</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Zero Preprocessing:</strong> Decision trees are among the few algorithms capable of functioning directly on missing data without synthesizing artificial imputed values (like mean or median).</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Feature Importance (MDI vs Permutation) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Feature Importance: MDI vs Permutation</span>
+        <span class="card-tag">Model Interpretability</span>
+      </div>
+      <p class="def-text">
+        <strong>Mean Decrease in Impurity (MDI)</strong> calculates the aggregate reduction in Gini or Entropy brought by all splits on feature $j$, weighted by the fraction of training samples traversing those nodes. However, MDI suffers from a severe flaw: it is <strong>heavily biased toward high-cardinality numerical and categorical features</strong>. Even a completely random continuous noise feature can score high MDI. <strong>Permutation Importance</strong> resolves this by shuffling feature values on holdout data and measuring the drop in validation score.
+      </p>
+      <div class="formula-box">
+        $$\text{MDI}(X_j) = \sum_{t \in T: v(t)=j} \frac{N_t}{N} \Delta I(t), \quad \text{PermImportance}(X_j) = \text{Score}(X_{\text{val}}) - \text{Score}(X_{\text{val}}^{\text{shuffled } j})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Horizontal Bar Chart comparing MDI vs Permutation -->
+          <text x="50" y="22" fill="#1e293b" font-size="7.5" text-anchor="end">True Feature 1</text>
+          <rect x="55" y="14" width="120" height="9" fill="#16a34a"/>
+          <rect x="55" y="24" width="110" height="9" fill="#3b82f6"/>
+          <text x="50" y="48" fill="#1e293b" font-size="7.5" text-anchor="end">True Feature 2</text>
+          <rect x="55" y="40" width="90" height="9" fill="#16a34a"/>
+          <rect x="55" y="50" width="85" height="9" fill="#3b82f6"/>
+          <text x="50" y="72" fill="#ef4444" font-size="7" font-weight="bold" text-anchor="end">Random Noise</text>
+          <rect x="55" y="65" width="70" height="9" fill="#ef4444"/> <!-- MDI trap -->
+          <rect x="55" y="74" width="2" height="9" fill="#3b82f6"/>  <!-- Permutation = 0 -->
+          <text x="130" y="72" fill="#ef4444" font-size="6.5">MDI Trap!</text>
+          <text x="210" y="25" fill="#16a34a" font-size="7.5" font-weight="bold">■ MDI</text>
+          <text x="210" y="40" fill="#3b82f6" font-size="7.5" font-weight="bold">■ Permutation</text>
+        </svg>
+        <div class="diagram-caption">MDI Artificially Inflates Random Noise Importance; Permutation Importance Corrects It</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.inspection <span class="kw">import</span> permutation_importance
+
+<span class="cm"># Inspect default MDI feature importances (biased by cardinality)</span>
+mdi_imp = clf.feature_importances_
+
+<span class="cm"># Compute unbiased Permutation Importance on holdout validation data</span>
+perm_imp = <span class="fn">permutation_importance</span>(clf, X_val, y_val, n_repeats=<span class="num">10</span>, random_state=<span class="num">42</span>)
+unbiased_scores = perm_imp.importances_mean</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Audit Warning:</strong> Never rely exclusively on <code>clf.feature_importances_</code> in regulated industries. An irrelevant high-cardinality numerical ID column will falsely appear as the most "important" driver in MDI.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Architectural Advantages & White-Box Interpretability -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Advantages & White-Box Auditing</span>
+        <span class="card-tag">Architecture</span>
+      </div>
+      <p class="def-text">
+        Decision trees are quintessential <strong>white-box models</strong>. Unlike deep networks or support vector machines, a decision tree's reasoning can be extracted into explicit human-readable Boolean <code>IF-THEN</code> business rules and deployed directly into SQL queries or edge embedded systems. Furthermore, trees are <strong>strictly invariant to monotonic feature scaling</strong> ($x \to \log(x)$ or $z$-score scaling does not change split ordering), natively model non-linear interactions, and execute inference in $\mathcal{O}(\text{depth})$ time.
+      </p>
+      <div class="formula-box">
+        $$\text{SQL Equivalent: } \text{CASE WHEN } x_1 > 4.5 \text{ AND } x_2 \le 12.0 \text{ THEN } 1 \text{ ELSE } 0 \text{ END}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Flowchart of audit rules -->
+          <rect x="15" y="10" width="250" height="20" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2"/>
+          <text x="140" y="23" fill="#166534" font-size="7.5" font-weight="bold" text-anchor="middle">Rule 1: IF Credit_Score &lt; 580 THEN Deny Loan (Risk = 94%)</text>
+          <rect x="15" y="34" width="250" height="20" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="140" y="47" fill="#1d4ed8" font-size="7.5" font-weight="bold" text-anchor="middle">Rule 2: IF Credit_Score ≥ 580 AND DTI &lt; 0.35 THEN Approve Loan</text>
+          <rect x="15" y="58" width="250" height="20" rx="3" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/>
+          <text x="140" y="71" fill="#b45309" font-size="7.5" font-weight="bold" text-anchor="middle">Rule 3: IF Credit_Score ≥ 580 AND DTI ≥ 0.35 THEN Manual Review</text>
+        </svg>
+        <div class="diagram-caption">Complete Explainability: Decision Trees Form Fully Auditable Boolean Business Rules</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.tree <span class="kw">import</span> export_text
+
+<span class="cm"># Export tree logic directly as readable English text rules</span>
+rules = <span class="fn">export_text</span>(clf, feature_names=[<span class="str">'credit_score'</span>, <span class="str">'dti'</span>, <span class="str">'income'</span>])
+<span class="fn">print</span>(rules)
+<span class="cm"># Output:</span>
+<span class="cm"># |-- credit_score <= 580.00 -> class: 0</span>
+<span class="cm"># |-- credit_score >  580.00</span>
+<span class="cm"># |   |-- dti <= 0.35 -> class: 1</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Regulatory Compliance:</strong> In European GDPR Article 22 ("Right to an Explanation") and US Fair Credit Reporting Act (FCRA) applications, decision trees are widely mandated to provide adverse action reason codes.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Disadvantages & Orthogonal Boundary Limitations -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Disadvantages & Orthogonal Limits</span>
+        <span class="card-tag">Failure Modes</span>
+      </div>
+      <p class="def-text">
+        The two fatal weaknesses of decision trees are <strong>extreme instability (high variance)</strong> and <strong>orthogonal axis-aligned limitations</strong>. Because trees make hard splits along single coordinates ($x_j \le t$), approximating a simple diagonal linear boundary requires an enormous, jagged "staircase" approximation requiring dozens of redundant splits and extensive data. Furthermore, a minor perturbation in the training dataset (e.g. altering 1% of samples) can invert the root split and produce a completely unrecognizable tree.
+      </p>
+      <div class="formula-box">
+        $$\text{Diagonal Line: } x_1 + x_2 > 1 \implies \text{Requires Infinite Orthogonal Splits } (x_1 \le t_1 \land x_2 \le t_2 \dots)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Diagonal True Boundary vs Staircase Approximation -->
+          <rect x="30" y="10" width="100" height="60" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/>
+          <!-- Diagonal linear boundary -->
+          <line x1="30" y1="70" x2="130" y2="10" stroke="#ef4444" stroke-width="2"/>
+          <text x="80" y="30" fill="#ef4444" font-size="7.5" font-weight="bold">Linear True Plane</text>
+          <!-- Right: Orthogonal Staircase -->
+          <rect x="150" y="10" width="100" height="60" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/>
+          <path d="M 150 70 L 165 70 L 165 55 L 185 55 L 185 40 L 210 40 L 210 25 L 235 25 L 235 10 L 250 10" fill="none" stroke="#16a34a" stroke-width="2"/>
+          <text x="200" y="60" fill="#166534" font-size="7.5" font-weight="bold">Jagged Staircase</text>
+          <text x="200" y="70" fill="#64748b" font-size="6.5">(8 Splits Needed!)</text>
+        </svg>
+        <div class="diagram-caption">Axis-Aligned Splits Produce Inefficient Staircase Approximations on Diagonal Data</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Demonstrating high variance / tree instability with 1-sample perturbation</span>
+clf1 = <span class="fn">DecisionTreeClassifier</span>(random_state=<span class="num">1</span>).<span class="fn">fit</span>(X_train, y_train)
+clf2 = <span class="fn">DecisionTreeClassifier</span>(random_state=<span class="num">1</span>).<span class="fn">fit</span>(X_train[:-<span class="num">1</span>], y_train[:-<span class="num">1</span>])
+
+<span class="cm"># Often yields completely different root splits!</span>
+<span class="fn">print</span>(clf1.tree_.feature[<span class="num">0</span>], clf2.tree_.feature[<span class="num">0</span>])</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Ensemble Catalyst:</strong> The high variance and staircase limitations of single decision trees motivated the development of ensemble methods: <strong>Random Forests</strong> (bagging + subspace randomization) and <strong>Gradient Boosted Trees</strong> (sequential residual correction).</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: Scikit-Learn Enterprise Implementation & Visualization -->
+    <div class="card col-span-3">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Scikit-Learn Enterprise Architecture & Visual Export</span>
+        <span class="card-tag">Production Engine</span>
+      </div>
+      <p class="def-text">
+        In enterprise data engineering architectures, decision trees are fitted, pruned via cost-complexity cross-validation, and exported for production auditing and inference. Scikit-learn provides native utilities to render high-resolution visual trees (`tree.plot_tree`), generate vector Graphviz representations (`tree.export_graphviz`), and stream production models into serialized artifacts via `joblib`.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 650 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Production lifecycle -->
+          <rect x="10" y="18" width="105" height="38" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="62" y="34" fill="#1e293b" font-size="9" font-weight="bold" text-anchor="middle">Data Ingestion</text>
+          <text x="62" y="46" fill="#64748b" font-size="7.5" text-anchor="middle">Target Encoded &amp; NaN</text>
+          <path d="M 115 37 L 138 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <rect x="140" y="18" width="115" height="38" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="197" y="34" fill="#1d4ed8" font-size="9" font-weight="bold" text-anchor="middle">Full Tree T_max</text>
+          <text x="197" y="46" fill="#3b82f6" font-size="7.5" text-anchor="middle">Unconstrained CART</text>
+          <path d="M 255 37 L 278 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <rect x="280" y="18" width="125" height="38" rx="4" fill="#faf5ff" stroke="#7e22ce" stroke-width="1.2"/>
+          <text x="342" y="34" fill="#7e22ce" font-size="9" font-weight="bold" text-anchor="middle">CCP Alpha Path</text>
+          <text x="342" y="46" fill="#64748b" font-size="7.5" text-anchor="middle">5-Fold CV Evaluation</text>
+          <path d="M 405 37 L 428 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <rect x="430" y="18" width="110" height="38" rx="4" fill="#ecfdf5" stroke="#16a34a" stroke-width="1.5"/>
+          <text x="485" y="34" fill="#166534" font-size="9" font-weight="bold" text-anchor="middle">Optimal Subtree</text>
+          <text x="485" y="46" fill="#059669" font-size="7.5" text-anchor="middle">Generalization Peak</text>
+          <path d="M 540 37 L 563 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <rect x="565" y="18" width="75" height="38" rx="4" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/>
+          <text x="602" y="34" fill="#b45309" font-size="9" font-weight="bold" text-anchor="middle">Deploy</text>
+          <text x="602" y="46" fill="#d97706" font-size="7.5" text-anchor="middle">SQL Rules</text>
+        </svg>
+        <div class="diagram-caption">Complete Enterprise Decision Tree Pipeline: Growth, CCP Validation, Pruning, and Deployment</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.tree <span class="kw">import</span> DecisionTreeClassifier, plot_tree
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">import</span> joblib
+
+<span class="cm"># Production model training and cost-complexity pruning</span>
+clf = <span class="fn">DecisionTreeClassifier</span>(ccp_alpha=<span class="num">0.015</span>, random_state=<span class="num">42</span>)
+clf.<span class="fn">fit</span>(X_train, y_train)
+
+<span class="cm"># High-resolution vector plot export for audit compliance</span>
+fig, ax = plt.<span class="fn">subplots</span>(figsize=(<span class="num">12</span>, <span class="num">8</span>))
+<span class="fn">plot_tree</span>(clf, feature_names=feature_cols, class_names=[<span class="str">'Deny'</span>, <span class="str">'Approve'</span>], filled=<span class="kw">True</span>, ax=ax)
+fig.<span class="fn">savefig</span>(<span class="str">'audited_decision_tree.svg'</span>, format=<span class="str">'svg'</span>)
+
+<span class="cm"># Production model serialization</span>
+joblib.<span class="fn">dump</span>(clf, <span class="str">'production_tree_model.joblib'</span>, compress=<span class="num">3</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>SQL Compilation:</strong> Production engineering teams often translate scikit-learn decision trees into pure SQL <code>CASE WHEN</code> statements using packages like <code>m2cgen</code>, allowing zero-latency in-database scoring inside Snowflake, BigQuery, or PostgreSQL!</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

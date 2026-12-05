@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-24: Naive Bayes Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #0d9488; /* Teal / Emerald Accent */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #0f766e;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f0fdfa;
+      --tag-color: #115e59;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #115e59, #0d9488, #0284c7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #0d9488;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #5eead4;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #f0fdfa;
+      color: #0d9488;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #99f6e4;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #115e59;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #0d9488 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#0d9488" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-24: Naive Bayes Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 4: Classical Machine Learning • Bayes' Theorem • Conditional Independence • Gaussian • Multinomial • Bernoulli • Text Classification</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 4: Classical ML</span>
+      <span class="badge badge-code">Ref: CS-24 / ML-05</span>
+      <span class="badge badge-boxes">10 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 10 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Bayes' Theorem Core Formulation -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Bayes' Theorem Core Formulation</span>
+        <span class="card-tag">Probability Theory</span>
+      </div>
+      <p class="def-text">
+        <strong>Bayes' Theorem</strong> provides the mathematical calculus for updating the probability of a hypothesis (target class $y$) given observable evidence (feature vector $X$). The <em>prior</em> $P(y)$ reflects class prevalence before observing data; the <em>likelihood</em> $P(X|y)$ measures how well the features match the class; the <em>marginal evidence</em> $P(X)$ acts as an omnibus normalizing constant. Under the Maximum A Posteriori (MAP) decision rule, classification chooses the class that maximizes the unnormalized product of prior and likelihood.
+      </p>
+      <div class="formula-box">
+        $$P(y|X) = \frac{P(X|y) P(y)}{P(X)} = \frac{P(X|y) P(y)}{\sum_{c \in \mathcal{C}} P(X|c) P(c)} \propto P(X|y) P(y)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Flow diagram: Prior & Likelihood -> Numerator -> Normalized Posterior -->
+          <rect x="15" y="10" width="70" height="26" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="50" y="24" fill="#3b82f6" font-size="8.5" font-weight="bold" text-anchor="middle">Prior P(y)</text>
+          <rect x="15" y="48" width="70" height="26" rx="4" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.2"/>
+          <text x="50" y="62" fill="#0d9488" font-size="8.5" font-weight="bold" text-anchor="middle">Likelihood P(X|y)</text>
+          <!-- Convergence paths -->
+          <path d="M 85 23 L 115 38" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <path d="M 85 61 L 115 46" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <!-- Product node -->
+          <circle cx="125" cy="42" r="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+          <text x="125" y="46" fill="#1e293b" font-size="11" font-weight="bold" text-anchor="middle">×</text>
+          <path d="M 135 42 L 165 42" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <!-- Evidence division -->
+          <rect x="170" y="22" width="95" height="40" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="217" y="38" fill="#065f46" font-size="9" font-weight="bold" text-anchor="middle">Posterior P(y|X)</text>
+          <text x="217" y="52" fill="#64748b" font-size="7.5" text-anchor="middle">Normalized by P(X)</text>
+        </svg>
+        <div class="diagram-caption">Bayesian Inference Flow: Combining Prior Knowledge with Feature Evidence</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="kw">def</span> <span class="fn">compute_bayes_posterior</span>(prior_y, likelihood_x_given_y):
+    <span class="cm"># Unnormalized joint probability numerator</span>
+    unnormalized = prior_y * likelihood_x_given_y
+    <span class="cm"># Marginal evidence denominator: sum over all candidate classes</span>
+    evidence = np.<span class="fn">sum</span>(unnormalized)
+    posterior = unnormalized / evidence
+    map_class = np.<span class="fn">argmax</span>(posterior)
+    <span class="kw">return</span> posterior, map_class</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Optimization Invariance:</strong> Because the evidence term $P(X) = \sum_c P(X|c)P(c)$ is identical across all candidate classes, it does not alter class ranking. Classifiers skip computing $P(X)$ entirely during inference!</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Naive Conditional Independence Assumption -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Naive Independence Assumption</span>
+        <span class="card-tag">Model Factorization</span>
+      </div>
+      <p class="def-text">
+        Directly estimating the joint likelihood $P(x_1, x_2, \dots, x_d | y)$ requires an exponential number of parameters ($\mathcal{O}(C \cdot K^d)$ for $d$ categorical features with $K$ states), causing severe data sparsity and intractable sample requirements. The <strong>"Naive" assumption</strong> posits that all features $x_i$ are conditionally independent given the class label $y$. This factorizes the multidimensional joint distribution into the product of $d$ univariate marginal distributions, reducing parameter estimation to linear complexity $\mathcal{O}(C \cdot d \cdot K)$.
+      </p>
+      <div class="formula-box">
+        $$P(X|y) = P(x_1, x_2, \dots, x_d | y) = \prod_{i=1}^d P(x_i | y)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Bayesian Network DAG: Y node pointing to X1, X2, X3, Xd -->
+          <circle cx="140" cy="18" r="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+          <text x="140" y="22" fill="#1d4ed8" font-size="9.5" font-weight="bold" text-anchor="middle">Class Y</text>
+          <!-- Radiating arrows -->
+          <line x1="130" y1="28" x2="45" y2="52" stroke="#0d9488" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <line x1="135" y1="30" x2="105" y2="52" stroke="#0d9488" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <line x1="145" y1="30" x2="175" y2="52" stroke="#0d9488" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <line x1="150" y1="28" x2="235" y2="52" stroke="#0d9488" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <!-- Feature nodes -->
+          <circle cx="40" cy="62" r="11" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.2"/>
+          <text x="40" y="65" fill="#0f766e" font-size="8.5" font-weight="bold" text-anchor="middle">X₁</text>
+          <circle cx="100" cy="62" r="11" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.2"/>
+          <text x="100" y="65" fill="#0f766e" font-size="8.5" font-weight="bold" text-anchor="middle">X₂</text>
+          <text x="140" y="65" fill="#64748b" font-size="11" font-weight="bold" text-anchor="middle">···</text>
+          <circle cx="180" cy="62" r="11" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.2"/>
+          <text x="180" y="65" fill="#0f766e" font-size="8.5" font-weight="bold" text-anchor="middle">Xₖ</text>
+          <circle cx="240" cy="62" r="11" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.2"/>
+          <text x="240" y="65" fill="#0f766e" font-size="8.5" font-weight="bold" text-anchor="middle">X_d</text>
+        </svg>
+        <div class="diagram-caption">Directed Graphical Model: Features are Conditionally Independent Given Class Y</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Joint parameter explosion vs factorized linear complexity</span>
+n_classes, n_features, states_per_feat = <span class="num">2</span>, <span class="num">20</span>, <span class="num">5</span>
+joint_params = n_classes * (states_per_feat ** n_features)  <span class="cm"># ~1.9e14 parameters!</span>
+naive_params = n_classes * n_features * states_per_feat      <span class="cm"># Exactly 200 parameters!</span>
+
+<span class="cm"># Factorized conditional likelihood computation</span>
+log_likelihood = np.<span class="fn">sum</span>([log_prob_xi_given_y(x[i], c) <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(n_features)])</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Assumption Reality:</strong> Features in real-world tabular and text datasets are rarely truly independent. However, Naive Bayes often performs exceptionally well because optimal 0-1 loss classification only requires the correct class probability to be greatest, not strictly calibrated.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Gaussian Naive Bayes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Gaussian Naive Bayes</span>
+        <span class="card-tag">Continuous Features</span>
+      </div>
+      <p class="def-text">
+        When features are real-valued continuous quantities ($x_i \in \mathbb{R}$), <strong>Gaussian Naive Bayes</strong> assumes each feature within class $c$ is drawn from an independent normal (Gaussian) distribution parameterized by class-conditional mean $\mu_{c,i}$ and variance $\sigma_{c,i}^2$. Maximum Likelihood Estimation (MLE) computes sample means and variances independently per class feature without requiring matrix inversion or covariance calculation.
+      </p>
+      <div class="formula-box">
+        $$P(x_i | y=c) = \frac{1}{\sqrt{2\pi\sigma_{c,i}^2}} \exp\left( -\frac{(x_i - \mu_{c,i})^2}{2\sigma_{c,i}^2} \right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="70" x2="260" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Class 0 Bell Curve (Blue) -->
+          <path d="M 30 70 Q 75 70 85 45 T 100 15 T 115 45 Q 125 70 170 70" fill="none" stroke="#3b82f6" stroke-width="2"/>
+          <circle cx="100" cy="15" r="3" fill="#3b82f6"/>
+          <text x="100" y="10" fill="#3b82f6" font-size="8.5" font-weight="bold" text-anchor="middle">Class 0 (μ₀, σ₀)</text>
+          <!-- Class 1 Bell Curve (Emerald) -->
+          <path d="M 110 70 Q 155 70 165 45 T 180 15 T 195 45 Q 205 70 250 70" fill="none" stroke="#059669" stroke-width="2"/>
+          <circle cx="180" cy="15" r="3" fill="#059669"/>
+          <text x="180" y="10" fill="#059669" font-size="8.5" font-weight="bold" text-anchor="middle">Class 1 (μ₁, σ₁)</text>
+          <!-- Decision Threshold Intersection Line -->
+          <line x1="140" y1="25" x2="140" y2="70" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3,3"/>
+          <circle cx="140" cy="45" r="3" fill="#ef4444"/>
+          <text x="140" y="80" fill="#ef4444" font-size="8" font-weight="bold" text-anchor="middle">Decision Boundary</text>
+        </svg>
+        <div class="diagram-caption">Overlapping Class-Conditional Gaussian Densities Defining Decision Threshold</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.naive_bayes <span class="kw">import</span> GaussianNB
+
+<span class="cm"># GaussianNB with variance smoothing to handle near-zero variance</span>
+gnb = <span class="fn">GaussianNB</span>(var_smoothing=<span class="num">1e-9</span>)
+gnb.<span class="fn">fit</span>(X_train, y_train)
+
+<span class="cm"># Inspect learned per-class feature parameters</span>
+means = gnb.theta_         <span class="cm"># Shape: (n_classes, n_features)</span>
+variances = gnb.var_       <span class="cm"># Shape: (n_classes, n_features)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Variance Smoothing:</strong> The <code>var_smoothing</code> parameter adds a fraction (default $10^{-9}$) of the largest feature variance to all feature variances. This prevents division by zero when a feature has near-identical values within a class.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Multinomial Naive Bayes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Multinomial Naive Bayes</span>
+        <span class="card-tag">Text & Count Data</span>
+      </div>
+      <p class="def-text">
+        <strong>Multinomial Naive Bayes</strong> models discrete feature count vectors generated by a multinomial distribution (e.g. word frequency histograms in natural language processing). Feature $x_i$ represents the integer count of word $i$ in a document. The probability parameter $\theta_{c,i}$ represents the likelihood of token $i$ appearing in class $c$. It is computed as the total count of word $i$ in class $c$ divided by the aggregate count of all words across class $c$, smoothed via Laplace add-one.
+      </p>
+      <div class="formula-box">
+        $$P(X|y=c) = \frac{(\sum x_i)!}{\prod x_i!} \prod_{i=1}^d \theta_{c,i}^{x_i}, \quad \theta_{c,i} = \frac{N_{c,i} + \alpha}{N_c + \alpha d}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Count Matrix Multiplication Flow -->
+          <rect x="20" y="15" width="65" height="50" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="52" y="32" fill="#1e293b" font-size="8" font-weight="bold" text-anchor="middle">Doc Vector x</text>
+          <text x="52" y="46" fill="#64748b" font-size="7.5" text-anchor="middle">[4, 0, 12, 1]</text>
+          <text x="95" y="44" fill="#64748b" font-size="12" font-weight="bold">×</text>
+          <rect x="110" y="15" width="75" height="50" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="147" y="32" fill="#1d4ed8" font-size="8" font-weight="bold" text-anchor="middle">Class Matrix θ</text>
+          <text x="147" y="46" fill="#64748b" font-size="7.5" text-anchor="middle">log θ_{c,i}</text>
+          <text x="195" y="44" fill="#64748b" font-size="12" font-weight="bold">=</text>
+          <rect x="210" y="22" width="55" height="36" rx="3" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="237" y="37" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">Class Log-Score</text>
+          <text x="237" y="49" fill="#059669" font-size="7.5" text-anchor="middle">∑ xᵢ log θᵢ</text>
+        </svg>
+        <div class="diagram-caption">Vectorized Inner Product of Word Frequencies and Class Likelihood Log-Weights</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.feature_extraction.text <span class="kw">import</span> CountVectorizer
+<span class="kw">from</span> sklearn.naive_bayes <span class="kw">import</span> MultinomialNB
+
+<span class="cm"># Text tokenization and multinomial classification</span>
+vectorizer = <span class="fn">CountVectorizer</span>(ngram_range=(<span class="num">1</span>, <span class="num">2</span>), min_df=<span class="num">3</span>)
+X_counts = vectorizer.<span class="fn">fit_transform</span>(corpus_docs)
+
+mnb = <span class="fn">MultinomialNB</span>(alpha=<span class="num">1.0</span>, fit_prior=<span class="kw">True</span>)
+mnb.<span class="fn">fit</span>(X_counts, y_labels)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Non-Negative Constraint:</strong> MultinomialNB mathematically requires counts or non-negative frequencies ($x_i \ge 0$). Passing standardized data with negative values (e.g. from <code>StandardScaler</code>) will throw a <code>ValueError</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Bernoulli Naive Bayes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Bernoulli Naive Bayes</span>
+        <span class="card-tag">Binary Features</span>
+      </div>
+      <p class="def-text">
+        <strong>Bernoulli Naive Bayes</strong> operates strictly on binary/Boolean features ($x_i \in \{0, 1\}$), modeling whether a specific attribute or vocabulary token is present ($x_i = 1$) or absent ($x_i = 0$). Unlike Multinomial NB, which only accounts for words that occur in the document, Bernoulli NB <strong>explicitly penalizes the non-occurrence of words</strong> via the factor $(1 - p_{c,i})$. This makes Bernoulli NB superior for short documents (e.g. social media posts, SMS) where word presence matters more than frequency.
+      </p>
+      <div class="formula-box">
+        $$P(X|y=c) = \prod_{i=1}^d \left[ p_{c,i}^{x_i} (1 - p_{c,i})^{1 - x_i} \right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Binary Presence Matrix Table -->
+          <rect x="25" y="10" width="230" height="60" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="25" y1="30" x2="255" y2="30" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="95" y1="10" x2="95" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="175" y1="10" x2="175" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Headers -->
+          <text x="60" y="23" fill="#64748b" font-size="8" font-weight="bold" text-anchor="middle">Word State</text>
+          <text x="135" y="23" fill="#64748b" font-size="8" font-weight="bold" text-anchor="middle">Math Term</text>
+          <text x="215" y="23" fill="#64748b" font-size="8" font-weight="bold" text-anchor="middle">Penalty Mechanism</text>
+          <!-- Row 1: Present -->
+          <text x="60" y="45" fill="#059669" font-size="8" font-weight="bold" text-anchor="middle">Present (x=1)</text>
+          <text x="135" y="45" fill="#1e293b" font-size="8" text-anchor="middle">p_{c,i}</text>
+          <text x="215" y="45" fill="#059669" font-size="7.5" text-anchor="middle">Reward occurrence</text>
+          <!-- Row 2: Absent -->
+          <text x="60" y="62" fill="#ef4444" font-size="8" font-weight="bold" text-anchor="middle">Absent (x=0)</text>
+          <text x="135" y="62" fill="#1e293b" font-size="8" text-anchor="middle">(1 - p_{c,i})</text>
+          <text x="215" y="62" fill="#ef4444" font-size="7.5" text-anchor="middle">Penalize absence!</text>
+        </svg>
+        <div class="diagram-caption">Bernoulli Explicitly Multiplies Non-Occurrence Probabilities (1 - p)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.naive_bayes <span class="kw">import</span> BernoulliNB
+
+<span class="cm"># Automatically threshold counts into binary presence indicators</span>
+bnb = <span class="fn">BernoulliNB</span>(binarize=<span class="num">0.0</span>, alpha=<span class="num">1.0</span>)
+bnb.<span class="fn">fit</span>(X_train_binary, y_train)
+
+<span class="cm"># Notice: Even words not in the document decrease probability if p_{c,i} is high!</span>
+pred_labels = bnb.<span class="fn">predict</span>(X_test_binary)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Length Invariance:</strong> Unlike Multinomial NB which is sensitive to document length (longer documents accumulate more word multiplications, yielding smaller joint probabilities), Bernoulli NB evaluates a fixed vector of presence indicators across vocabulary $|V|$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Laplace & Lidstone Additive Smoothing -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Laplace & Lidstone Smoothing</span>
+        <span class="card-tag">Regularization</span>
+      </div>
+      <p class="def-text">
+        The <strong>zero-frequency problem</strong> occurs when a word or feature state never appears alongside class $c$ in the training set ($N_{c,i} = 0$). In pure MLE, $P(x_i | y=c) = 0$. Because likelihood is a multiplicative product, a single zero probability completely zeroes out the entire joint likelihood ($\prod P = 0$), discarding all other positive evidence. <strong>Laplace smoothing</strong> ($\alpha = 1$) and <strong>Lidstone smoothing</strong> ($0 < \alpha < 1$) introduce a pseudocount prior, ensuring all states have non-zero probability.
+      </p>
+      <div class="formula-box">
+        $$\hat{\theta}_{c,i} = \frac{N_{c,i} + \alpha}{N_c + \alpha |V|} \quad (\alpha=1 \implies \text{Laplace}, \quad \alpha < 1 \implies \text{Lidstone})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Unsmoothed Zero Collapse vs Smoothed Floor -->
+          <line x1="20" y1="70" x2="260" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Unsmoothed Bar (Zero) -->
+          <rect x="45" y="69" width="30" height="1" fill="#ef4444"/>
+          <text x="60" y="62" fill="#ef4444" font-size="8" font-weight="bold" text-anchor="middle">0 / N = 0</text>
+          <text x="60" y="80" fill="#64748b" font-size="7.5" text-anchor="middle">Raw MLE (Collapse)</text>
+          <!-- Transition arrow -->
+          <path d="M 100 45 L 140 45" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="120" y="38" fill="#0d9488" font-size="7.5" font-weight="bold" text-anchor="middle">+α Prior</text>
+          <!-- Smoothed Bar (Non-zero floor) -->
+          <rect x="165" y="35" width="70" height="35" rx="3" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="200" y="50" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">α / (N + α|V|)</text>
+          <text x="200" y="62" fill="#059669" font-size="7.5" text-anchor="middle">&gt; 0 Non-Zero Floor</text>
+          <text x="200" y="80" fill="#64748b" font-size="7.5" text-anchor="middle">Smoothed Posterior</text>
+        </svg>
+        <div class="diagram-caption">Additive Smoothing Creates a Strictly Positive Probability Floor</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="kw">def</span> <span class="fn">smooth_word_prob</span>(count_word_in_class, total_words_in_class, vocab_size, alpha=<span class="num">1.0</span>):
+    <span class="cm"># Add alpha pseudocount to numerator, alpha * vocab_size to denominator</span>
+    prob = (count_word_in_class + alpha) / (total_words_in_class + alpha * vocab_size)
+    <span class="kw">return</span> prob
+
+<span class="cm"># alpha=1.0 prevents product collapse when word count is 0</span>
+zero_word_p = <span class="fn">smooth_word_prob</span>(count_word_in_class=<span class="num">0</span>, total_words_in_class=<span class="num">5000</span>, vocab_size=<span class="num">10000</span>)
+<span class="fn">print</span>(f<span class="str">"Smoothed non-zero floor: {zero_word_p:.6f}"</span>)  <span class="cm"># 0.000067</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Oversmoothing Pitfall:</strong> Setting $\alpha$ excessively high (e.g. $\alpha=100$) swamps empirical evidence with the uniform prior, dragging all class-conditional probabilities toward $1/|V|$ and collapsing classifier discriminability.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Log-Sum-Exp Trick & Numerical Underflow -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Log Trick & Underflow Prevention</span>
+        <span class="card-tag">Numerical Stability</span>
+      </div>
+      <p class="def-text">
+        In natural language and high-dimensional settings, multiplying hundreds of probabilities $P(x_i|y) \in (10^{-4}, 10^{-2})$ leads to values smaller than $10^{-308}$, triggering IEEE 754 floating-point <strong>arithmetic underflow</strong> to exact 0.0. To ensure numerical stability, Naive Bayes algorithms operate strictly in <strong>logarithmic space</strong>: products convert to sums of logs. To recover normalized probabilities from log-likelihoods without underflowing or overflowing, the <strong>Log-Sum-Exp trick</strong> subtracts the maximum exponent.
+      </p>
+      <div class="formula-box">
+        $$\log P(y|X) \propto \log P(y) + \sum_{i=1}^d \log P(x_i | y), \quad \log \sum_{j} e^{z_j} = c + \log \sum_{j} e^{z_j - c} \quad (c = \max_j z_j)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Multiplicative Underflow vs Log-Additive Space -->
+          <rect x="15" y="15" width="105" height="48" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="67" y="30" fill="#b91c1c" font-size="8.5" font-weight="bold" text-anchor="middle">Product of Floats</text>
+          <text x="67" y="44" fill="#64748b" font-size="7.5" text-anchor="middle">0.01 × 0.005 × 0.001...</text>
+          <text x="67" y="56" fill="#ef4444" font-size="8" font-weight="bold" text-anchor="middle">Underflow: 0.000000</text>
+          <!-- Transform Arrow -->
+          <path d="M 125 39 L 145 39" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="135" y="32" fill="#0d9488" font-size="8" font-weight="bold" text-anchor="middle">log</text>
+          <!-- Log additive container -->
+          <rect x="150" y="15" width="115" height="48" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="207" y="30" fill="#065f46" font-size="8.5" font-weight="bold" text-anchor="middle">Sum of Log-Odds</text>
+          <text x="207" y="44" fill="#64748b" font-size="7.5" text-anchor="middle">(-4.6) + (-5.3) + (-6.9)...</text>
+          <text x="207" y="56" fill="#059669" font-size="8" font-weight="bold" text-anchor="middle">Stable Value: -16.8</text>
+        </svg>
+        <div class="diagram-caption">Converting Tiny Probability Products to Stable Negative Log Sums</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> scipy.special <span class="kw">import</span> logsumexp
+
+<span class="kw">def</span> <span class="fn">stable_log_posterior</span>(log_priors, log_likelihoods):
+    <span class="cm"># log_unnormalized shape: (n_classes,)</span>
+    log_unnorm = log_priors + log_likelihoods
+    <span class="cm"># Log-Sum-Exp normalizer prevents exp() overflow/underflow</span>
+    log_evidence = <span class="fn">logsumexp</span>(log_unnorm)
+    log_posteriors = log_unnorm - log_evidence
+    <span class="kw">return</span> np.<span class="fn">exp</span>(log_posteriors)  <span class="cm"># Cleanly normalized probabilities</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Scikit-Learn Implementation:</strong> Scikit-Learn's <code>predict_proba()</code> internally executes <code>logsumexp()</code> over <code>predict_joint_log_proba()</code> to guarantee double-precision numerical stability.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Real-World Applications & Text Classification -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Applications & Text Pipeline</span>
+        <span class="card-tag">NLP Engineering</span>
+      </div>
+      <p class="def-text">
+        Naive Bayes remains the premier industrial baseline for large-scale text categorization: spam email filtering, real-time sentiment analysis, customer ticket routing, and language identification. In high-dimensional sparse spaces where vocabulary size $|V| > 50,000$, Naive Bayes trains in seconds and executes inference in sub-milliseconds. For severely imbalanced corpora, <strong>Complement Naive Bayes (ComplementNB)</strong> models statistics from the complement of each class, drastically reducing error on minority categories.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Text processing NLP pipeline diagram -->
+          <rect x="10" y="22" width="50" height="34" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="35" y="38" fill="#1e293b" font-size="7.5" font-weight="bold" text-anchor="middle">Raw Email</text>
+          <text x="35" y="49" fill="#64748b" font-size="6.5" text-anchor="middle">"Free prize!"</text>
+          <path d="M 60 39 L 75 39" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <rect x="78" y="22" width="55" height="34" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="105" y="38" fill="#1d4ed8" font-size="7.5" font-weight="bold" text-anchor="middle">TF-IDF Vector</text>
+          <text x="105" y="49" fill="#64748b" font-size="6.5" text-anchor="middle">Sparse Matrix</text>
+          <path d="M 133 39 L 148 39" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <rect x="151" y="22" width="60" height="34" rx="3" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.2"/>
+          <text x="181" y="38" fill="#0f766e" font-size="7.5" font-weight="bold" text-anchor="middle">MultinomialNB</text>
+          <text x="181" y="49" fill="#64748b" font-size="6.5" text-anchor="middle">Log Likelihood</text>
+          <path d="M 211 39 L 226 39" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <rect x="229" y="22" width="45" height="34" rx="3" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="251" y="38" fill="#065f46" font-size="7.5" font-weight="bold" text-anchor="middle">SPAM</text>
+          <text x="251" y="49" fill="#059669" font-size="6.5" text-anchor="middle">99.8% Conf</text>
+        </svg>
+        <div class="diagram-caption">End-to-End Sparse TF-IDF to Multinomial Naive Bayes Filtering Pipeline</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.pipeline <span class="kw">import</span> make_pipeline
+<span class="kw">from</span> sklearn.feature_extraction.text <span class="kw">import</span> TfidfVectorizer
+<span class="kw">from</span> sklearn.naive_bayes <span class="kw">import</span> ComplementNB
+<span class="kw">from</span> sklearn.metrics <span class="kw">import</span> classification_report
+
+<span class="cm"># Production NLP pipeline with ComplementNB for imbalanced classes</span>
+text_clf = <span class="fn">make_pipeline</span>(
+    <span class="fn">TfidfVectorizer</span>(sublinear_tf=<span class="kw">True</span>, stop_words=<span class="str">'english'</span>, max_df=<span class="num">0.8</span>),
+    <span class="fn">ComplementNB</span>(alpha=<span class="num">0.5</span>)
+)
+text_clf.<span class="fn">fit</span>(X_train_raw_texts, y_train)
+y_pred = text_clf.<span class="fn">predict</span>(X_test_raw_texts)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>ComplementNB Advantage:</strong> Standard MultinomialNB exhibits severe bias toward majority classes in skewed corpora. <code>ComplementNB</code> estimates weights from all documents not in class $c$, stabilizing decision boundaries on rare classes.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Assumptions, Failure Modes & Calibration -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Failure Modes & Probability Calibration</span>
+        <span class="card-tag">Diagnostics & Calibration</span>
+      </div>
+      <p class="def-text">
+        The chief failure mode of Naive Bayes occurs when features are strongly correlated. For example, if "San" and "Francisco" occur together in a document, Naive Bayes treats them as independent pieces of evidence, squaring the likelihood multiplier and artificially driving posterior probabilities to extreme values (near 0.0 or 1.0). Consequently, while classification ranking (ROC-AUC) remains strong, the <strong>raw predicted probabilities are terribly uncalibrated</strong> and should never be used as true risk probabilities without Platt scaling or Isotonic calibration.
+      </p>
+      <div class="formula-box">
+        $$P(x_{\text{San}}, x_{\text{Francisco}}|y) 
+e P(x_{\text{San}}|y) \cdot P(x_{\text{Francisco}}|y) \implies \text{Overconfident Probabilities!}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Calibration Curve (Reliability Diagram) -->
+          <line x1="30" y1="70" x2="250" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="30" y1="10" x2="30" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Perfectly Calibrated Diagonal Line -->
+          <line x1="30" y1="70" x2="250" y2="10" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3"/>
+          <text x="210" y="16" fill="#94a3b8" font-size="7.5">Perfect Calibration</text>
+          <!-- Uncalibrated Sigmoid S-Curve (Overconfident) -->
+          <path d="M 30 70 Q 110 68 140 40 T 250 10" fill="none" stroke="#ef4444" stroke-width="2"/>
+          <text x="80" y="55" fill="#ef4444" font-size="8" font-weight="bold">Naive Bayes (S-Curve)</text>
+          <!-- Calibrated Curve (Green solid) -->
+          <path d="M 30 70 L 80 58 L 140 40 L 195 24 L 250 10" fill="none" stroke="#059669" stroke-width="1.8"/>
+          <text x="140" y="28" fill="#059669" font-size="7.5" font-weight="bold">Post-Calibrated</text>
+          <text x="140" y="80" fill="#64748b" font-size="7.5" text-anchor="middle">Mean Predicted Probability</text>
+        </svg>
+        <div class="diagram-caption">Reliability Diagram: Raw Naive Bayes Probabilities Are Overconfident (S-Curve Distortion)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.calibration <span class="kw">import</span> CalibratedClassifierCV
+<span class="kw">from</span> sklearn.naive_bayes <span class="kw">import</span> GaussianNB
+
+<span class="cm"># Calibrate overconfident probabilities using Platt Scaling (sigmoid)</span>
+base_nb = <span class="fn">GaussianNB</span>()
+calibrated_nb = <span class="fn">CalibratedClassifierCV</span>(
+    estimator=base_nb, method=<span class="str">'sigmoid'</span>, cv=<span class="num">5</span>
+)
+calibrated_nb.<span class="fn">fit</span>(X_train, y_train)
+
+<span class="cm"># Output true calibrated probabilities suitable for risk scoring</span>
+calibrated_probs = calibrated_nb.<span class="fn">predict_proba</span>(X_test)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Medical/Financial Risk Warning:</strong> Never use uncalibrated Naive Bayes probabilities for loan default risk or medical diagnosis thresholds. Even if accuracy is 90%, a predicted 99.9% probability may actually represent only a 65% true empirical probability!</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Scikit-Learn Implementation Architecture & Online Learning -->
+    <div class="card col-span-3">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Scikit-Learn Implementation Architecture & Out-of-Core Learning</span>
+        <span class="card-tag">Production Engine</span>
+      </div>
+      <p class="def-text">
+        Scikit-Learn provides specialized Naive Bayes estimators: `GaussianNB` (continuous), `MultinomialNB` (count), `BernoulliNB` (binary), `ComplementNB` (imbalanced count), and `CategoricalNB` (discrete categorical). A key architectural capability of Naive Bayes is <strong>incremental out-of-core online learning</strong> via `partial_fit()`. Because computing prior and likelihood counts requires only scalar additions, Naive Bayes models can stream through gigabyte-scale datasets that exceed physical RAM, updating class and word counts chunk by chunk in constant memory.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 650 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Streaming Architecture DAG -->
+          <rect x="10" y="18" width="115" height="38" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="67" y="34" fill="#1e293b" font-size="9" font-weight="bold" text-anchor="middle">Large Corpus Disk</text>
+          <text x="67" y="46" fill="#64748b" font-size="7.5" text-anchor="middle">100 GB Streaming Data</text>
+          <path d="M 125 37 L 148 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <!-- Generator Chunk -->
+          <rect x="150" y="18" width="115" height="38" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="207" y="34" fill="#1d4ed8" font-size="9" font-weight="bold" text-anchor="middle">Chunk Generator</text>
+          <text x="207" y="46" fill="#3b82f6" font-size="7.5" text-anchor="middle">Batch: 10,000 docs</text>
+          <path d="M 265 37 L 288 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <!-- HashingVectorizer -->
+          <rect x="290" y="18" width="125" height="38" rx="4" fill="#faf5ff" stroke="#7e22ce" stroke-width="1.2"/>
+          <text x="352" y="34" fill="#7e22ce" font-size="9" font-weight="bold" text-anchor="middle">HashingVectorizer</text>
+          <text x="352" y="46" fill="#64748b" font-size="7.5" text-anchor="middle">Stateless 2^18 hashes</text>
+          <path d="M 415 37 L 438 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <!-- Partial Fit -->
+          <rect x="440" y="18" width="115" height="38" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="497" y="34" fill="#065f46" font-size="9" font-weight="bold" text-anchor="middle">partial_fit()</text>
+          <text x="497" y="46" fill="#059669" font-size="7.5" text-anchor="middle">Additive Count Update</text>
+          <path d="M 555 37 L 578 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <!-- Production Model -->
+          <rect x="580" y="18" width="60" height="38" rx="4" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/>
+          <text x="610" y="34" fill="#b45309" font-size="9" font-weight="bold" text-anchor="middle">Inference</text>
+          <text x="610" y="46" fill="#d97706" font-size="7.5" text-anchor="middle">&lt; 1ms SLA</text>
+        </svg>
+        <div class="diagram-caption">Out-of-Core Streaming Architecture via HashingVectorizer and Incremental partial_fit()</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.feature_extraction.text <span class="kw">import</span> HashingVectorizer
+<span class="kw">from</span> sklearn.naive_bayes <span class="kw">import</span> MultinomialNB
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cm"># Stateless vectorizer: fixed feature space (2^18 bins) without in-memory vocabulary dictionary</span>
+hasher = <span class="fn">HashingVectorizer</span>(n_features=<span class="num">2</span>**<span class="num">18</span>, alternate_sign=<span class="kw">False</span>, norm=<span class="kw">None</span>)
+stream_nb = <span class="fn">MultinomialNB</span>(alpha=<span class="num">0.1</span>)
+all_classes = np.<span class="fn">array</span>([<span class="num">0</span>, <span class="num">1</span>])
+
+<span class="cm"># Stream through chunks without exhausting system RAM</span>
+<span class="kw">def</span> <span class="fn">stream_batches</span>(data_chunks):
+    <span class="kw">for</span> batch_texts, batch_labels <span class="kw">in</span> data_chunks:
+        X_batch = hasher.<span class="fn">transform</span>(batch_texts)
+        stream_nb.<span class="fn">partial_fit</span>(X_batch, batch_labels, classes=all_classes)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>First Call Rule:</strong> You must provide the complete set of candidate target classes via the <code>classes</code> argument on the very first invocation of <code>partial_fit()</code> so the estimator allocates the full prior and likelihood matrices up front.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-53: Deep Reinforcement Learning in Practice Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #8b5cf6;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #7c3aed;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f3e8ff;
+      --tag-color: #6b21a8;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #7e22ce, #9333ea, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #c4b5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #faf5ff;
+      color: #9333ea;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e9d5ff;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #7e22ce;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #7c3aed !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-53: Deep Reinforcement Learning in Practice</h1>
+      <div class="sheet-subtitle">Phase 7: Advanced AI &amp; Reinforcement Learning • Deep Q-Networks (DQN) • Actor-Critic (A2C) • PPO Clipped Surrogate • Soft Actor-Critic (SAC) • TD3 Continuous Control</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 7: Advanced AI</span>
+      <span class="badge badge-code">Ref: CS-53</span>
+      <span class="badge badge-boxes">5 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 5 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 1: Deep Q-Networks (DQN) -->
+    <div class="card col-span-2">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Deep Q-Networks (DQN) &amp; Stability</span>
+        <span class="card-tag">Value Approximation</span>
+      </div>
+      <p class="def-text">
+        <strong>Deep Q-Networks (DQN)</strong> approximate action-values with deep neural networks: $Q(s, a; \theta) \approx Q^*(s, a)$.
+        Standard non-linear function approximation in Q-learning suffers from the "deadly triad" (bootstrapping, function approximation, and off-policy data).
+        DQN guarantees empirical stability via two mechanisms:
+        <strong>Experience Replay Buffer</strong> ($\mathcal{D}$) randomly uniform-samples past tuples $(s, a, r, s', done)$ to break temporal correlations, and
+        <strong>Frozen Target Network</strong> ($Q(s, a; \theta^-)$) fixes target computation parameters to eliminate moving target oscillation.
+      </p>
+      <div class="formula-box">
+        $$\mathcal{L}(\theta) = \mathbb{E}_{(s,a,r,s') \sim \mathcal{D}} \left[ \left( r + \gamma \max_{a'} Q(s', a'; \theta^-) - Q(s, a; \theta) \right)^2 \right]$$
+      </div>
+      <table class="compact-table">
+        <thead>
+          <tr>
+            <th>DQN Variant</th>
+            <th>Core Innovation</th>
+            <th>Primary Mechanism</th>
+            <th>Failure Mode Mitigated</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Vanilla DQN</strong> (Mnih et al.)</td>
+            <td>Replay Buffer + Target Net</td>
+            <td>Periodic $\theta^- \leftarrow \theta$ sync (every $C$ steps)</td>
+            <td>Autocorrelation &amp; Target Oscillation</td>
+          </tr>
+          <tr>
+            <td><strong>Double DQN</strong> (van Hasselt)</td>
+            <td>Decoupled Action Selection</td>
+            <td>$r + \gamma Q(s', \arg\max_{a'} Q(s', a'; \theta); \theta^-)$</td>
+            <td>Maximization Overestimation Bias</td>
+          </tr>
+          <tr>
+            <td><strong>Dueling DQN</strong> (Wang et al.)</td>
+            <td>Value/Advantage Stream Split</td>
+            <td>$Q(s, a) = V(s) + (A(s, a) - \frac{1}{|A|}\sum A(s, a'))$</td>
+            <td>Redundant State-Action Evaluation</td>
+          </tr>
+          <tr>
+            <td><strong>Prioritized Replay</strong> (Schaul)</td>
+            <td>Non-uniform Error Sampling</td>
+            <td>Probability $P(i) \propto |\delta_i|^\alpha$ + Importance Weights</td>
+            <td>Inefficient Uniform Replay Sampling</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 580 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Env -->
+          <rect x="10" y="20" width="60" height="36" rx="3" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="40" y="38" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Environment</text>
+
+          <path d="M 70 38 L 95 38" stroke="#10b981" stroke-width="1.2" marker-end="url(#arrow-emerald)"/>
+
+          <!-- Circular Replay Buffer -->
+          <rect x="100" y="12" width="100" height="50" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="150" y="28" font-size="8" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Replay Buffer $\mathcal{D}$</text>
+          <text x="150" y="40" font-size="6.5" fill="#1e40af" text-anchor="middle">Uniform Random Mini-batch</text>
+          <text x="150" y="52" font-size="6" fill="#1e40af" text-anchor="middle">Breaks Temporal Autocorrelation</text>
+
+          <path d="M 200 38 L 235 38" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Online Q Network -->
+          <rect x="240" y="10" width="110" height="24" rx="2" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="295" y="24" font-size="7.5" font-weight="bold" fill="#7e22ce" text-anchor="middle">Online Network $Q(s, a; \theta)$</text>
+
+          <!-- Target Q Network -->
+          <rect x="240" y="40" width="110" height="24" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="295" y="54" font-size="7.5" font-weight="bold" fill="#475569" text-anchor="middle">Target Network $Q(s, a; \theta^-)$</text>
+
+          <!-- Sync Arrow -->
+          <path d="M 350 22 L 390 32" stroke="#8b5cf6" stroke-width="1.2"/>
+          <path d="M 350 52 L 390 42" stroke="#64748b" stroke-width="1.2"/>
+
+          <!-- Loss Computation -->
+          <rect x="395" y="16" width="170" height="42" rx="3" fill="#fff7ed" stroke="#d97706" stroke-width="1.2"/>
+          <text x="480" y="32" font-size="7.5" font-weight="bold" fill="#b45309" text-anchor="middle">TD Loss &amp; Gradient Descent</text>
+          <text x="480" y="46" font-size="6.5" fill="#b45309" text-anchor="middle">$\mathcal{L}(\theta) = (r + \gamma \max_{a'} Q^- - Q)^2$</text>
+        </svg>
+        <div class="diagram-caption">Complete Deep Q-Network Dataflow Architecture with Experience Replay and Target Synchronization</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+<span class="kw">def</span> <span class="fn">dqn_train_step</span>(q_net, target_net, optimizer, batch, gamma=<span class="num">0.99</span>):
+    states, actions, rewards, next_states, dones = batch
+    <span class="cm"># Current predicted Q-values</span>
+    q_values = q_net(states).<span class="fn">gather</span>(<span class="num">1</span>, actions.unsqueeze(<span class="num">1</span>)).squeeze(<span class="num">1</span>)
+    
+    <span class="kw">with</span> torch.no_grad():
+        <span class="cm"># Double DQN: action selected by online net, evaluated by target net</span>
+        next_actions = q_net(next_states).<span class="fn">argmax</span>(dim=<span class="num">1</span>, keepdim=<span class="kw">True</span>)
+        next_q = target_net(next_states).<span class="fn">gather</span>(<span class="num">1</span>, next_actions).squeeze(<span class="num">1</span>)
+        target_q = rewards + (gamma * next_q * (<span class="num">1.0</span> - dones))
+        
+    loss = nn.functional.<span class="fn">smooth_l1_loss</span>(q_values, target_q)
+    optimizer.<span class="fn">zero_grad</span>(); loss.<span class="fn">backward</span>(); optimizer.<span class="fn">step</span>()
+    <span class="kw">return</span> loss.<span class="fn">item</span>()</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Target Network Sync Frequency:</strong> Copying weights too frequently ($C < 100$ steps) causes moving target feedback loops where loss explodes. Sync every $1,000–10,000$ steps or use Polyak soft updates ($\theta^- \leftarrow \tau \theta + (1-\tau)\theta^-$ with $\tau = 0.005$).</span>
+      </div>
+    </div>
+
+    <!-- BOX 2: Actor-Critic Architectures (A2C) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Actor-Critic Architectures (A2C)</span>
+        <span class="card-tag">Actor-Critic</span>
+      </div>
+      <p class="def-text">
+        <strong>Actor-Critic</strong> architectures combine policy search with value baselines:
+        The <strong>Actor</strong> $\pi_\theta(a \mid s)$ parameterizes the action distribution.
+        The <strong>Critic</strong> $V_\phi(s)$ estimates the state baseline value.
+        The <strong>Advantage Function</strong> $A(s, a) = Q(s, a) - V(s) \approx R + \gamma V(s') - V(s)$ measures whether an action performed better than average, reducing policy gradient variance by orders of magnitude.
+      </p>
+      <div class="formula-box">
+        $$
+abla_\theta J(\theta) = \mathbb{E} \left[ 
+abla_\theta \log \pi_\theta(a \mid s) \cdot \left( R + \gamma V_\phi(s') - V_\phi(s) \right) \right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- State Input -->
+          <rect x="10" y="20" width="35" height="24" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="27" y="34" font-size="7" font-weight="bold" text-anchor="middle">State $s$</text>
+
+          <path d="M 45 32 L 65 32" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+          <!-- Shared Trunk -->
+          <rect x="70" y="16" width="55" height="32" rx="3" fill="#f8fafc" stroke="#64748b"/>
+          <text x="97" y="30" font-size="6.5" font-weight="bold" text-anchor="middle">Shared</text>
+          <text x="97" y="40" font-size="6" fill="#64748b" text-anchor="middle">Backbone</text>
+
+          <!-- Branch to Actor -->
+          <path d="M 125 24 L 155 14" stroke="#8b5cf6" stroke-width="1.2" marker-end="url(#arrow-purple)"/>
+          <rect x="160" y="6" width="65" height="22" rx="2" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="192" y="19" font-size="7" font-weight="bold" fill="#7e22ce" text-anchor="middle">Actor $\pi_\theta(a \mid s)$</text>
+
+          <!-- Branch to Critic -->
+          <path d="M 125 40 L 155 50" stroke="#10b981" stroke-width="1.2" marker-end="url(#arrow-emerald)"/>
+          <rect x="160" y="38" width="65" height="22" rx="2" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="192" y="51" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Critic $V_\phi(s)$</text>
+
+          <!-- Advantage feedback -->
+          <path d="M 225 49 L 245 49 L 245 17 L 225 17" fill="none" stroke="#d97706" stroke-width="1.2" stroke-dasharray="2,2"/>
+          <text x="255" y="35" font-size="6" font-weight="bold" fill="#b45309">$\hat{A}(s,a)$</text>
+        </svg>
+        <div class="diagram-caption">Dual-Head Actor-Critic Architecture with Advantage Feedback</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">ActorCriticNet</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, state_dim, action_dim):
+        <span class="fn">super</span>().__init__()
+        self.shared = nn.<span class="fn">Sequential</span>(nn.<span class="fn">Linear</span>(state_dim, <span class="num">128</span>), nn.<span class="fn">ReLU</span>())
+        self.actor = nn.<span class="fn">Linear</span>(<span class="num">128</span>, action_dim)
+        self.critic = nn.<span class="fn">Linear</span>(<span class="num">128</span>, <span class="num">1</span>)
+    <span class="kw">def</span> <span class="fn">forward</span>(self, s):
+        x = self.<span class="fn">shared</span>(s)
+        <span class="kw">return</span> torch.distributions.<span class="type">Categorical</span>(logits=self.<span class="fn">actor</span>(x)), self.<span class="fn">critic</span>(x)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Entropy Regularization:</strong> Always include an entropy bonus $-\beta \mathcal{H}(\pi(\cdot \mid s))$ in the loss to prevent premature policy collapse into sub-optimal deterministic behaviors.</span>
+      </div>
+    </div>
+
+    <!-- BOX 3: Proximal Policy Optimization (PPO) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Proximal Policy Optimization (PPO)</span>
+        <span class="card-tag">Policy Optimization</span>
+      </div>
+      <p class="def-text">
+        <strong>PPO (Schulman et al., 2017)</strong> resolves destructive policy collapses caused by excessively large step sizes in policy gradient updates.
+        It defines the probability ratio $r_t(\theta) = \frac{\pi_\theta(a_t \mid s_t)}{\pi_{\theta_{old}}(a_t \mid s_t)}$ and clips it within a trust-region envelope $[1-\epsilon, 1+\epsilon]$ (typically $\epsilon=0.2$):
+      </p>
+      <div class="formula-box">
+        $$L^{CLIP}(\theta) = \hat{\mathbb{E}}_t \left[ \min\left( r_t(\theta)\hat{A}_t, \, \text{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_t \right) \right]$$
+      </div>
+      <p class="def-text">
+        Advantages are typically computed via <strong>Generalized Advantage Estimation (GAE-$\lambda$)</strong>: $\hat{A}_t^{GAE} = \sum_{l=0}^\infty (\gamma \lambda)^l \delta_{t+l}^V$, balancing bias and variance via decay parameter $\lambda \in [0.90, 0.98]$.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Coordinate Box -->
+          <rect x="25" y="8" width="230" height="48" rx="2" fill="#ffffff" stroke="#e2e8f0"/>
+          
+          <!-- Neutral line r=1 -->
+          <line x1="140" y1="10" x2="140" y2="52" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2,2"/>
+          <text x="140" y="55" font-size="6" text-anchor="middle">r=1.0</text>
+
+          <!-- 1-eps and 1+eps bounds -->
+          <line x1="90" y1="10" x2="90" y2="50" stroke="#fca5a5" stroke-width="1" stroke-dasharray="2,2"/>
+          <text x="90" y="55" font-size="5.5" fill="#ef4444" text-anchor="middle">$1-\epsilon$</text>
+
+          <line x1="190" y1="10" x2="190" y2="50" stroke="#86efac" stroke-width="1" stroke-dasharray="2,2"/>
+          <text x="190" y="55" font-size="5.5" fill="#10b981" text-anchor="middle">$1+\epsilon$</text>
+
+          <!-- Clipped Curve for A > 0 -->
+          <path d="M 40 42 L 190 18 L 245 18" fill="none" stroke="#10b981" stroke-width="2"/>
+          <text x="215" y="14" font-size="6" font-weight="bold" fill="#047857">Clipped ($A &gt; 0$)</text>
+
+          <!-- Clipped Curve for A < 0 -->
+          <path d="M 40 32 L 90 32 L 240 48" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <text x="65" y="28" font-size="6" font-weight="bold" fill="#b91c1c">Clipped ($A &lt; 0$)</text>
+        </svg>
+        <div class="diagram-caption">PPO Clipped Surrogate Objective: Pessimistic Bound vs Ratio $r_t(\theta)$</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">compute_gae</span>(rewards, values, dones, next_val, gamma=<span class="num">0.99</span>, lam=<span class="num">0.95</span>):
+    advantages = torch.<span class="fn">zeros_like</span>(rewards)
+    lastgaelam = <span class="num">0.0</span>
+    <span class="kw">for</span> t <span class="kw">in</span> <span class="fn">reversed</span>(<span class="fn">range</span>(<span class="fn">len</span>(rewards))):
+        nextvalues = next_val <span class="kw">if</span> t == <span class="fn">len</span>(rewards) - <span class="num">1</span> <span class="kw">else</span> values[t + <span class="num">1</span>]
+        delta = rewards[t] + gamma * nextvalues * (<span class="num">1.0</span> - dones[t]) - values[t]
+        advantages[t] = lastgaelam = delta + gamma * lam * (<span class="num">1.0</span> - dones[t]) * lastgaelam
+    <span class="kw">return</span> advantages, advantages + values</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Old Policy Staling:</strong> `old_log_probs` must remain fixed across all $K$ optimization epochs over the rollout buffer. Do NOT update `old_log_probs` inside the mini-batch loop!</span>
+      </div>
+    </div>
+
+    <!-- BOX 4: Soft Actor-Critic (SAC) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Soft Actor-Critic (SAC)</span>
+        <span class="card-tag">Maximum Entropy</span>
+      </div>
+      <p class="def-text">
+        <strong>Soft Actor-Critic (SAC)</strong> is an off-policy actor-critic algorithm for continuous action spaces based on <strong>Maximum Entropy Reinforcement Learning</strong> (Haarnoja et al., 2018).
+        It maximizes expected return plus policy entropy: $J(\pi) = \mathbb{E} [\sum \gamma^t (R + \alpha \mathcal{H}(\pi(\cdot \mid s_t)))]$.
+        Features Twin Q-Critics ($\min(Q_1, Q_2)$) and a squashed Gaussian reparameterized policy: $a = \tanh(\mu(s) + \sigma(s) \odot \epsilon)$.
+      </p>
+      <div class="formula-box">
+        $$J(\pi) = \mathbb{E}_{s \sim \mathcal{D}, \epsilon \sim \mathcal{N}} \left[ \min_{i=1,2} Q_{\phi_i}(s, \tilde{a}_\theta(s, \epsilon)) - \alpha \log \pi_\theta(\tilde{a}_\theta(s, \epsilon) \mid s) \right]$$
+      </div>
+      <p class="def-text">
+        Temperature $\alpha$ can be automatically tuned to match a target entropy $\bar{\mathcal{H}} = -\dim(\mathcal{A})$ via loss: $\mathcal{L}(\alpha) = \mathbb{E}[-\alpha (\log \pi(a \mid s) + \bar{\mathcal{H}})]$.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Standard Policy: Narrow Peak -->
+          <path d="M 20 50 Q 80 48 80 12 Q 80 48 140 50" fill="none" stroke="#94a3b8" stroke-width="1.2"/>
+          <text x="80" y="58" font-size="6" fill="#64748b" text-anchor="middle">Standard Policy (Premature Collapse)</text>
+
+          <!-- Max-Entropy Policy: Wide spread multimodal -->
+          <path d="M 140 50 Q 170 30 190 20 Q 210 35 230 20 Q 250 35 270 50" fill="none" stroke="#8b5cf6" stroke-width="2"/>
+          <text x="210" y="58" font-size="6" font-weight="bold" fill="#7e22ce" text-anchor="middle">Max-Entropy Policy (Diverse Exploration)</text>
+        </svg>
+        <div class="diagram-caption">Standard Greedy Collapse vs Soft Actor-Critic Maximum Entropy Exploration</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">GaussianPolicy</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">sample</span>(self, state):
+        mu, log_std = self.<span class="fn">forward</span>(state)
+        std = log_std.<span class="fn">clamp</span>(-<span class="num">20</span>, <span class="num">2</span>).<span class="fn">exp</span>()
+        dist = torch.distributions.<span class="type">Normal</span>(mu, std)
+        u = dist.rsample()  <span class="cm"># Reparameterization trick</span>
+        action = torch.<span class="fn">tanh</span>(u)
+        <span class="cm"># Enforce squashed action log-probability correction</span>
+        log_prob = dist.<span class="fn">log_prob</span>(u) - torch.<span class="fn">log</span>(<span class="num">1.0</span> - action.<span class="fn">pow</span>(<span class="num">2</span>) + <span class="num">1e-6</span>)
+        <span class="kw">return</span> action, log_prob.<span class="fn">sum</span>(dim=-<span class="num">1</span>, keepdim=<span class="kw">True</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Squashing Correction:</strong> When applying $\tanh$ to bound actions in $[-1, 1]$, failing to subtract the Jacobian adjustment $\sum \log(1 - \tanh^2(u))$ corrupts policy gradients near boundary regions.</span>
+      </div>
+    </div>
+
+    <!-- BOX 5: Twin Delayed DDPG (TD3) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Twin Delayed DDPG (TD3)</span>
+        <span class="card-tag">Continuous Control</span>
+      </div>
+      <p class="def-text">
+        <strong>TD3 (Fujimoto et al., 2018)</strong> cures persistent value overestimation in continuous Actor-Critic models through 3 design pillars:
+        1. <strong>Clipped Double Q-Learning</strong> (evaluating targets using the pessimistic minimum of twin critics: $\min_{i=1,2} Q_{\phi_i}^-$);
+        2. <strong>Delayed Policy Updates</strong> (updating the actor $\pi_\theta$ only every $d=2$ critic updates); and
+        3. <strong>Target Policy Smoothing</strong> (adding clipped noise to target actions to prevent over-optimistic value peaks):
+      </p>
+      <div class="formula-box">
+        $$y = r + \gamma \min_{i=1,2} Q_{\phi_i^-}\left(s', \, \text{clip}\left(\pi_{\theta^-}(s') + \text{clip}(\epsilon, -c, c), \, a_{low}, a_{high}\right)\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Twin Critics -->
+          <rect x="15" y="10" width="85" height="20" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="57" y="23" font-size="7" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Critic $Q_1$ &amp; $Q_2$</text>
+
+          <path d="M 100 20 L 130 20" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+          <!-- Min Operation -->
+          <circle cx="145" cy="20" r="10" fill="#fffbeb" stroke="#d97706"/>
+          <text x="145" y="23" font-size="6.5" font-weight="bold" fill="#b45309" text-anchor="middle">$\min$</text>
+
+          <path d="M 155 20 L 185 20" stroke="#10b981" stroke-width="1.2" marker-end="url(#arrow-emerald)"/>
+
+          <!-- Target Smoothing -->
+          <rect x="190" y="10" width="80" height="45" rx="3" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="230" y="23" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Target Smoothing</text>
+          <text x="230" y="34" font-size="6" fill="#047857" text-anchor="middle">$a' + \text{clip}(\epsilon, -c, c)$</text>
+          <text x="230" y="46" font-size="5.5" font-weight="bold" fill="#15803d" text-anchor="middle">Delayed Actor Update ($1/2$)</text>
+        </svg>
+        <div class="diagram-caption">TD3 Pillars: Twin Critic Minimum $\to$ Target Action Noise $\to$ Delayed Actor</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">td3_update</span>(actor, critic1, critic2, target_actor, target_c1, target_c2, batch, step):
+    states, actions, rewards, next_states, dones = batch
+    <span class="kw">with</span> torch.no_grad():
+        noise = (torch.<span class="fn">randn_like</span>(actions) * <span class="num">0.2</span>).<span class="fn">clamp</span>(-<span class="num">0.5</span>, <span class="num">0.5</span>)
+        next_actions = (target_actor(next_states) + noise).<span class="fn">clamp</span>(-<span class="num">1.0</span>, <span class="num">1.0</span>)
+        target_q = rewards + gamma * torch.<span class="fn">min</span>(target_c1(next_states, next_actions), target_c2(next_states, next_actions)) * (<span class="num">1</span> - dones)
+    <span class="cm"># Update critics every step; update actor only when step % 2 == 0</span>
+    <span class="kw">if</span> step % <span class="num">2</span> == <span class="num">0</span>:
+        actor_loss = -critic1(states, actor(states)).<span class="fn">mean</span>()</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Target Noise Purpose:</strong> Adding noise to target actions prevents the policy from exploiting narrow peaks in the Q-function, enforcing that actions in a neighborhood around $a'$ also possess high value.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

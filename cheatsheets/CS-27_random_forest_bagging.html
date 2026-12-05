@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-27: Random Forest & Bagging Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\\\(', right: '\\\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #059669; /* Emerald Green Classical ML Accent */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #047857;
+      --code-bg: #f8fafc;
+      --tag-bg: #ecfdf5;
+      --tag-color: #065f46;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #2563eb;
+      --accent-purple: #7c3aed;
+      --accent-emerald: #059669;
+      --accent-amber: #d97706;
+      --accent-rose: #e11d48;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12px;
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #065f46, #059669, #0d9488);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #059669;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #6ee7b7;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #ecfdf5;
+      color: #059669;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #a7f3d0;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #065f46;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .diagram-wrap {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #334155;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #059669; color: #fff; }
+    .kw   { color: #0284c7; font-weight: 600; }
+    .fn   { color: #059669; }
+    .str  { color: #0d9488; }
+    .cm   { color: #94a3b8; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7c3aed; }
+    .op   { color: #047857; }
+
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0 !important; }
+      .sheet-header button { display: none; }
+      .card { break-inside: avoid; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+      .grid-container { grid-template-columns: repeat(3, 1fr) !important; gap: 10px !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-27: Random Forest & Bagging</h1>
+      <div class="sheet-subtitle">Bootstrap Aggregation, Feature Subspace Sampling, Out-of-Bag Validation & Tree Decorrelation</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 4: Classical ML</span>
+      <span class="badge badge-code">ML-08</span>
+      <span class="badge badge-boxes">11 Focus Areas</span>
+      <button class="badge-print" onclick="window.print()">Print Reference PDF</button>
+    </div>
+  </header>
+
+  <!-- 11-Card Grid Layout -->
+  <main class="grid-container">
+
+    <!-- Box 1: Ensemble Learning -->
+    <section class="card" id="box-1">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">1</span> Ensemble Learning & Condorcet's Theorem</h2>
+        <span class="card-tag">Theory</span>
+      </div>
+      <p class="def-text">
+        Combines multiple diverse base learners to produce a superior, lower-variance predictive system. By <strong>Condorcet's Jury Theorem</strong>, if each individual voter has independent probability $p > 0.5$ of being correct, the probability that the majority vote is correct asymptotically approaches 1 as ensemble size $B \to \infty$.
+      </p>
+      <div class="formula-box">
+        $$P_{\text{ensemble}} = \sum_{k=\lceil B/2 \rceil}^B \binom{B}{k} p^k (1-p)^{B-k} \xrightarrow{B \to \infty} 1$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- 3 Base Learners -->
+          <rect x="20" y="10" width="60" height="13" fill="#ffffff" stroke="#059669" rx="2"/>
+          <text x="25" y="20" font-size="7.5" fill="#047857">Tree 1 (68%)</text>
+          <rect x="20" y="26" width="60" height="13" fill="#ffffff" stroke="#059669" rx="2"/>
+          <text x="25" y="36" font-size="7.5" fill="#047857">Tree 2 (71%)</text>
+          <rect x="20" y="42" width="60" height="13" fill="#ffffff" stroke="#059669" rx="2"/>
+          <text x="25" y="52" font-size="7.5" fill="#047857">Tree B (69%)</text>
+          <!-- Arrows -->
+          <path d="M 85,16 L 125,28" stroke="#64748b" stroke-width="1.2"/>
+          <path d="M 85,32 L 125,32" stroke="#64748b" stroke-width="1.2"/>
+          <path d="M 85,48 L 125,36" stroke="#64748b" stroke-width="1.2"/>
+          <!-- Aggregator -->
+          <rect x="130" y="18" width="65" height="28" fill="#ecfdf5" stroke="#059669" rx="3"/>
+          <text x="137" y="30" font-size="8" font-weight="bold" fill="#065f46">Majority Vote</text>
+          <text x="142" y="40" font-size="7" fill="#047857">/ Averaging</text>
+          <!-- Final Arrow & Output -->
+          <path d="M 200,32 L 225,32" stroke="#059669" stroke-width="2" marker-end="url(#arr-green)"/>
+          <rect x="230" y="18" width="42" height="28" fill="#059669" rx="3"/>
+          <text x="236" y="31" font-size="8" font-weight="bold" fill="#ffffff">Output</text>
+          <text x="236" y="41" font-size="7" fill="#ffffff">&gt; 88% Acc</text>
+          <defs>
+            <marker id="arr-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 8 5 L 0 9 z" fill="#059669"/>
+            </marker>
+          </defs>
+        </svg>
+        <div class="diagram-caption">Ensemble Synergy: Fusing Weak Independent Learners into Robust Predictions</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Prerequisite: Learners must make non-correlated errors. Ensembling identical identical models yields zero variance reduction.</span>
+      </div>
+    </section>
+
+    <!-- Box 2: Bagging -->
+    <section class="card" id="box-2">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">2</span> Bootstrap Aggregation (Bagging)</h2>
+        <span class="card-tag">Resampling</span>
+      </div>
+      <p class="def-text">
+        Leo Breiman (1996): Draw $B$ independent bootstrap samples $D_b$ of size $N$ with replacement from original dataset $\mathcal{D}$. Fit base estimator $h_b(x)$ on each sample and average predictions: $f(x) = \frac{1}{B}\sum h_b(x)$.
+      </p>
+      <div class="formula-box">
+        $$\text{Var}(\bar{h}) = \frac{1}{B} \sigma^2 \quad \text{for completely uncorrelated models } (\rho = 0)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Original Data -->
+          <rect x="10" y="15" width="55" height="35" fill="#ffffff" stroke="#64748b" stroke-width="1.2" rx="3"/>
+          <text x="16" y="28" font-size="8" font-weight="bold" fill="#334155">Dataset D</text>
+          <text x="16" y="42" font-size="7" fill="#64748b">N samples</text>
+          <!-- Bootstrap Samples -->
+          <path d="M 70,22 L 105,14" stroke="#059669" stroke-width="1.2"/>
+          <path d="M 70,32 L 105,32" stroke="#059669" stroke-width="1.2"/>
+          <path d="M 70,42 L 105,50" stroke="#059669" stroke-width="1.2"/>
+          <rect x="110" y="6" width="65" height="15" fill="#ecfdf5" stroke="#059669" rx="2"/>
+          <text x="115" y="16" font-size="7" fill="#047857">Bootstrap 1 (N)</text>
+          <rect x="110" y="25" width="65" height="15" fill="#ecfdf5" stroke="#059669" rx="2"/>
+          <text x="115" y="35" font-size="7" fill="#047857">Bootstrap 2 (N)</text>
+          <rect x="110" y="44" width="65" height="15" fill="#ecfdf5" stroke="#059669" rx="2"/>
+          <text x="115" y="54" font-size="7" fill="#047857">Bootstrap B (N)</text>
+          <!-- Parallel training -->
+          <line x1="180" y1="13" x2="210" y2="13" stroke="#64748b" stroke-width="1.5"/>
+          <line x1="180" y1="32" x2="210" y2="32" stroke="#64748b" stroke-width="1.5"/>
+          <line x1="180" y1="51" x2="210" y2="51" stroke="#64748b" stroke-width="1.5"/>
+          <text x="215" y="16" font-size="7.5" fill="#2563eb">Model 1</text>
+          <text x="215" y="35" font-size="7.5" fill="#2563eb">Model 2</text>
+          <text x="215" y="54" font-size="7.5" fill="#2563eb">Model B</text>
+        </svg>
+        <div class="diagram-caption">Bootstrap Resampling with Replacement & Parallel Estimator Training</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Variance Reducer: Bagging works best with high-variance, low-bias algorithms (e.g. unpruned decision trees).</span>
+      </div>
+    </section>
+
+    <!-- Box 3: Random Forest -->
+    <section class="card" id="box-3">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">3</span> Random Forest Architecture</h2>
+        <span class="card-tag">Breiman 2001</span>
+      </div>
+      <p class="def-text">
+        Random Forest enhances Bagging by introducing <strong>feature subspace sampling</strong> at every split node of deep, fully-grown CART trees. By injecting dual randomness (sample bagging + split feature subsets), it prevents dominant features from making all trees identical.
+      </p>
+      <div class="formula-box">
+        $$\text{Random Forest} = \text{Bagging} + \text{Random Feature Subspaces}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Tree 1 -->
+          <circle cx="45" cy="15" r="4" fill="#059669"/>
+          <line x1="45" y1="15" x2="30" y2="35" stroke="#64748b" stroke-width="1"/>
+          <line x1="45" y1="15" x2="60" y2="35" stroke="#64748b" stroke-width="1"/>
+          <circle cx="30" cy="35" r="3" fill="#2563eb"/>
+          <circle cx="60" cy="35" r="3" fill="#059669"/>
+          <line x1="60" y1="35" x2="52" y2="52" stroke="#64748b" stroke-width="1"/>
+          <line x1="60" y1="35" x2="68" y2="52" stroke="#64748b" stroke-width="1"/>
+          <text x="32" y="62" font-size="7.5" font-weight="bold" fill="#334155">Tree 1 (Feat A,C)</text>
+          <!-- Tree 2 -->
+          <circle cx="140" cy="15" r="4" fill="#0284c7"/>
+          <line x1="140" y1="15" x2="125" y2="35" stroke="#64748b" stroke-width="1"/>
+          <line x1="140" y1="15" x2="155" y2="35" stroke="#64748b" stroke-width="1"/>
+          <circle cx="125" cy="35" r="3" fill="#0284c7"/>
+          <circle cx="155" cy="35" r="3" fill="#d97706"/>
+          <text x="126" y="62" font-size="7.5" font-weight="bold" fill="#334155">Tree 2 (Feat B,D)</text>
+          <!-- Tree B -->
+          <circle cx="235" cy="15" r="4" fill="#7c3aed"/>
+          <line x1="235" y1="15" x2="220" y2="35" stroke="#64748b" stroke-width="1"/>
+          <line x1="235" y1="15" x2="250" y2="35" stroke="#64748b" stroke-width="1"/>
+          <circle cx="220" cy="35" r="3" fill="#7c3aed"/>
+          <circle cx="250" cy="35" r="3" fill="#dc2626"/>
+          <text x="222" y="62" font-size="7.5" font-weight="bold" fill="#334155">Tree B (Feat C,E)</text>
+        </svg>
+        <div class="diagram-caption">Tree Decorrelation: Varied Root Splits via Independent Feature Subspaces</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>No Pruning: Individual trees are grown deep to minimize bias; the ensemble averaging mechanism suppresses overall variance.</span>
+      </div>
+    </section>
+
+    <!-- Box 4: Feature Randomness -->
+    <section class="card" id="box-4">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">4</span> Feature Randomness & Correlation Reduction</h2>
+        <span class="card-tag">max_features</span>
+      </div>
+      <p class="def-text">
+        At each candidate split node, choose a random subset of $m$ features out of $p$ total. By reducing inter-tree correlation $\rho$, the theoretical variance floor of the ensemble is lowered according to Breiman's theorem.
+      </p>
+      <div class="formula-box">
+        $$\text{Var}(\bar{T}) = \rho \sigma^2 + \frac{1 - \rho}{B}\sigma^2, \quad m_{\text{class}} = \lfloor \sqrt{p} \rfloor, \; m_{\text{reg}} = \lfloor p/3 \rfloor$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Feature columns -->
+          <rect x="25" y="15" width="22" height="35" fill="#bae6fd" stroke="#0284c7" rx="2"/>
+          <text x="28" y="35" font-size="8" font-weight="bold" fill="#0369a1">X₁</text>
+          <rect x="55" y="15" width="22" height="35" fill="#ffffff" stroke="#cbd5e1" rx="2"/>
+          <text x="58" y="35" font-size="8" fill="#94a3b8">X₂</text>
+          <rect x="85" y="15" width="22" height="35" fill="#bae6fd" stroke="#0284c7" rx="2"/>
+          <text x="88" y="35" font-size="8" font-weight="bold" fill="#0369a1">X₃</text>
+          <rect x="115" y="15" width="22" height="35" fill="#ffffff" stroke="#cbd5e1" rx="2"/>
+          <text x="118" y="35" font-size="8" fill="#94a3b8">X₄</text>
+          <rect x="145" y="15" width="22" height="35" fill="#bae6fd" stroke="#0284c7" rx="2"/>
+          <text x="148" y="35" font-size="8" font-weight="bold" fill="#0369a1">X₅</text>
+          <!-- Arrow & Subspace -->
+          <path d="M 180,32 L 205,32" stroke="#059669" stroke-width="2" marker-end="url(#arr-green)"/>
+          <rect x="210" y="15" width="60" height="35" fill="#ecfdf5" stroke="#059669" rx="3"/>
+          <text x="216" y="28" font-size="7.5" font-weight="bold" fill="#047857">Subspace m=3</text>
+          <text x="216" y="42" font-size="7" fill="#065f46">Best split in {X₁,X₃,X₅}</text>
+        </svg>
+        <div class="diagram-caption">Random Subspace Selection at Node Split: Subsampling Features p to m</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Variance Floor: As $B \to \infty$, $\frac{1-\rho}{B}\sigma^2 \to 0$, leaving $\rho \sigma^2$. Decreasing $\rho$ lowers the unavoidable residual error!</span>
+      </div>
+    </section>
+
+    <!-- Box 5: OOB Error -->
+    <section class="card" id="box-5">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">5</span> Out-of-Bag (OOB) Validation</h2>
+        <span class="card-tag">Free CV</span>
+      </div>
+      <p class="def-text">
+        For bootstrap sampling with replacement of size $N$, the asymptotic probability that a specific observation is omitted from a tree's training fold is $(1 - 1/N)^N \to 1/e \approx 36.8\%$. OOB samples provide unbiased validation for every sample without cross-validation.
+      </p>
+      <div class="formula-box">
+        $$P(\text{OOB}) = \lim_{N \to \infty} \left(1 - \frac{1}{N}\right)^N = \frac{1}{e} \approx 0.3679$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Matrix: Rows samples, Cols trees -->
+          <text x="15" y="16" font-size="7.5" font-weight="bold" fill="#334155">Sample</text>
+          <text x="65" y="16" font-size="7.5" fill="#64748b">Tree 1</text>
+          <text x="110" y="16" font-size="7.5" fill="#64748b">Tree 2</text>
+          <text x="155" y="16" font-size="7.5" fill="#64748b">Tree 3</text>
+          <text x="200" y="16" font-size="7.5" font-weight="bold" fill="#047857">OOB Eval</text>
+          <!-- Row 1 -->
+          <text x="20" y="30" font-size="7.5" fill="#334155">X₁</text>
+          <rect x="65" y="22" width="30" height="11" fill="#ecfdf5" stroke="#059669" rx="2"/>
+          <text x="70" y="30" font-size="7" fill="#047857">In-Bag</text>
+          <rect x="110" y="22" width="30" height="11" fill="#fee2e2" stroke="#dc2626" rx="2"/>
+          <text x="116" y="30" font-size="7" fill="#dc2626">OOB</text>
+          <rect x="155" y="22" width="30" height="11" fill="#ecfdf5" stroke="#059669" rx="2"/>
+          <text x="160" y="30" font-size="7" fill="#047857">In-Bag</text>
+          <text x="202" y="30" font-size="7.5" font-weight="bold" fill="#2563eb">Tree 2 Only</text>
+          <!-- Row 2 -->
+          <text x="20" y="47" font-size="7.5" fill="#334155">X₂</text>
+          <rect x="65" y="39" width="30" height="11" fill="#fee2e2" stroke="#dc2626" rx="2"/>
+          <text x="71" y="47" font-size="7" fill="#dc2626">OOB</text>
+          <rect x="110" y="39" width="30" height="11" fill="#ecfdf5" stroke="#059669" rx="2"/>
+          <text x="115" y="47" font-size="7" fill="#047857">In-Bag</text>
+          <rect x="155" y="39" width="30" height="11" fill="#fee2e2" stroke="#dc2626" rx="2"/>
+          <text x="161" y="47" font-size="7" fill="#dc2626">OOB</text>
+          <text x="202" y="47" font-size="7.5" font-weight="bold" fill="#2563eb">Trees 1 & 3</text>
+        </svg>
+        <div class="diagram-caption">OOB Matrix: Tracking Excluded Samples Across Sub-Estimators</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Zero Data Leakage: Setting <code>oob_score=True</code> tracks generalization error dynamically during training without needing a hold-out test set.</span>
+      </div>
+    </section>
+
+    <!-- Box 6: Feature Importance -->
+    <section class="card" id="box-6">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">6</span> Feature Importance: MDI vs MDA</h2>
+        <span class="card-tag">Attribution</span>
+      </div>
+      <p class="def-text">
+        <strong>MDI (Mean Decrease in Impurity):</strong> Sum of Gini or MSE reductions across all splits weighted by node sample fraction. Highly biased toward high-cardinality features.
+        <strong>MDA (Mean Decrease Accuracy / Permutation):</strong> Shuffles feature values in test/OOB set; measure accuracy drop. Unbiased and reliable.
+      </p>
+      <div class="formula-box">
+        $$\text{MDI}(X_j) = \frac{1}{B}\sum_{b=1}^B \sum_{t \in T_b: v(t)=j} p(t)\Delta I(t) \quad \text{vs} \quad \text{MDA}(X_j) = \text{Score} - \text{Score}_{\text{perm}(j)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- MDI Bar -->
+          <text x="20" y="24" font-size="7.5" font-weight="bold" fill="#d97706">MDI (Gini):</text>
+          <rect x="75" y="14" width="120" height="12" fill="#fed7aa" stroke="#d97706" rx="2"/>
+          <text x="80" y="23" font-size="7" fill="#9a3412">Feature ID (High Cardinality Bias!)</text>
+          <!-- MDA Bar -->
+          <text x="20" y="48" font-size="7.5" font-weight="bold" fill="#059669">MDA (Perm):</text>
+          <rect x="75" y="38" width="85" height="12" fill="#a7f3d0" stroke="#059669" rx="2"/>
+          <text x="80" y="47" font-size="7" fill="#065f46">True Signal (Unbiased)</text>
+        </svg>
+        <div class="diagram-caption">MDI vs Permutation Importance: Cardinality Bias Contrast</div>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>Gini Pitfall: Continuous numerical features and ID-like categories with high unique counts artificially dominate standard <code>feature_importances_</code>!</span>
+      </div>
+    </section>
+
+    <!-- Box 7: Parallelism -->
+    <section class="card" id="box-7">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">7</span> Embarrassing Parallelism & Scaling</h2>
+        <span class="card-tag">Multi-Core</span>
+      </div>
+      <p class="def-text">
+        Because every tree in the forest is completely independent of all other trees, training and inference exhibit <em>embarrassing parallelism</em>. Perfect linear scaling across all available CPU cores via <code>n_jobs=-1</code> with zero communication locks during training.
+      </p>
+      <div class="formula-box">
+        $$\text{Speedup}(P) \approx P \quad (\text{Amdahl's Law with Parallel Fraction } \approx 0.99)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- CPU Cores -->
+          <rect x="15" y="12" width="55" height="42" fill="#ffffff" stroke="#2563eb" stroke-width="1.2" rx="3"/>
+          <text x="22" y="26" font-size="7.5" font-weight="bold" fill="#2563eb">Core 0</text>
+          <text x="22" y="42" font-size="7" fill="#64748b">Trees 1..25</text>
+          <rect x="80" y="12" width="55" height="42" fill="#ffffff" stroke="#2563eb" stroke-width="1.2" rx="3"/>
+          <text x="87" y="26" font-size="7.5" font-weight="bold" fill="#2563eb">Core 1</text>
+          <text x="87" y="42" font-size="7" fill="#64748b">Trees 26..50</text>
+          <rect x="145" y="12" width="55" height="42" fill="#ffffff" stroke="#2563eb" stroke-width="1.2" rx="3"/>
+          <text x="152" y="26" font-size="7.5" font-weight="bold" fill="#2563eb">Core 2</text>
+          <text x="152" y="42" font-size="7" fill="#64748b">Trees 51..75</text>
+          <rect x="210" y="12" width="55" height="42" fill="#ffffff" stroke="#2563eb" stroke-width="1.2" rx="3"/>
+          <text x="217" y="26" font-size="7.5" font-weight="bold" fill="#2563eb">Core 3</text>
+          <text x="217" y="42" font-size="7" fill="#64748b">Trees 76..100</text>
+        </svg>
+        <div class="diagram-caption">Multi-Core Parallel Tree Training Architecture (n_jobs=-1)</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Zero Race Conditions: Trees don't read each other's parameters or gradients, enabling trivial horizontal scaling across compute nodes.</span>
+      </div>
+    </section>
+
+    <!-- Box 8: Extra Trees -->
+    <section class="card" id="box-8">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">8</span> Extremely Randomized Trees (Extra Trees)</h2>
+        <span class="card-tag">Geurts 2006</span>
+      </div>
+      <p class="def-text">
+        <code>ExtraTreesClassifier</code> pushes randomness further: for each candidate feature, split thresholds are drawn <strong>completely at random</strong> from a uniform distribution over the feature range, rather than computing optimal Gini thresholds. Drastically lowers variance and accelerates training.
+      </p>
+      <div class="formula-box">
+        $$t_{\text{split}} \sim \mathcal{U}(\min(X_{j, \text{node}}), \max(X_{j, \text{node}}))$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Random Forest Optimal -->
+          <text x="15" y="22" font-size="7.5" font-weight="bold" fill="#334155">Random Forest:</text>
+          <line x1="85" y1="18" x2="260" y2="18" stroke="#cbd5e1" stroke-width="2"/>
+          <circle cx="175" cy="18" r="4" fill="#059669"/>
+          <text x="130" y="12" font-size="7" font-weight="bold" fill="#059669">Optimal Gini Cut</text>
+          <!-- Extra Trees Random -->
+          <text x="15" y="47" font-size="7.5" font-weight="bold" fill="#7c3aed">Extra Trees:</text>
+          <line x1="85" y1="43" x2="260" y2="43" stroke="#cbd5e1" stroke-width="2"/>
+          <circle cx="115" cy="43" r="4" fill="#7c3aed"/>
+          <circle cx="210" cy="43" r="4" fill="#7c3aed"/>
+          <text x="100" y="57" font-size="7" font-weight="bold" fill="#7c3aed">Uniform Random Cutoffs (Faster!)</text>
+        </svg>
+        <div class="diagram-caption">Optimal Impurity Search vs Uniform Random Split Generation</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Computation Win: Extra Trees eliminates the costly sorting of feature values at every node, making it 2-3x faster than Random Forest.</span>
+      </div>
+    </section>
+
+    <!-- Box 9: Hyperparameters -->
+    <section class="card" id="box-9">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">9</span> Hyperparameters & Convergence</h2>
+        <span class="card-tag">Tuning</span>
+      </div>
+      <p class="def-text">
+        Key parameters: <code>n_estimators</code> (number of trees), <code>max_features</code>, <code>max_depth</code>, <code>min_samples_split</code>, <code>min_samples_leaf</code>. Unlike boosting, adding more trees monotonically decreases generalization variance and <strong>NEVER overfits</strong>.
+      </p>
+      <div class="formula-box">
+        $$\lim_{B \to \infty} \text{GenError}(B) = c^* \quad (\text{Bounded Asymptotic Convergence})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Axes -->
+          <line x1="30" y1="52" x2="250" y2="52" stroke="#94a3b8" stroke-width="1"/>
+          <line x1="30" y1="52" x2="30" y2="10" stroke="#94a3b8" stroke-width="1"/>
+          <text x="210" y="60" font-size="7" fill="#64748b">n_estimators (B)</text>
+          <text x="5" y="15" font-size="7" fill="#64748b">OOB Error</text>
+          <!-- Convergence Curve -->
+          <path d="M 35,16 Q 80,45 250,47" fill="none" stroke="#dc2626" stroke-width="2"/>
+          <line x1="35" y1="47" x2="250" y2="47" stroke="#94a3b8" stroke-dasharray="2,2"/>
+          <text x="160" y="42" font-size="7.5" font-weight="bold" fill="#059669">Asymptotic Variance Floor</text>
+        </svg>
+        <div class="diagram-caption">OOB Error Monotonic Decay & Asymptotic Convergence Curve</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Diminishing Returns: Increasing <code>n_estimators</code> past 300-500 rarely improves accuracy but linearly increases memory and inference latency.</span>
+      </div>
+    </section>
+
+    <!-- Box 10: Pros/Cons -->
+    <section class="card" id="box-10">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">10</span> Pros, Cons & Decision Manifolds</h2>
+        <span class="card-tag">Trade-offs</span>
+      </div>
+      <p class="def-text">
+        Random Forest produces complex, step-wise continuous decision boundaries by aggregating thousands of orthogonal decision cuts. Highly resilient to non-linearities and missing values without requiring data scaling, but cannot extrapolate trends outside training bounds.
+      </p>
+      <div class="formula-box">
+        $$\text{Regr Extrapolation Limit}: \hat{y}(x_{\text{new}}) \in [\min(y_{\text{train}}), \max(y_{\text{train}})]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Stepped decision boundary smoothed out -->
+          <path d="M 20,50 L 50,50 L 50,38 L 90,38 L 90,26 L 140,26 L 140,16 L 200,16 L 200,10 L 260,10" fill="none" stroke="#059669" stroke-width="2"/>
+          <text x="35" y="20" font-size="8" font-weight="bold" fill="#047857">Aggregated Step Functions</text>
+          <text x="145" y="45" font-size="7.5" fill="#64748b">Smooth Non-linear Approximation</text>
+          <circle cx="70" cy="45" r="3" fill="#2563eb"/>
+          <circle cx="110" cy="32" r="3" fill="#2563eb"/>
+          <circle cx="160" cy="20" r="3" fill="#dc2626"/>
+        </svg>
+        <div class="diagram-caption">Ensemble Boundary Smoothing: Synthesized Axis-Aligned Decision Cuts</div>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>No Trend Extrapolation: For time-series stock price forecasting, Random Forest fails completely when future prices exceed historical training peaks.</span>
+      </div>
+    </section>
+
+    <!-- Box 11: Production Code -->
+    <section class="card col-span-3" id="box-11">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">11</span> Scikit-Learn Production Pipeline Code</h2>
+        <span class="card-tag">Production Suite</span>
+      </div>
+      <p class="def-text">
+        Complete enterprise workflow for classification and regression using <code>RandomForestClassifier</code>, <code>ExtraTreesClassifier</code>, OOB score evaluation, multi-core parallelism, and model inspection via Permutation Importance.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 600 55" width="100%" height="55">
+          <rect width="600" height="55" fill="#f8fafc" rx="4"/>
+          <rect x="15" y="10" width="105" height="35" fill="#ffffff" stroke="#cbd5e1" rx="4"/>
+          <text x="25" y="26" font-size="9" font-weight="bold" fill="#0369a1">Raw Training Data</text>
+          <text x="25" y="38" font-size="7.5" fill="#64748b">No Scaling Required</text>
+          <path d="M 120,27 L 150,27" stroke="#059669" stroke-width="2" marker-end="url(#arr-green)"/>
+          <rect x="155" y="10" width="130" height="35" fill="#ecfdf5" stroke="#059669" rx="4"/>
+          <text x="165" y="26" font-size="9" font-weight="bold" fill="#047857">RandomForest(n=300)</text>
+          <text x="165" y="38" font-size="7.5" fill="#065f46">n_jobs=-1 (Multi-core)</text>
+          <path d="M 285,27 L 315,27" stroke="#059669" stroke-width="2" marker-end="url(#arr-green)"/>
+          <rect x="320" y="10" width="125" height="35" fill="#ffffff" stroke="#2563eb" rx="4"/>
+          <text x="330" y="26" font-size="9" font-weight="bold" fill="#2563eb">OOB Validation</text>
+          <text x="330" y="38" font-size="7.5" fill="#64748b">oob_score_ ~ 36.8% Fold</text>
+          <path d="M 445,27 L 475,27" stroke="#059669" stroke-width="2" marker-end="url(#arr-green)"/>
+          <rect x="480" y="10" width="105" height="35" fill="#f5f3ff" stroke="#7c3aed" rx="4"/>
+          <text x="490" y="26" font-size="9" font-weight="bold" fill="#7c3aed">Permutation Imp</text>
+          <text x="490" y="38" font-size="7.5" fill="#6d28d9">Unbiased Attribution</text>
+        </svg>
+        <div class="diagram-caption">Random Forest End-to-End Production Training & Inspection Pipeline Flow</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy Code</button>
+        <pre><code><span class="kw">from</span> sklearn.ensemble <span class="kw">import</span> RandomForestClassifier, ExtraTreesClassifier, RandomForestRegressor
+<span class="kw">from</span> sklearn.inspection <span class="kw">import</span> permutation_importance
+<span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> train_test_split
+
+<span class="cm"># 1. Initialize High-Performance Production Random Forest</span>
+rf = RandomForestClassifier(
+    n_estimators=<span class="num">300</span>,
+    max_features=<span class="str">'sqrt'</span>,          <span class="cm"># sqrt(p) for classification, 'log2' or float</span>
+    max_depth=<span class="kw">None</span>,                 <span class="cm"># Allow deep trees for minimal bias</span>
+    min_samples_split=<span class="num">5</span>,           <span class="cm"># Guard against leaf fragmentation</span>
+    min_samples_leaf=<span class="num">2</span>,            <span class="cm"># Regularize smallest leaves</span>
+    bootstrap=<span class="kw">True</span>,
+    oob_score=<span class="kw">True</span>,                <span class="cm"># Computes free out-of-bag validation</span>
+    n_jobs=-<span class="num">1</span>,                     <span class="cm"># Maximize multi-core CPU hardware</span>
+    random_state=<span class="num">42</span>
+)
+
+<span class="cm"># 2. Fit and Evaluate Free OOB Generalization Score</span>
+rf.fit(X_train, y_train)
+print(f<span class="str">"OOB Accuracy: {rf.oob_score_:.4f}"</span>)
+
+<span class="cm"># 3. Unbiased Feature Importance via Out-Of-Bag Permutation</span>
+perm_imp = permutation_importance(rf, X_test, y_test, n_repeats=<span class="num">10</span>, n_jobs=-<span class="num">1</span>, random_state=<span class="num">42</span>)
+sorted_importances = perm_imp.importances_mean.argsort()[::-<span class="num">1</span>]
+
+<span class="cm"># 4. Ultra-Fast Extra Trees Variant</span>
+et = ExtraTreesClassifier(n_estimators=<span class="num">300</span>, max_features=<span class="str">'sqrt'</span>, n_jobs=-<span class="num">1</span>, random_state=<span class="num">42</span>)
+et.fit(X_train, y_train)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>Production Best Practice: For low-latency inference (&lt; 10ms), compress models using <code>treelite</code> or convert trees to optimized C/ONNX code!</span>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

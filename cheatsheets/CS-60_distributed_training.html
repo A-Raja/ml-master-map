@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-60: Distributed Training & Scaling Architecture Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #7c3aed;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #7c3aed;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f5f3ff;
+      --tag-color: #6d28d9;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5, #0891b2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #f5f3ff; color: #6d28d9; border: 1px solid var(--border-color); }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #7c3aed;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #f5f3ff;
+      color: #6d28d9;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #7c3aed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7c3aed; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { 
+        border-bottom: 2px solid #000 !important; 
+        margin-bottom: 12px !important; 
+      }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #7c3aed !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#7c3aed" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-60: Distributed Training & Scaling Architecture Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 7: Production MLOps • Distributed Data Parallelism (DDP) • ZeRO & FSDP • Pipeline 1F1B • Megatron-LM Tensor Parallelism • 3D Scaling</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 7: Production MLOps</span>
+      <span class="badge badge-code">Ref: CS-60</span>
+      <span class="badge badge-boxes">5 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Distributed Data Parallelism (DDP) & All-Reduce</span>
+        <span class="card-tag">Data Scaling</span>
+      </div>
+      <p class="def-text"><strong>Distributed Data Parallelism (DDP)</strong> replicates identical model weights across $N$ independent GPUs, each processing a distinct mini-batch. Gradients are synchronized across workers via the bandwidth-optimal <strong>Ring All-Reduce</strong> collective algorithm in $2(N-1)$ communication steps with volume independent of worker count, overlapping gradient communication with the backward pass using gradient buckets.</p>
+      <div class="formula-box">
+        $$\text{Ring All-Reduce Volume: } \text{Comm Volume} = 2 \left( \frac{N-1}{N} \right) \cdot |M| \approx 2 |M| \quad (\text{Independent of } N)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="32" r="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="50" y="35" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">GPU 0</text>
+          <circle cx="110" cy="18" r="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="110" y="21" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">GPU 1</text>
+          <circle cx="170" cy="18" r="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="170" y="21" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">GPU 2</text>
+          <circle cx="230" cy="32" r="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="230" y="35" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">GPU 3</text>
+          <path d="M 68 25 Q 85 15 92 18" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+          <path d="M 128 18 L 152 18" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+          <path d="M 188 18 Q 195 25 212 28" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+          <path d="M 215 42 Q 140 60 65 42" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+          <text x="140" y="58" font-size="6.5" fill="#047857" font-weight="bold" text-anchor="middle">Ring Topology: Scatter-Reduce → All-Gather</text>
+        </svg>
+        <div class="diagram-caption">Ring All-Reduce Synchronizing Local Gradients Across GPU Ring Topology</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> torch
+<span class="kw">import</span> torch.distributed <span class="kw">as</span> dist
+<span class="kw">from</span> torch.nn.parallel <span class="kw">import</span> DistributedDataParallel <span class="kw">as</span> DDP
+
+dist.<span class="fn">init_process_group</span>(backend=<span class="str">"nccl"</span>)
+torch.cuda.<span class="fn">set_device</span>(local_rank)
+model = <span class="fn">DDP</span>(
+    model.<span class="fn">to</span>(local_rank), device_ids=[local_rank],
+    bucket_cap_mb=<span class="num">25</span>  <span class="cm"># 25MB gradient bucket for communication overlap</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Bucket Size Mismatch:</strong> Setting `bucket_cap_mb` too small floods the network with high-overhead small packet calls; setting it too large prevents gradient All-Reduce from overlapping with backward pass computation.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Memory Sharding & ZeRO / FSDP</span>
+        <span class="card-tag">Parameter Sharding</span>
+      </div>
+      <p class="def-text">Standard Adam optimizer states require 16 bytes per parameter (4B weights, 4B grads, 8B momentum & variance). <strong>DeepSpeed ZeRO / PyTorch FSDP</strong> eliminates redundancy: <strong>ZeRO-1:</strong> shards optimizer states (4x memory reduction); <strong>ZeRO-2:</strong> shards gradients and optimizer states (8x reduction); <strong>ZeRO-3:</strong> shards parameters, gradients, and optimizer states, gathering weights on-the-fly.</p>
+      <div class="formula-box">
+        $$\text{Memory / GPU: } M_{\text{ZeRO-3}} = \frac{16 \cdot |\Phi|}{N_{\text{GPUs}}} + M_{\text{activations}} \ll 16 \cdot |\Phi| \quad (\text{Enables 100B+ Params})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="10" width="55" height="45" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="35" y="24" font-size="7" font-weight="bold" fill="#1d4ed8" text-anchor="middle">ZeRO-0</text>
+          <text x="35" y="36" font-size="6" fill="#1e40af" text-anchor="middle">Full Replicas</text>
+          <text x="35" y="48" font-size="6" fill="#b91c1c" text-anchor="middle">16x VRAM</text>
+          <rect x="70" y="10" width="60" height="45" rx="3" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.2"/>
+          <text x="100" y="24" font-size="7" font-weight="bold" fill="#4338ca" text-anchor="middle">ZeRO-1</text>
+          <text x="100" y="36" font-size="6" fill="#4338ca" text-anchor="middle">Shard Optim</text>
+          <text x="100" y="48" font-size="6" fill="#047857" text-anchor="middle">4x Savings</text>
+          <rect x="137" y="10" width="65" height="45" rx="3" fill="#ecfeff" stroke="#0891b2" stroke-width="1.2"/>
+          <text x="169" y="24" font-size="7" font-weight="bold" fill="#0e7490" text-anchor="middle">ZeRO-2</text>
+          <text x="169" y="36" font-size="6" fill="#0e7490" text-anchor="middle">Shard Grad+Opt</text>
+          <text x="169" y="48" font-size="6" fill="#047857" text-anchor="middle">8x Savings</text>
+          <rect x="209" y="8" width="65" height="48" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="241" y="24" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">ZeRO-3 (FSDP)</text>
+          <text x="241" y="36" font-size="6" fill="#065f46" text-anchor="middle">Shard Params</text>
+          <text x="241" y="48" font-size="6" fill="#047857" font-weight="bold" text-anchor="middle">16x / N_gpus</text>
+        </svg>
+        <div class="diagram-caption">ZeRO Progressive Memory Elimination of Optimizer States and Weights</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> torch.distributed.fsdp <span class="kw">import</span> FullyShardedDataParallel <span class="kw">as</span> FSDP
+<span class="kw">from</span> torch.distributed.fsdp <span class="kw">import</span> ShardingStrategy
+
+<span class="cm"># Wrap model with PyTorch FSDP ZeRO-3 full parameter sharding</span>
+fsdp_model = <span class="fn">FSDP</span>(
+    model,
+    sharding_strategy=ShardingStrategy.FULL_SHARD,
+    cpu_offload=<span class="kw">False</span>,  <span class="cm"># Keep sharded weights on GPU VRAM</span>
+    mixed_precision=bf16_policy
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Interconnect Bandwidth Sensitivity:</strong> ZeRO-3 requires all-gathering weights before every forward and backward layer call. Without ultra-fast NVLink or InfiniBand interconnects (>400 Gbps), network stalls dominate compute time.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Pipeline Parallelism & 1F1B Scheduling</span>
+        <span class="card-tag">Layer Partitioning</span>
+      </div>
+      <p class="def-text">When a model is too deep for one GPU, <strong>Pipeline Parallelism (PP)</strong> partitions sequential transformer layers vertically across stages ($GPU_0 	o GPU_1 	o GPU_2$). Naive scheduling suffers from idle 'pipeline bubbles'. The <strong>1F1B (One Forward, One Backward)</strong> schedule alternates executing one forward micro-batch and one backward micro-batch, bounding activation memory while shrinking the bubble fraction.</p>
+      <div class="formula-box">
+        $$\text{Bubble Idle Fraction: } F_{\text{bubble}} = \frac{p - 1}{m + p - 1} \longrightarrow 0 \quad (\text{as Micro-Batches } m \gg \text{Stages } p)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <text x="25" y="16" font-size="6.5" font-weight="bold">GPU 0</text>
+          <rect x="45" y="8" width="18" height="12" fill="#93c5fd"/><text x="54" y="17" font-size="6" text-anchor="middle">F1</text>
+          <rect x="65" y="8" width="18" height="12" fill="#93c5fd"/><text x="74" y="17" font-size="6" text-anchor="middle">F2</text>
+          <rect x="105" y="8" width="18" height="12" fill="#fca5a5"/><text x="114" y="17" font-size="6" text-anchor="middle">B1</text>
+          <text x="25" y="32" font-size="6.5" font-weight="bold">GPU 1</text>
+          <rect x="65" y="24" width="18" height="12" fill="#93c5fd"/><text x="74" y="33" font-size="6" text-anchor="middle">F1</text>
+          <rect x="85" y="24" width="18" height="12" fill="#93c5fd"/><text x="94" y="33" font-size="6" text-anchor="middle">F2</text>
+          <rect x="125" y="24" width="18" height="12" fill="#fca5a5"/><text x="134" y="33" font-size="6" text-anchor="middle">B1</text>
+          <text x="25" y="48" font-size="6.5" font-weight="bold">GPU 2</text>
+          <rect x="85" y="40" width="18" height="12" fill="#93c5fd"/><text x="94" y="49" font-size="6" text-anchor="middle">F1</text>
+          <rect x="145" y="40" width="18" height="12" fill="#fca5a5"/><text x="154" y="49" font-size="6" text-anchor="middle">B1</text>
+          <text x="210" y="32" font-size="7" font-weight="bold" fill="#047857">1F1B Steady State</text>
+          <text x="210" y="44" font-size="6" fill="#64748b">Bounded Activation Memory</text>
+        </svg>
+        <div class="diagram-caption">1F1B Micro-Batch Pipeline Execution Alternating Forward and Backward Passes</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> torch.distributed.pipelining <span class="kw">import</span> pipeline, Schedule1F1B
+
+<span class="cm"># Partition model layers into 4 pipeline stages with 1F1B schedule</span>
+pipe = <span class="fn">pipeline</span>(module=model, num_stages=<span class="num">4</span>, input_spec=input_spec)
+stage = pipe.<span class="fn">build_stage</span>(stage_index=rank, device=device)
+schedule = <span class="fn">Schedule1F1B</span>(stage=stage, n_microbatches=<span class="num">16</span>)
+schedule.<span class="fn">step</span>(input_batch)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Activation Memory Overflow:</strong> In naive all-forward-then-all-backward scheduling, micro-batch activations must be preserved in VRAM across all stages simultaneously, causing instant out-of-memory crashes on large batch sizes.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Tensor Parallelism (Megatron-LM)</span>
+        <span class="card-tag">Intra-Layer Partitioning</span>
+      </div>
+      <p class="def-text"><strong>Tensor Parallelism (TP)</strong> partitions individual weight matrices across GPUs within a single layer. In Megatron-LM Multi-Layer Perceptrons: the first Linear layer is <strong>Column-Parallel</strong> ($W = [W_1, W_2]$, generating $[Y_1, Y_2] = [XW_1, XW_2]$); the second layer is <strong>Row-Parallel</strong> ($Z = Y_1 W_3 + Y_2 W_4$), followed by a single All-Reduce sum.</p>
+      <div class="formula-box">
+        $$\text{MLP TP: } Z = \text{AllReduce}\left( \text{GeLU}(X W_1) W_3 + \text{GeLU}(X W_2) W_4 \right) \quad (\text{1 Comm Call per Block})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="18" width="40" height="30" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="28" y="35" font-size="7.5" text-anchor="middle">Input \(X\)</text>
+          <path d="M 50 25 L 75 16" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+          <path d="M 50 40 L 75 49" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+          <rect x="80" y="6" width="60" height="22" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="110" y="20" font-size="7" font-weight="bold" text-anchor="middle">GPU 0: \(X W_1\)</text>
+          <rect x="80" y="38" width="60" height="22" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="110" y="52" font-size="7" font-weight="bold" text-anchor="middle">GPU 1: \(X W_2\)</text>
+          <path d="M 145 16 L 170 25" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <path d="M 145 49 L 170 40" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="175" y="15" width="95" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="222" y="28" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Row Parallel +</text>
+          <text x="222" y="42" font-size="7" font-weight="bold" fill="#059669" text-anchor="middle">All-Reduce Sum</text>
+        </svg>
+        <div class="diagram-caption">Megatron-LM MLP Column-Row Tensor Partitioning Flow</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">ColumnParallelLinear</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, in_features, out_features, tp_size):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.split_out = out_features // tp_size
+        self.weight = nn.<span class="fn">Parameter</span>(torch.<span class="fn">empty</span>(self.split_out, in_features))
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x):
+        <span class="kw">return</span> torch.nn.functional.<span class="fn">linear</span>(x, self.weight)  <span class="cm"># Local matrix multiply</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>NVLink Constraint:</strong> Tensor Parallelism requires frequent All-Reduces per transformer layer (2 per layer). Running TP across nodes over standard Ethernet destroys training throughput. Restrict TP strictly to intra-node NVLink.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> 3D Parallelism & Collective Primitives</span>
+        <span class="card-tag">Hyperscale Training</span>
+      </div>
+      <p class="def-text">Training frontier LLMs requires combining all three dimensions into <strong>3D Parallelism</strong>: Tensor Parallelism (TP) intra-node across 8 GPUs, Pipeline Parallelism (PP) across multi-node stages, and Data Parallelism (DP/ZeRO) across pipeline replicas. Governed by <strong>NCCL</strong> primitives (All-Reduce, All-Gather, Reduce-Scatter, P2P Send/Recv) targeting $>55\%$ MFU.</p>
+      <div class="formula-box">
+        $$\text{Total GPU Cluster: } N_{\text{total}} = \text{DP} \times \text{PP} \times \text{TP} \quad (8 \times 8 \times 8 = 512 \text{ GPUs})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- 3D Parallelism Cube Grid -->
+          <rect x="15" y="15" width="60" height="35" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="45" y="35" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">TP (Intra-Node)</text>
+          <path d="M 75 32 L 105 32" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="110" y="10" width="65" height="45" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.3"/>
+          <text x="142" y="27" font-size="7.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">PP (Stages)</text>
+          <text x="142" y="40" font-size="6.5" fill="#7e22ce" text-anchor="middle">Inter-Node</text>
+          <path d="M 175 32 L 200 32" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="205" y="10" width="65" height="45" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="237" y="27" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">DP (Replicas)</text>
+          <text x="237" y="40" font-size="6.5" fill="#065f46" text-anchor="middle">ZeRO Sharded</text>
+        </svg>
+        <div class="diagram-caption">Hierarchical 3D Parallelism Topology: TP (Local NVLink) × PP (Nodes) × DP</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> torch.distributed <span class="kw">as</span> dist
+
+<span class="cm"># Synchronize gradients across custom process group</span>
+dist.<span class="fn">all_reduce</span>(tensor, op=dist.ReduceOp.SUM, group=tp_group)
+<span class="cm"># Point-to-point boundary communication between pipeline stages</span>
+<span class="kw">if</span> rank == <span class="num">0</span>:
+    dist.<span class="fn">send</span>(tensor=activations, dst=<span class="num">1</span>)
+<span class="kw">elif</span> rank == <span class="num">1</span>:
+    dist.<span class="fn">recv</span>(tensor=received_activations, src=<span class="num">0</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Straggler GPU Throttling:</strong> In a 1,024-GPU cluster, a single degraded GPU running at 80% PCIe speed throttles the entire synchronous All-Reduce collective barrier. Automated heartbeat monitors must eject stragglers.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-62: AI Governance, Ethics & Compliance Architecture Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #047857;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #047857;
+      --code-bg: #f4f4f5;
+      --tag-bg: #ecfdf5;
+      --tag-color: #065f46;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #047857, #0d9488, #4f46e5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #ecfdf5; color: #065f46; border: 1px solid var(--border-color); }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #047857;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #ecfdf5;
+      color: #065f46;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #047857;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #047857; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { 
+        border-bottom: 2px solid #000 !important; 
+        margin-bottom: 12px !important; 
+      }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #047857 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#047857" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-62: AI Governance, Ethics & Compliance Architecture Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 7: Production MLOps • Mathematical Fairness Metrics • Bias Mitigation Strategies • EU AI Act Risk Tiers • Model Cards & Datasheets</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 7: Production MLOps</span>
+      <span class="badge badge-code">Ref: CS-62</span>
+      <span class="badge badge-boxes">4 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Mathematical Fairness Metrics</span>
+        <span class="card-tag">Algorithmic Equity</span>
+      </div>
+      <p class="def-text">Algorithmic equity relies on rigorous statistical formulations: <strong>Demographic Parity:</strong> Acceptance rates are equal across protected attribute classes $A \in \{0, 1\}$. <strong>Equalized Odds:</strong> Both True Positive Rate and False Positive Rate are identical across groups. <strong>Equal Opportunity:</strong> True Positive Rates are identical ($TPR_{A=0} = TPR_{A=1}$). By the <strong>Fairness Impossibility Theorem</strong>, these metrics cannot be satisfied simultaneously when base rates diverge.</p>
+      <div class="formula-box">
+        $$\text{Demographic Parity: } P(\hat{Y}=1 \mid A=0) = P(\hat{Y}=1 \mid A=1), \quad \text{Disparate Impact: } \frac{P(\hat{Y}=1 \mid A=0)}{P(\hat{Y}=1 \mid A=1)} \ge 0.80$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Group A=0 -->
+          <rect x="10" y="15" width="55" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="37" y="28" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Group A=0</text>
+          <text x="37" y="42" font-size="6.5" fill="#1e40af" text-anchor="middle">P(Ŷ=1) = 62%</text>
+          <!-- Compare Arrow -->
+          <path d="M 70 32 L 105 32" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="87" y="26" font-size="6.5" fill="#6366f1" text-anchor="middle">DI = 0.94</text>
+          <!-- Group A=1 -->
+          <rect x="110" y="15" width="55" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="137" y="28" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Group A=1</text>
+          <text x="137" y="42" font-size="6.5" fill="#065f46" text-anchor="middle">P(Ŷ=1) = 66%</text>
+          <!-- 80% Rule Box -->
+          <rect x="180" y="12" width="90" height="42" rx="3" fill="#f8fafc" stroke="#10b981" stroke-width="1.3"/>
+          <text x="225" y="26" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">EEOC 80% Rule</text>
+          <text x="225" y="38" font-size="6.5" fill="#065f46" text-anchor="middle">DI Ratio ≥ 0.80</text>
+          <text x="225" y="48" font-size="6" fill="#059669" text-anchor="middle">Equitable Outcome ✓</text>
+        </svg>
+        <div class="diagram-caption">Disparate Impact Ratio Evaluation Across Protected Demographic Attributes</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> fairlearn.metrics <span class="kw">import</span> demographic_parity_difference, equalized_odds_difference
+
+<span class="cm"># Compute demographic parity difference across sensitive feature groups</span>
+dp_diff = <span class="fn">demographic_parity_difference</span>(
+    y_true=y_test, y_pred=y_pred, sensitive_features=sensitive_group
+)
+eo_diff = <span class="fn">equalized_odds_difference</span>(
+    y_true=y_test, y_pred=y_pred, sensitive_features=sensitive_group
+)
+<span class="kw">assert</span> dp_diff < <span class="num">0.10</span>, f<span class="str">"Fairness violation: DP Diff = {dp_diff:.3f}"</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Fairness Through Unawareness:</strong> Simply removing protected attributes (gender, race) from training data fails to prevent bias. Correlated proxy features (zip code, browser history, education) reconstruct sensitive traits with high fidelity.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Bias Mitigation Pipeline (Pre/In/Post)</span>
+        <span class="card-tag">Algorithmic Debiasing</span>
+      </div>
+      <p class="def-text">Interventions combat algorithmic bias across three stages: <strong>Pre-processing:</strong> Re-weighing training samples $W(A, Y) = rac{P(A)P(Y)}{P(A, Y)}$ or optimized synthetic generation. <strong>In-processing:</strong> Adversarial debiasing using a gradient reversal layer that trains the predictor while penalizing an adversary attempting to predict protected attribute $A$. <strong>Post-processing:</strong> Equalized Odds threshold optimization.</p>
+      <div class="formula-box">
+        $$\min_{\theta_p} \max_{\theta_a} \mathcal{L}_{\text{task}}(y, \hat{y}) - \lambda \mathcal{L}_{\text{adv}}(a, \hat{a}) \quad (\text{Adversarial Gradient Reversal})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="15" width="60" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="38" y="28" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Pre-Process</text>
+          <text x="38" y="42" font-size="6.5" fill="#475569" text-anchor="middle">Sample Re-weigh</text>
+          <path d="M 70 32 L 95 32" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="98" y="10" width="80" height="45" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.3"/>
+          <text x="138" y="25" font-size="7.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">In-Process</text>
+          <text x="138" y="37" font-size="6.5" fill="#7e22ce" text-anchor="middle">Adversarial Head</text>
+          <text x="138" y="47" font-size="6" fill="#64748b" text-anchor="middle">Gradient Reversal</text>
+          <path d="M 180 32 L 208 32" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="210" y="15" width="62" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="241" y="28" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Post-Process</text>
+          <text x="241" y="42" font-size="6.5" fill="#065f46" text-anchor="middle">Group Thresholds</text>
+        </svg>
+        <div class="diagram-caption">Intervention Spectrum: Balancing Representation, Objective & Decision Thresholds</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">AdversarialDebiasLoss</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, alpha=<span class="num">1.0</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.alpha = alpha
+        self.bce = nn.<span class="fn">BCELoss</span>()
+    <span class="kw">def</span> <span class="fn">forward</span>(self, pred_y, y, pred_a, a):
+        task_loss = self.<span class="fn">bce</span>(pred_y, y)
+        adv_loss = self.<span class="fn">bce</span>(pred_a, a)
+        <span class="cm"># Maximize adversary loss while minimizing primary task loss</span>
+        <span class="kw">return</span> task_loss - self.alpha * adv_loss</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Post-Processing Tradeoff:</strong> Post-processing adjusts classification thresholds per protected group after training without retraining weights. While computationally instant, it leaves internal latent representations biased.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> EU AI Act & Regulatory Risk Tiers</span>
+        <span class="card-tag">Compliance Framework</span>
+      </div>
+      <p class="def-text">The European Union AI Act establishes an extraterritorial, risk-tiered governance mandate: <strong>Unacceptable Risk (Prohibited):</strong> Social scoring, cognitive behavioral manipulation, biometric categorization for sensitive attributes. <strong>High Risk (Regulated Gate):</strong> Recruitment, credit scoring, critical infrastructure, law enforcement; mandates risk management systems, high-quality data governance, automatic logging, transparency, human oversight, and robustness audits.</p>
+      <div class="formula-box">
+        $$\text{EU AI Act Penalty: } \text{Fine} = \max\left( €35\text{ Million}, \, 7\% \text{ Global Annual Turnover} \right) \quad (\text{Prohibited Practices})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- 4 Tier Pyramid Polygons -->
+          <polygon points="140,8 115,22 165,22" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="140" y="18" font-size="5.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">Unacceptable (Banned)</text>
+          
+          <polygon points="113,24 167,24 185,36 95,36" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+          <text x="140" y="32" font-size="6.5" font-weight="bold" fill="#b45309" text-anchor="middle">High Risk (Conformity Gate)</text>
+          
+          <polygon points="93,38 187,38 205,48 75,48" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="140" y="44" font-size="6" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Limited Risk (Transparency / Chatbots)</text>
+          
+          <polygon points="73,50 207,50 225,58 55,58" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="140" y="56" font-size="5.5" font-weight="bold" fill="#047857" text-anchor="middle">Minimal Risk (Spam / Unregulated)</text>
+        </svg>
+        <div class="diagram-caption">EU AI Act 4-Tier Risk Classification Pyramid with Enforcement Mandates</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">audit_eu_ai_act_compliance</span>(system_metadata: dict) -> dict:
+    risk_level = system_metadata.get(<span class="str">"risk_tier"</span>)
+    <span class="kw">if</span> risk_level == <span class="str">"HIGH_RISK"</span>:
+        checklist = {
+            <span class="str">"risk_management_system"</span>: system_metadata.get(<span class="str">"has_rms"</span>, <span class="kw">False</span>),
+            <span class="str">"data_governance_documented"</span>: system_metadata.get(<span class="str">"data_card"</span>, <span class="kw">False</span>),
+            <span class="str">"human_oversight_enabled"</span>: system_metadata.get(<span class="str">"human_in_loop"</span>, <span class="kw">False</span>)
+        }
+        <span class="kw">assert</span> all(checklist.<span class="fn">values</span>()), <span class="str">"High-risk conformity assessment failed!"</span>
+    <span class="kw">return</span> {<span class="str">"status"</span>: <span class="str">"AUDITED"</span>}</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Severe Regulatory Exposure:</strong> Non-compliance with high-risk obligations triggers catastrophic statutory fines up to €35M or 7% of worldwide turnover. Deploy continuous compliance audits into CI/CD release pipelines.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Model Cards & Dataset Datasheets</span>
+        <span class="card-tag">Standard Documentation</span>
+      </div>
+      <p class="def-text">Standardized provenance documentation creates verifiable transparency for algorithmic assets. <strong>Model Cards</strong> (Mitchell et al.) articulate: intended domain use, explicitly out-of-scope tasks, performance benchmarks disaggregated across demographic strata, and environmental carbon footprints ($kg\ CO_2eq$). <strong>Datasheets for Datasets</strong> document collection provenance and annotation biases.</p>
+      <div class="formula-box">
+        $$\text{Training Emissions: } \text{Carbon} = P_{\text{GPU}} \times T_{\text{hours}} \times \text{PUE} \times \text{CarbonIntensity} \quad (kg\ CO_2eq)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="8" width="128" height="48" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="72" y="20" font-size="7.5" font-weight="bold" fill="#0f172a" text-anchor="middle">Model Card Specification</text>
+          <text x="14" y="32" font-size="6" fill="#475569">• Intended Use & Boundaries</text>
+          <text x="14" y="42" font-size="6" fill="#475569">• Demographic Metrics</text>
+          <text x="14" y="52" font-size="6" fill="#047857">• Carbon: 124 kg CO2eq</text>
+          
+          <rect x="144" y="8" width="128" height="48" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="208" y="20" font-size="7.5" font-weight="bold" fill="#0f172a" text-anchor="middle">Datasheet for Dataset</text>
+          <text x="150" y="32" font-size="6" fill="#475569">• Collection Provenance</text>
+          <text x="150" y="42" font-size="6" fill="#475569">• PII Anonymization Log</text>
+          <text x="150" y="52" font-size="6" fill="#6366f1">• Consent & Distribution</text>
+        </svg>
+        <div class="diagram-caption">Standardized Transparency Artifacts: Model Card and Dataset Datasheet</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass, asdict
+
+<span class="op">@dataclass</span>
+<span class="kw">class</span> <span class="type">ModelCard</span>:
+    model_name: str
+    version: str
+    intended_use: str
+    out_of_scope_use: str
+    fairness_metrics: dict
+    carbon_footprint_kg_co2: float
+
+card = <span class="fn">ModelCard</span>(
+    model_name=<span class="str">"CreditScoreDLRM"</span>, version=<span class="str">"1.2.0"</span>,
+    intended_use=<span class="str">"Consumer retail loan default risk evaluation"</span>,
+    out_of_scope_use=<span class="str">"Autonomous employment hiring decisions"</span>,
+    fairness_metrics={<span class="str">"disparate_impact"</span>: <span class="num">0.92</span>},
+    carbon_footprint_kg_co2=<span class="num">48.2</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Explicit Out-of-Scope Declarations:</strong> Vague intended use descriptions create legal liability. Explicitly documenting forbidden out-of-scope applications protects developers against unintended misuse in high-consequence domains.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

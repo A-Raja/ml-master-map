@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-35: Neural Network Foundations Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Surfaces & Backgrounds - 100% Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #6366f1;
+      
+      /* Typography */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #4f46e5;
+      
+      /* Code & Syntax */
+      --code-bg: #f4f4f5;
+      
+      /* Tags & Badges */
+      --tag-bg: #eef2ff;
+      --tag-color: #4338ca;
+      
+      /* Callouts */
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed, #db2777);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #a78bfa;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #eef2ff;
+      color: #4f46e5;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #c7d2fe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #4338ca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000000 !important;
+        color: #000000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000000 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000000 !important; }
+      .def-text { color: #334155 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #4f46e5 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#4f46e5" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-rose" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#db2777" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-35: Neural Network Foundations Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 5: Deep Learning • Perceptrons • MLP Architectures • Autograd & Graphs • Activation Dynamics • Backpropagation & Initialization</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 5: Deep Learning</span>
+      <span class="badge badge-code">Ref: CS-35</span>
+      <span class="badge badge-boxes">15 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+    <!-- Box 01 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Perceptron & Artificial Neuron</span>
+        <span class="card-tag">Neuron Mechanics</span>
+      </div>
+      <p class="def-text">The foundational building block of artificial neural networks, introduced by Rosenblatt (1958). A perceptron computes an inner product of an input feature vector $\mathbf{x} \in \mathbb{R}^d$ and synaptic weight vector $\mathbf{w} \in \mathbb{R}^d$, shifts the sum by a scalar bias $b$, and evaluates a non-linear threshold function $\phi(z)$. Geometrically, it partitions input space with a linear decision hyperplane $\mathbf{w}^T \mathbf{x} + b = 0$. While capable of learning linearly separable operations (AND, OR), it strictly fails on non-linear geometries such as XOR, historically motivating multi-layer network architectures.</p>
+      <div class="formula-box">
+        $$z = \mathbf{w}^T \mathbf{x} + b = \sum_{i=1}^d w_i x_i + b, \quad \hat{y} = \phi(z) = \begin{cases} 1 & \text{if } z \ge 0 \\ 0 & \text{if } z < 0 \end{cases}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="25" cy="18" r="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="25" y="21" font-size="9" text-anchor="middle" font-weight="bold">x₁</text>
+          <circle cx="25" cy="48" r="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="25" y="51" font-size="9" text-anchor="middle" font-weight="bold">x₂</text>
+          <path d="M 35 18 L 105 32" stroke="#64748b" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="65" y="20" font-size="8" fill="#475569">w₁</text>
+          <path d="M 35 48 L 105 34" stroke="#64748b" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="65" y="48" font-size="8" fill="#475569">w₂</text>
+          <rect x="110" y="18" width="55" height="30" rx="5" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="137" y="36" font-size="11" text-anchor="middle" font-weight="bold">Σ | φ(z)</text>
+          <path d="M 165 33 L 225 33" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <circle cx="245" cy="33" r="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="245" y="37" font-size="10" text-anchor="middle" font-weight="bold">ŷ</text>
+        </svg>
+        <div class="diagram-caption">Single Artificial Neuron Architecture</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> numpy <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>np</span>
+
+<span class=<span class="str">"kw"</span>>class</span> Perceptron:
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, n_features, lr=<span class=<span class="str">"num"</span>>0.01</span>):
+        <span class=<span class="str">"fn"</span>>self</span>.w = <span class=<span class="str">"fn"</span>>np</span>.zeros(n_features)
+        <span class=<span class="str">"fn"</span>>self</span>.b = <span class=<span class="str">"num"</span>>0.0</span>
+        <span class=<span class="str">"fn"</span>>self</span>.lr = lr
+
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, x):
+        z = <span class=<span class="str">"fn"</span>>np</span>.dot(x, <span class=<span class="str">"fn"</span>>self</span>.w) + <span class=<span class="str">"fn"</span>>self</span>.b
+        <span class=<span class="str">"kw"</span>>return</span> <span class=<span class="str">"fn"</span>>np</span>.where(z >= <span class=<span class="str">"num"</span>>0</span>, <span class=<span class="str">"num"</span>>1</span>, <span class=<span class="str">"num"</span>>0</span>)
+
+    <span class=<span class="str">"kw"</span>>def</span> train_step(<span class=<span class="str">"fn"</span>>self</span>, x, y):
+        y_hat = <span class=<span class="str">"fn"</span>>self</span>.forward(x)
+        error = y - y_hat
+        <span class=<span class="str">"fn"</span>>self</span>.w += <span class=<span class="str">"fn"</span>>self</span>.lr * error * x
+        <span class=<span class="str">"fn"</span>>self</span>.b += <span class=<span class="str">"fn"</span>>self</span>.lr * error</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Linear Separability Trap:</strong> The Perceptron Convergence Theorem holds strictly if and only if data is linearly separable. On overlapping or non-linear distributions, weight vectors oscillate indefinitely without converging.</span>
+      </div>
+    </div>
+
+    <!-- Box 02 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Multilayer Perceptrons & Universal Approximation</span>
+        <span class="card-tag">Network Topology</span>
+      </div>
+      <p class="def-text">An MLP arranges neurons into cascaded affine-transformation layers interspersed with continuous non-linear activations: $\mathbf{h}^{(l)} = \sigma(W^{(l)}\mathbf{h}^{(l-1)} + \mathbf{b}^{(l)})$. Processing a mini-batch involves 2D tensor mappings $[B, D_{in}] \to [B, H] \to [B, D_{out}]$. Under the <strong>Universal Approximation Theorem</strong> (Cybenko 1989; Hornik 1991), any continuous function on a compact domain can be approximated to arbitrary accuracy $\epsilon > 0$ by an MLP with just one hidden layer and non-linear squashing activations, provided sufficient hidden units.</p>
+      <div class="formula-box">
+        $$\mathbf{z}^{(l)} = X^{(l-1)} W^{(l)} + \mathbf{b}^{(l)}, \quad X^{(l)} = \sigma(\mathbf{z}^{(l)}), \quad [B, D_{l-1}] \times [D_{l-1}, D_l] \to [B, D_l]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="50" height="35" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="40" y="30" font-size="9" text-anchor="middle" font-weight="bold">Input X</text>
+          <text x="40" y="42" font-size="8" fill="#64748b" text-anchor="middle">[B, Din]</text>
+          <path d="M 65 32 L 105 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="110" y="15" width="55" height="35" rx="4" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+          <text x="137" y="30" font-size="9" text-anchor="middle" font-weight="bold">Hidden H</text>
+          <text x="137" y="42" font-size="8" fill="#64748b" text-anchor="middle">[B, H_dim]</text>
+          <path d="M 165 32 L 205 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="210" y="15" width="55" height="35" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="237" y="30" font-size="9" text-anchor="middle" font-weight="bold">Output Ŷ</text>
+          <text x="237" y="42" font-size="8" fill="#64748b" text-anchor="middle">[B, Dout]</text>
+        </svg>
+        <div class="diagram-caption">Mini-Batch Tensor Transformation Flow</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+<span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class=<span class="str">"kw"</span>>class</span> StandardMLP(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, d_in, d_hidden, d_out):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.net = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Sequential</span>(
+            <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(d_in, d_hidden),
+            <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>ReLU</span>(),
+            <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(d_hidden, d_out)
+        )
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, x):
+        <span class=<span class="str">"kw"</span>>return</span> <span class=<span class="str">"fn"</span>>self</span>.net(x)  <span class="cm"># shape: [B, d_out]</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Capacity vs Learnability:</strong> Universal approximation guarantees representational capacity, NOT learnability. Finding global optimal parameters via gradient descent remains non-convex and NP-hard in general.</span>
+      </div>
+    </div>
+
+    <!-- Box 03 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Sigmoid & Tanh Activation Dynamics</span>
+        <span class="card-tag">Saturation Non-linearities</span>
+      </div>
+      <p class="def-text">Continuous, bounded smooth squashing functions. Logistic Sigmoid $\sigma(z) \in (0, 1)$ models Bernoulli probabilities. Hyperbolic Tangent $\tanh(z) \in (-1, 1)$ outputs zero-centered activations, preventing directional bias during gradient updates. However, both suffer from severe <strong>gradient saturation</strong>: for large input magnitudes $|z| \gg 0$, first derivatives plummet to zero ($\sigma'(z) \le 0.25$, $\tanh'(z) \le 1.0$), rapidly vanishing error signals when chained across deep networks.</p>
+      <div class="formula-box">
+        $$\sigma'(z) = \sigma(z)(1 - \sigma(z)), \quad \tanh(z) = 2\sigma(2z) - 1, \quad \tanh'(z) = 1 - \tanh^2(z)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="50" x2="260" y2="50" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="140" y1="10" x2="140" y2="55" stroke="#cbd5e1" stroke-width="1"/>
+          <path d="M 30 48 Q 110 48 140 32 T 250 15" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <text x="252" y="16" font-size="8" fill="#2563eb" font-weight="bold">σ(z)</text>
+          <path d="M 60 50 Q 140 10 220 50" fill="none" stroke="#db2777" stroke-dasharray="3,3" stroke-width="1.8"/>
+          <text x="140" y="18" font-size="8" fill="#db2777" text-anchor="middle">σ'(z) max=0.25</text>
+          <rect x="25" y="38" width="45" height="15" fill="#fee2e2" opacity="0.6"/>
+          <text x="47" y="48" font-size="7" fill="#b91c1c" text-anchor="middle">Saturation</text>
+          <rect x="210" y="12" width="45" height="15" fill="#fee2e2" opacity="0.6"/>
+          <text x="232" y="22" font-size="7" fill="#b91c1c" text-anchor="middle">Saturation</text>
+        </svg>
+        <div class="diagram-caption">Sigmoid Curve & Derivative Vanishing Regions</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+
+z = <span class=<span class="str">"fn"</span>>torch</span>.tensor([-<span class=<span class="str">"num"</span>>6.0</span>, <span class=<span class="str">"num"</span>>0.0</span>, <span class=<span class="str">"num"</span>>6.0</span>], requires_grad=True)
+s = <span class=<span class="str">"fn"</span>>torch</span>.sigmoid(z)
+s.backward(<span class=<span class="str">"fn"</span>>torch</span>.ones_like(z))
+<span class="cm"># z.grad: [0.0024, 0.2500, 0.0024] -> extreme saturation at boundaries!</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Non-Zero Centering:</strong> Because $\sigma(z) > 0$ everywhere, weight gradients $\frac{\partial \mathcal{L}}{\partial \mathbf{w}} = \delta \mathbf{x}^T$ all inherit the sign of $\delta$, inducing inefficient zig-zagging parameter update trajectories.</span>
+      </div>
+    </div>
+
+    <!-- Box 04 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Rectified Activations: ReLU & Leaky ReLU</span>
+        <span class="card-tag">Non-Saturating Gradients</span>
+      </div>
+      <p class="def-text">Rectified Linear Unit (Nair & Hinton 2010) resolved vanishing gradients on the positive half-space by providing a constant unit derivative for $x > 0$: $f'(x) = \mathbb{I}(x > 0)$. This accelerates SGD convergence by over $6\times$ relative to Sigmoid. However, ReLU is prone to the <strong>Dying ReLU</strong> problem: if large negative gradients shift weights such that a neuron outputs $z \le 0$ across all training samples, its gradient permanently zeros ($f'(x) = 0$). Leaky ReLU and PReLU remedy this by introducing a small slope $\alpha \approx 0.01$ for $x \le 0$.</p>
+      <div class="formula-box">
+        $$\text{ReLU}(x) = \max(0, x), \quad \text{LeakyReLU}(x) = \max(\alpha x, x) = \begin{cases} x & x > 0 \\ \alpha x & x \le 0 \end{cases}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="45" x2="260" y2="45" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="140" y1="10" x2="140" y2="55" stroke="#cbd5e1" stroke-width="1"/>
+          <path d="M 30 45 L 140 45 L 240 15" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <path d="M 30 52 L 140 45" fill="none" stroke="#d97706" stroke-dasharray="3,3" stroke-width="1.8"/>
+          <text x="210" y="22" font-size="9" fill="#2563eb" font-weight="bold">ReLU (slope=1)</text>
+          <text x="55" y="40" font-size="8" fill="#d97706">LeakyReLU (α=0.01)</text>
+        </svg>
+        <div class="diagram-caption">Piecewise Linear Rectifier Curves</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+relu = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>ReLU</span>()
+leaky = <span class=<span class="str">"fn"</span>>nn</span>.LeakyReLU(negative_slope=<span class=<span class="str">"num"</span>>0.01</span>)
+prelu = <span class=<span class="str">"fn"</span>>nn</span>.PReLU(num_parameters=<span class=<span class="str">"num"</span>>1</span>)  <span class="cm"># learnable alpha parameter</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Dying Neuron Diagnostic:</strong> High initial learning rates can permanently kill 30-50% of hidden units in epoch 1. Monitor the percentage of zero-activation outputs using forward PyTorch hooks.</span>
+      </div>
+    </div>
+
+    <!-- Box 05 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Continuous Smooth Activations: GELU, Swish & Mish</span>
+        <span class="card-tag">Modern SOTA Non-linearities</span>
+      </div>
+      <p class="def-text">Modern transformer and convolutional backbones (GPT, BERT, ViT, ConvNeXt) utilize smooth, non-monotonic activations. <strong>GELU</strong> (Hendrycks & Gimpel) gates inputs probabilistically via the Gaussian CDF $\Phi(x)$, modeling adaptive neuron dropout based on magnitude. <strong>Swish/SiLU</strong> ($x \sigma(x)$) and <strong>Mish</strong> ($x \tanh(\ln(1+e^x))$) share smooth trajectories with gentle negative dips near $x \approx -0.7$. Their continuous second derivatives provide smooth optimization landscapes with lower gradient variance.</p>
+      <div class="formula-box">
+        $$\text{GELU}(x) = x \Phi(x) \approx 0.5x\left(1 + \tanh\left(\sqrt{2/\pi}(x + 0.044715x^3)\right)\right), \quad \text{Swish}(x) = x \sigma(x)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="42" x2="260" y2="42" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="140" y1="8" x2="140" y2="55" stroke="#cbd5e1" stroke-width="1"/>
+          <path d="M 40 42 Q 100 42 120 47 Q 135 50 145 42 Q 170 20 240 10" fill="none" stroke="#7c3aed" stroke-width="2"/>
+          <circle cx="128" cy="48" r="2.5" fill="#db2777"/>
+          <text x="128" y="58" font-size="7.5" fill="#db2777" text-anchor="middle">Dip (-0.17)</text>
+          <text x="210" y="16" font-size="9" fill="#7c3aed" font-weight="bold">GELU / SiLU</text>
+        </svg>
+        <div class="diagram-caption">Smooth Non-Monotonic Curvature</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+gelu = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>GELU</span>(approximate=<span class="str">'tanh'</span>)  <span class="cm"># Transformer standard</span>
+silu = <span class=<span class="str">"fn"</span>>nn</span>.SiLU()                    <span class="cm"># LLaMA / ConvNeXt standard</span>
+mish = <span class=<span class="str">"fn"</span>>nn</span>.Mish()                    <span class="cm"># SOTA Computer Vision</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Kernel Fusion:</strong> GELU and Mish require transcendental math operations ($\tanh$, erf). Use TorchScript or fused CUDA operators in low-latency inference pipelines to avoid memory round-trips.</span>
+      </div>
+    </div>
+
+    <!-- Box 06 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Regression Loss Functions: MSE, MAE & Huber</span>
+        <span class="card-tag">Continuous Objectives</span>
+      </div>
+      <p class="def-text">Continuous target estimation measures discrepancy between ground truth $y$ and prediction $\hat{y}$. <strong>Mean Squared Error (MSE / L2)</strong> penalizes errors quadratically, corresponding to Maximum Likelihood under Gaussian noise. However, MSE squares residuals, making it vulnerable to dataset outliers. <strong>Mean Absolute Error (MAE / L1)</strong> corresponds to Laplace noise, yielding median predictions that resist outliers but feature constant subgradients. <strong>Huber Loss (Smooth L1)</strong> balances both: quadratic near zero ($|e| \le \delta$) and linear for large deviations.</p>
+      <div class="formula-box">
+        $$\mathcal{L}_{\text{Huber}}(e) = \begin{cases} \frac{1}{2} e^2 & \text{for } |e| \le \delta \\ \delta(|e| - \frac{1}{2}\delta) & \text{for } |e| > \delta \end{cases}, \quad e = y - \hat{y}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 40 10 Q 140 70 240 10" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+          <text x="230" y="24" font-size="8" fill="#3b82f6">MSE (L2)</text>
+          <path d="M 50 15 L 140 48 L 230 15" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="3,3"/>
+          <text x="215" y="38" font-size="8" fill="#d97706">MAE (L1)</text>
+          <path d="M 45 12 Q 100 40 125 46 Q 140 50 155 46 Q 180 40 235 12" fill="none" stroke="#10b981" stroke-width="2"/>
+          <text x="140" y="58" font-size="8" fill="#10b981" text-anchor="middle" font-weight="bold">Huber (Smooth L1)</text>
+        </svg>
+        <div class="diagram-caption">Loss Penalty Curves Across Residual Magnitudes</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+loss_mse = <span class=<span class="str">"fn"</span>>nn</span>.MSELoss()
+loss_mae = <span class=<span class="str">"fn"</span>>nn</span>.L1Loss()
+loss_huber = <span class=<span class="str">"fn"</span>>nn</span>.HuberLoss(delta=<span class=<span class="str">"num"</span>>1.0</span>)  <span class="cm"># outlier robust</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Target Scaling Imperative:</strong> When predicting unnormalized targets with wide scales ($y > 10^5$), MSE gradients exceed $10^9$, triggering immediate floating-point overflow. Always standardize regression targets.</span>
+      </div>
+    </div>
+
+    <!-- Box 07 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Cross-Entropy Loss & Log-Sum-Exp Stabilization</span>
+        <span class="card-tag">Classification Objectives</span>
+      </div>
+      <p class="def-text">Categorical Cross-Entropy measures the distance between true discrete one-hot labels and predicted Softmax probabilities $\mathbf{p} = \text{softmax}(\mathbf{z})$. Computing naive softmax $p_i = \frac{e^{z_i}}{\sum e^{z_j}}$ risks catastrophic numerical overflow in FP32 when logits exceed $\approx 88.7$, or underflow for large negative logits. Production implementations mathematically fuse Softmax and Cross-Entropy into a single kernel using the <strong>Log-Sum-Exp trick</strong>: subtracting the maximum logit $c = \max_k z_k$ prior to exponentiation.</p>
+      <div class="formula-box">
+        $$\mathcal{L}_{CE} = -\sum_{c=1}^C y_c \log p_c, \quad \log \sum_{j} e^{z_j} = c + \log \sum_{j} e^{z_j - c}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="55" height="30" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="42" y="36" font-size="9" text-anchor="middle" font-weight="bold">Logits z</text>
+          <path d="M 70 33 L 95 33" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="100" y="18" width="75" height="30" rx="4" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+          <text x="137" y="30" font-size="8" text-anchor="middle" font-weight="bold">Log-Sum-Exp</text>
+          <text x="137" y="42" font-size="7.5" fill="#64748b" text-anchor="middle">z - max(z)</text>
+          <path d="M 175 33 L 200 33" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="205" y="18" width="60" height="30" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="235" y="31" font-size="8.5" text-anchor="middle" font-weight="bold">Fused NLL</text>
+          <text x="235" y="42" font-size="7.5" fill="#047857" text-anchor="middle">p_i - y_i</text>
+        </svg>
+        <div class="diagram-caption">Numerically Fused Softmax + NLL Pipeline</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+<span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class="cm"># CORRECT: Pass raw unnormalized logits directly to criterion</span>
+<span class=<span class="str">"fn"</span>>criterion</span> = <span class=<span class="str">"fn"</span>>nn</span>.CrossEntropyLoss()
+logits = <span class=<span class="str">"fn"</span>>torch</span>.randn(<span class=<span class="str">"num"</span>>32</span>, <span class=<span class="str">"num"</span>>10</span>)   <span class="cm"># batch 32, 10 classes</span>
+targets = <span class=<span class="str">"fn"</span>>torch</span>.randint(<span class=<span class="str">"num"</span>>0</span>, <span class=<span class="str">"num"</span>>10</span>, (<span class=<span class="str">"num"</span>>32</span>,))
+loss = <span class=<span class="str">"fn"</span>>criterion</span>(logits, targets)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Double Softmax Anti-Pattern:</strong> NEVER attach an explicit `nn.Softmax()` layer to your model when pairing with `nn.CrossEntropyLoss()`. PyTorch performs LogSoftmax internally; double application destroys gradient flow.</span>
+      </div>
+    </div>
+
+    <!-- Box 08 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Focal Loss & Label Smoothing Regularization</span>
+        <span class="card-tag">Loss Optimization</span>
+      </div>
+      <p class="def-text">Advanced loss modifications resolving critical classification pathologies. <strong>Focal Loss</strong> (Lin et al. 2017) adds a dynamic modulating factor $(1 - p_t)^\gamma$ to cross-entropy, heavily down-weighting well-classified easy samples and concentrating gradient descent on rare hard foreground objects. <strong>Label Smoothing</strong> (Szegedy 2016) replaces hard 0/1 delta targets with softened probabilities: $y_k^{LS} = (1 - \epsilon)y_k + \frac{\epsilon}{K}$, which bounds logit growth, prevents overconfidence, and improves calibration.</p>
+      <div class="formula-box">
+        $$\text{FL}(p_t) = -\alpha_t (1 - p_t)^\gamma \log(p_t), \quad y_k^{LS} = (1 - \epsilon)y_k + \frac{\epsilon}{K}, \quad \gamma \ge 0$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="25" y1="50" x2="255" y2="50" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="25" y1="10" x2="25" y2="50" stroke="#cbd5e1" stroke-width="1"/>
+          <path d="M 25 10 Q 50 35 250 49" fill="none" stroke="#64748b" stroke-dasharray="3,3" stroke-width="1.5"/>
+          <text x="180" y="34" font-size="8" fill="#64748b">Cross-Entropy (γ=0)</text>
+          <path d="M 25 10 Q 35 44 250 49.5" fill="none" stroke="#db2777" stroke-width="2"/>
+          <text x="120" y="44" font-size="8" fill="#db2777" font-weight="bold">Focal Loss (γ=2)</text>
+          <text x="220" y="58" font-size="7.5" fill="#475569">pt -> 1.0 (easy)</text>
+        </svg>
+        <div class="diagram-caption">Focal Factor Suppressing Easy Background Gradients</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class="cm"># Native label smoothing supported in PyTorch 1.10+</span>
+loss_smooth = <span class=<span class="str">"fn"</span>>nn</span>.CrossEntropyLoss(label_smoothing=<span class=<span class="str">"num"</span>>0.1</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Distillation Contrast:</strong> Do NOT apply label smoothing to teacher networks during knowledge distillation; smoothing flattens teacher soft probability distributions, erasing fine-grained inter-class relations.</span>
+      </div>
+    </div>
+
+    <!-- Box 09 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Computational Graphs & PyTorch Autograd Engine</span>
+        <span class="card-tag">Dynamic Differentiation</span>
+      </div>
+      <p class="def-text">Automatic differentiation evaluates derivatives of arbitrary numerical code via dynamic graph composition. PyTorch constructs a <strong>Dynamic Directed Acyclic Graph (DAG)</strong> on-the-fly during each forward pass (define-by-run). Every tensor operation creates a new node tracking its parent operations via the `.grad_fn` attribute. Leaf tensors (model parameters) have `.requires_grad=True`. Triggering `.backward()` traverses the graph in reverse topological order, dispatching vector-Jacobian products and accumulating gradients into `.grad` buffers.</p>
+      <div class="formula-box">
+        $$\text{Tape Node: } v_i = \phi_i(\text{Parents}(v_i)), \quad \frac{\partial \mathcal{L}}{\partial v_i} = \sum_{j \in \text{Children}(v_i)} \frac{\partial \mathcal{L}}{\partial v_j} \frac{\partial v_j}{\partial v_i}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="25" cy="20" r="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="25" y="23" font-size="8" text-anchor="middle" font-weight="bold">W</text>
+          <circle cx="25" cy="45" r="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="25" y="48" font-size="8" text-anchor="middle" font-weight="bold">x</text>
+          <path d="M 35 20 L 80 30" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <path d="M 35 45 L 80 34" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="85" y="20" width="45" height="25" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+          <text x="107" y="35" font-size="8.5" text-anchor="middle" font-weight="bold">z=Wx+b</text>
+          <path d="M 130 32 L 165 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="170" y="20" width="40" height="25" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="190" y="35" font-size="8.5" text-anchor="middle" font-weight="bold">a=σ(z)</text>
+          <path d="M 210 32 L 235 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <circle cx="250" cy="32" r="11" fill="#fdf2f8" stroke="#db2777" stroke-width="1.3"/>
+          <text x="250" y="35" font-size="8.5" text-anchor="middle" font-weight="bold">L</text>
+          <path d="M 240 45 L 90 52" stroke="#ef4444" stroke-width="1.3" stroke-dasharray="2,2" marker-end="url(#arrow-rose)"/>
+          <text x="165" y="59" font-size="7" fill="#ef4444" text-anchor="middle">Reverse-Mode Backward Pass</text>
+        </svg>
+        <div class="diagram-caption">Autograd Forward Graph & Reverse Gradient Flow</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+
+x = <span class=<span class="str">"fn"</span>>torch</span>.tensor([<span class=<span class="str">"num"</span>>2.0</span>], requires_grad=True)
+w = <span class=<span class="str">"fn"</span>>torch</span>.tensor([<span class=<span class="str">"num"</span>>3.0</span>], requires_grad=True)
+z = w * x + <span class=<span class="str">"num"</span>>1.0</span>    <span class="cm"># z.grad_fn: <AddBackward0></span>
+loss = z ** <span class=<span class="str">"num"</span>>2</span>       <span class="cm"># loss.grad_fn: <PowBackward0></span>
+loss.backward()
+<span class="cm"># w.grad = 2 * z * x = 2 * 7 * 2 = 28.0</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gradient Accumulation Default:</strong> PyTorch accumulates gradients by default (`w.grad += new_grad`) to support gradient accumulation across micro-batches. Failing to call `optimizer.zero_grad()` produces runaway gradient growth.</span>
+      </div>
+    </div>
+
+    <!-- Box 10 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Matrix Calculus & The Multivariate Chain Rule</span>
+        <span class="card-tag">Analytical Calculus</span>
+      </div>
+      <p class="def-text">Training deep networks requires computing partial derivatives of a scalar loss $\mathcal{L}$ with respect to high-dimensional matrices $W \in \mathbb{R}^{M \times N}$. Under the numerator layout convention, the gradient with respect to affine pre-activation $\mathbf{z} = W\mathbf{x} + \mathbf{b}$ is defined as the layer error vector $\boldsymbol{\delta} = 
+abla_{\mathbf{z}} \mathcal{L} \in \mathbb{R}^M$. Applying the multivariate chain rule across linear mappings reveals that the weight gradient is given by the <strong>outer product</strong> between the output error vector $\boldsymbol{\delta}$ and the transposed incoming activation vector $\mathbf{x}^T$.</p>
+      <div class="formula-box">
+        $$\boldsymbol{\delta} = \frac{\partial \mathcal{L}}{\partial \mathbf{z}} = \frac{\partial \mathcal{L}}{\partial \mathbf{a}} \odot \sigma'(\mathbf{z}), \quad \frac{\partial \mathcal{L}}{\partial W} = \boldsymbol{\delta} \mathbf{x}^T \in \mathbb{R}^{M \times N}, \quad \frac{\partial \mathcal{L}}{\partial \mathbf{x}} = W^T \boldsymbol{\delta} \in \mathbb{R}^N$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="25" y="15" width="20" height="35" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="35" y="35" font-size="8" text-anchor="middle">δ [M,1]</text>
+          <text x="60" y="35" font-size="11" text-anchor="middle" font-weight="bold">⊗</text>
+          <rect x="75" y="25" width="45" height="15" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="97" y="36" font-size="8" text-anchor="middle">xᵀ [1,N]</text>
+          <text x="135" y="35" font-size="11" text-anchor="middle" font-weight="bold">=</text>
+          <rect x="150" y="15" width="55" height="35" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+          <text x="177" y="35" font-size="8.5" text-anchor="middle" font-weight="bold">∂L/∂W [M,N]</text>
+        </svg>
+        <div class="diagram-caption">Outer Product Matrix Derivative Alignment</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+
+x = <span class=<span class="str">"fn"</span>>torch</span>.randn(<span class=<span class="str">"num"</span>>1</span>, <span class=<span class="str">"num"</span>>4</span>)   <span class="cm"># [1, N]</span>
+W = <span class=<span class="str">"fn"</span>>torch</span>.randn(<span class=<span class="str">"num"</span>>3</span>, <span class=<span class="str">"num"</span>>4</span>, requires_grad=True)  <span class="cm"># [M, N]</span>
+z = <span class=<span class="str">"fn"</span>>torch</span>.matmul(x, W.t())  <span class="cm"># [1, M]</span>
+loss = z.sum()
+loss.backward()
+<span class="cm"># W.grad shape matches W: [3, 4]</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Dimension Invariant Rule:</strong> In analytical backpropagation derivations, the gradient tensor $
+abla_W \mathcal{L}$ must have the identical shape as $W$ ($M \times N$). If shapes diverge, a transpose was omitted or applied incorrectly.</span>
+      </div>
+    </div>
+
+    <!-- Box 11 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Backpropagation: The 4 Fundamental Equations</span>
+        <span class="card-tag">Algorithm Calculus</span>
+      </div>
+      <p class="def-text">Formulated by Rumelhart, Hinton, & Williams (1986), backpropagation is a dynamic programming algorithm that eliminates redundant subproblem evaluations during gradient computation. By caching forward activation states $\mathbf{a}^{(l)}$, it computes output error at layer $L$ and recursively transmits error vectors $\boldsymbol{\delta}^{(l)}$ backward to layer 1. Four foundational matrix equations govern the procedure: (1) Output layer error, (2) Error backpropagation through transposed weights, (3) Bias gradient accumulation, and (4) Weight gradient generation.</p>
+      <div class="formula-box">
+        $$\begin{aligned} &\text{(1) } \boldsymbol{\delta}^{(L)} = 
+abla_{\mathbf{a}} \mathcal{L} \odot \sigma'(\mathbf{z}^{(L)}), \quad \text{(2) } \boldsymbol{\delta}^{(l)} = \left((W^{(l+1)})^T \boldsymbol{\delta}^{(l+1)}\right) \odot \sigma'(\mathbf{z}^{(l)}) \\ &\text{(3) } \frac{\partial \mathcal{L}}{\partial \mathbf{b}^{(l)}} = \boldsymbol{\delta}^{(l)}, \quad \text{(4) } \frac{\partial \mathcal{L}}{\partial W^{(l)}} = \boldsymbol{\delta}^{(l)} (\mathbf{a}^{(l-1)})^T \end{aligned}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="40" cy="32" r="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+          <text x="40" y="35" font-size="8.5" text-anchor="middle" font-weight="bold">δ^(l)</text>
+          <path d="M 120 32 L 60 32" stroke="#db2777" stroke-width="1.5" marker-end="url(#arrow-rose)"/>
+          <text x="90" y="24" font-size="8" fill="#db2777" text-anchor="middle">(W^(l+1))ᵀ δ</text>
+          <circle cx="140" cy="32" r="14" fill="#fdf2f8" stroke="#db2777" stroke-width="1.3"/>
+          <text x="140" y="35" font-size="8.5" text-anchor="middle" font-weight="bold">δ^(l+1)</text>
+          <path d="M 220 32 L 160 32" stroke="#db2777" stroke-width="1.5" marker-end="url(#arrow-rose)"/>
+          <circle cx="240" cy="32" r="14" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="240" y="35" font-size="8.5" text-anchor="middle" font-weight="bold">δ^(L)</text>
+        </svg>
+        <div class="diagram-caption">Layer-by-Layer Reverse Error Transmission</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> numpy <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>np</span>
+
+<span class="cm"># Analytical backpropagation step in NumPy</span>
+delta_L = y_hat - y  <span class="cm"># Softmax + Cross-Entropy simplification</span>
+grad_W2 = <span class=<span class="str">"fn"</span>>np</span>.dot(delta_L.T, a1)
+grad_b2 = <span class=<span class="str">"fn"</span>>np</span>.sum(delta_L, axis=<span class=<span class="str">"num"</span>>0</span>)
+
+delta_1 = <span class=<span class="str">"fn"</span>>np</span>.dot(delta_L, W2) * (a1 > <span class=<span class="str">"num"</span>>0</span>)  <span class="cm"># ReLU derivative</span>
+grad_W1 = <span class=<span class="str">"fn"</span>>np</span>.dot(delta_1.T, x)
+grad_b1 = <span class=<span class="str">"fn"</span>>np</span>.sum(delta_1, axis=<span class=<span class="str">"num"</span>>0</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>VRAM Footprint:</strong> Backpropagation requires holding every intermediate pre-activation tensor $\mathbf{z}^{(l)}$ in GPU VRAM during the forward pass. This activation footprint scales as $O(L \cdot B)$ and dominates model weight memory during training.</span>
+      </div>
+    </div>
+
+    <!-- Box 12 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Xavier / Glorot Initialization Mechanics</span>
+        <span class="card-tag">Variance Preservation</span>
+      </div>
+      <p class="def-text">Formulated by Glorot & Bengio (2010) to stabilize signal flow in networks with zero-centered symmetric activations (Tanh, Sigmoid). Assuming zero-mean, independent inputs and weights, output variance across a linear layer is $\text{Var}(z_i) = n_{in} \text{Var}(w) \text{Var}(x)$. To maintain constant variance across the forward pass ($\text{Var}(a^{(l)}) = \text{Var}(a^{(l-1)})$) and backward pass ($\text{Var}(\delta^{(l)}) = \text{Var}(\delta^{(l+1)})$), the variance of weights is calibrated to the harmonic mean of fan-in and fan-out: $\text{Var}(W) = \frac{2}{n_{in} + n_{out}}$.</p>
+      <div class="formula-box">
+        $$\text{Xavier Normal: } W \sim \mathcal{N}\left(0, \sqrt{\frac{2}{n_{in} + n_{out}}}\right), \quad \text{Uniform: } W \sim \mathcal{U}\left[-\sqrt{\frac{6}{n_{in}+n_{out}}}, \sqrt{\frac{6}{n_{in}+n_{out}}}\right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="20" width="60" height="25" rx="3" fill="#fee2e2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="50" y="35" font-size="8" text-anchor="middle">Var -> 0 or ∞</text>
+          <path d="M 85 32 L 120 32" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow-slate)"/>
+          <rect x="125" y="15" width="135" height="35" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="192" y="28" font-size="8.5" text-anchor="middle" font-weight="bold">Xavier: Var(z) ≈ Var(x)</text>
+          <text x="192" y="42" font-size="7.5" fill="#047857" text-anchor="middle">Stable forward & backward gradients</text>
+        </svg>
+        <div class="diagram-caption">Variance Preservation Under Xavier Scaling</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+layer = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(<span class=<span class="str">"num"</span>>512</span>, <span class=<span class="str">"num"</span>>256</span>)
+<span class=<span class="str">"fn"</span>>nn</span>.init.xavier_uniform_(layer.weight, gain=<span class=<span class="str">"num"</span>>1.0</span>)
+<span class=<span class="str">"fn"</span>>nn</span>.init.zeros_(layer.bias)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>ReLU Incompatibility:</strong> Xavier initialization assumes activation linearity ($\sigma'(0) = 1$). When applied to ReLU networks, which extinguish half the activations ($x \le 0$), variance halves at each layer ($\sigma^2 \to 0.5^L \to 0$), freezing deep networks.</span>
+      </div>
+    </div>
+
+    <!-- Box 13 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> He / Kaiming & Orthogonal Initialization</span>
+        <span class="card-tag">Rectifier Initialization</span>
+      </div>
+      <p class="def-text">Kaiming He et al. (2015) derived this initialization specifically for non-symmetric rectifiers (ReLU, LeakyReLU). Because ReLU sets all negative activations to zero, the effective second moment of activations drops by exactly half: $\mathbb{E}[x^2] = \frac{1}{2}\text{Var}(x)$. To maintain variance across layer cascades, He initialization doubles the variance budget: $\text{Var}(W) = \frac{2}{n_{in}}$. <strong>Orthogonal Initialization</strong> (Saxe et al.) constructs orthonormal weight matrices ($W^T W = I$), perfectly preserving vector norms and preventing gradient decay in deep linear networks and RNNs.</p>
+      <div class="formula-box">
+        $$\text{He (Kaiming) Normal: } W \sim \mathcal{N}\left(0, \sqrt{\frac{2}{n_{in}}}\right), \quad \text{LeakyReLU: } \text{Var}(W) = \frac{2}{(1 + \alpha^2)n_{in}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="80" height="30" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="55" y="32" font-size="8" text-anchor="middle" font-weight="bold">ReLU E[x²]=0.5</text>
+          <text x="55" y="42" font-size="7.5" fill="#64748b" text-anchor="middle">50% zeroed</text>
+          <path d="M 100 33 L 130 33" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="135" y="18" width="130" height="30" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="200" y="32" font-size="8.5" text-anchor="middle" font-weight="bold">He Scale: Var = 2 / fan_in</text>
+          <text x="200" y="42" font-size="7.5" fill="#047857" text-anchor="middle">Compensates exactly for zeroed half</text>
+        </svg>
+        <div class="diagram-caption">He Normal Compensation for Rectified Units</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+layer = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(<span class=<span class="str">"num"</span>>512</span>, <span class=<span class="str">"num"</span>>256</span>)
+<span class=<span class="str">"fn"</span>>nn</span>.init.kaiming_normal_(layer.weight, mode=<span class="str">'fan_in'</span>, nonlinearity=<span class="str">'relu'</span>)
+<span class=<span class="str">"fn"</span>>nn</span>.init.orthogonal_(layer.weight, gain=<span class=<span class="str">"num"</span>>1.0</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Fan-In vs Fan-Out:</strong> Use `mode='fan_in'` to preserve variance during forward propagation (standard for classification); use `mode='fan_out'` to preserve gradient variance during backpropagation (standard in deep ConvNets).</span>
+      </div>
+    </div>
+
+    <!-- Box 14 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Vanishing & Exploding Gradients Pathology</span>
+        <span class="card-tag">Optimization Obstacles</span>
+      </div>
+      <p class="def-text">In an $L$-layer network, the gradient of the loss with respect to early weights is a product of $L$ Jacobian matrices: $\frac{\partial \mathbf{a}^{(L)}}{\partial \mathbf{a}^{(1)}} = \prod_{l=1}^{L-1} W^{(l+1)T} \text{diag}(\sigma'(z^{(l)}))$. If the singular values of weight matrices are strictly less than 1 ($\sigma_{max} < 1$) or activations saturate ($\sigma' \le 0.25$), gradients decay exponentially: $\lim_{L \to \infty} \gamma^L = 0$, causing early layers to stop learning. Conversely, if $\sigma_{max} > 1$, gradients explode: $\lim_{L \to \infty} \gamma^L = \infty$, yielding floating-point overflow (NaNs). Residual shortcuts ($\mathcal{F}(x) + x$) and normalization layers resolve this.</p>
+      <div class="formula-box">
+        $$\left\|\frac{\partial \mathcal{L}}{\partial \mathbf{h}^{(1)}}\right\| \le \left\|\frac{\partial \mathcal{L}}{\partial \mathbf{h}^{(L)}}\right\| \prod_{l=1}^{L-1} \|W^{(l+1)}\|_2 \cdot \|\text{diag}(\sigma'(z^{(l)}))\|_2 \approx \mathcal{O}(\gamma^L)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="25" y1="50" x2="255" y2="50" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="25" y1="10" x2="25" y2="50" stroke="#cbd5e1" stroke-width="1"/>
+          <path d="M 25 12 Q 40 48 240 50" fill="none" stroke="#ef4444" stroke-width="2"/>
+          <text x="75" y="24" font-size="8" fill="#ef4444" font-weight="bold">Vanishing: γ &lt; 1 (exp decay)</text>
+          <path d="M 25 50 Q 80 48 240 10" fill="none" stroke="#d97706" stroke-dasharray="3,3" stroke-width="1.8"/>
+          <text x="180" y="20" font-size="8" fill="#d97706">Exploding: γ &gt; 1</text>
+          <line x1="25" y1="30" x2="255" y2="30" stroke="#10b981" stroke-width="1.8"/>
+          <text x="140" y="38" font-size="8" fill="#10b981" text-anchor="middle" font-weight="bold">Residual Highway: ∂L/∂h ≈ 1 + ∂F/∂h</text>
+        </svg>
+        <div class="diagram-caption">Gradient Decay vs Residual Preservation Highway</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class="cm"># Gradient norm clipping prevents exploding gradients</span>
+<span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span>.utils.clip_grad_norm_(<span class=<span class="str">"fn"</span>>model</span>.parameters(), max_norm=<span class=<span class="str">"num"</span>>1.0</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gradient Norm Tracking:</strong> When diagnosing divergence, log the global gradient norm $\|g\|_2 = \sqrt{\sum_i \|
+abla_{\theta_i} \mathcal{L}\|^2_2}$. Spikes to $> 1000$ indicate gradient explosions; drops to $< 10^{-7}$ confirm vanishing gradients.</span>
+      </div>
+    </div>
+
+    <!-- Box 15 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Complete PyTorch Network & Production Training Loop</span>
+        <span class="card-tag">Production Engine</span>
+      </div>
+      <p class="def-text">A production-grade neural network pipeline orchestrating all foundational deep learning principles: subclassing `nn.Module`, initializing weights via He initialization, configuring modern activations (GELU) and dropout regularization, managing training and evaluation modes, executing mixed-precision forward propagation (`torch.cuda.amp`), computing cross-entropy loss, clipping gradients to prevent explosion, and executing optimizer and learning rate scheduler steps.</p>
+      <div class="formula-box">
+        $$\theta_{t+1} = \theta_t - \eta_t \cdot \text{clip}\left(
+abla_\theta \mathcal{L}, \tau\right), \quad \text{Train Mode (Dropout active)} \leftrightarrow \text{Eval Mode (Identity)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="20" width="40" height="25" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="30" y="35" font-size="7.5" text-anchor="middle" font-weight="bold">Forward</text>
+          <path d="M 50 32 L 65 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="70" y="20" width="40" height="25" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="90" y="35" font-size="7.5" text-anchor="middle" font-weight="bold">Loss</text>
+          <path d="M 110 32 L 125 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="130" y="20" width="45" height="25" rx="3" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+          <text x="152" y="35" font-size="7.5" text-anchor="middle" font-weight="bold">Backward</text>
+          <path d="M 175 32 L 190 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="195" y="20" width="40" height="25" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="215" y="35" font-size="7.5" text-anchor="middle" font-weight="bold">Clip & Step</text>
+          <path d="M 235 32 L 250 32" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <circle cx="262" cy="32" r="9" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+          <text x="262" y="35" font-size="7" text-anchor="middle" font-weight="bold">θ*</text>
+        </svg>
+        <div class="diagram-caption">Complete Production Training Execution Loop</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+<span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class=<span class="str">"kw"</span>>class</span> DeepClassifier(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, d_in, d_hidden, n_classes, drop_p=<span class=<span class="str">"num"</span>>0.1</span>):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.fc1 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(d_in, d_hidden)
+        <span class=<span class="str">"fn"</span>>self</span>.act = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>GELU</span>()
+        <span class=<span class="str">"fn"</span>>self</span>.drop = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Dropout</span>(drop_p)
+        <span class=<span class="str">"fn"</span>>self</span>.fc2 = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(d_hidden, n_classes)
+        <span class=<span class="str">"fn"</span>>nn</span>.init.kaiming_normal_(<span class=<span class="str">"fn"</span>>self</span>.fc1.weight, nonlinearity=<span class="str">'relu'</span>)
+        <span class=<span class="str">"fn"</span>>nn</span>.init.zeros_(<span class=<span class="str">"fn"</span>>self</span>.fc1.bias)
+
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, x):
+        <span class=<span class="str">"kw"</span>>return</span> <span class=<span class="str">"fn"</span>>self</span>.fc2(<span class=<span class="str">"fn"</span>>self</span>.drop(<span class=<span class="str">"fn"</span>>self</span>.act(<span class=<span class="str">"fn"</span>>self</span>.fc1(x))))
+
+<span class="cm"># Production Training Step</span>
+<span class=<span class="str">"fn"</span>>model</span> = DeepClassifier(<span class=<span class="str">"num"</span>>784</span>, <span class=<span class="str">"num"</span>>256</span>, <span class=<span class="str">"num"</span>>10</span>)
+<span class=<span class="str">"fn"</span>>optimizer</span> = <span class=<span class="str">"fn"</span>>torch</span>.optim.AdamW(<span class=<span class="str">"fn"</span>>model</span>.parameters(), lr=<span class=<span class="str">"num"</span>>1e-3</span>, weight_decay=<span class=<span class="str">"num"</span>>1e-2</span>)
+<span class=<span class="str">"fn"</span>>criterion</span> = <span class=<span class="str">"fn"</span>>nn</span>.CrossEntropyLoss(label_smoothing=<span class=<span class="str">"num"</span>>0.1</span>)
+
+<span class=<span class="str">"fn"</span>>model</span>.train()
+<span class=<span class="str">"fn"</span>>optimizer</span>.zero_grad()
+outputs = <span class=<span class="str">"fn"</span>>model</span>(inputs)
+loss = <span class=<span class="str">"fn"</span>>criterion</span>(outputs, targets)
+loss.backward()
+<span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span>.utils.clip_grad_norm_(<span class=<span class="str">"fn"</span>>model</span>.parameters(), max_norm=<span class=<span class="str">"num"</span>>1.0</span>)
+<span class=<span class="str">"fn"</span>>optimizer</span>.step()</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Eval Mode Switch:</strong> Always invoke `model.eval()` and wrap inference in `with torch.no_grad():`. Forgetting this keeps dropout active and caches intermediate computation graphs, exhausting GPU memory.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

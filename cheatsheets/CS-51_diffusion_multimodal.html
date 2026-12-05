@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-51: Diffusion Models &amp; Multimodal Alignment Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #8b5cf6;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #7c3aed;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f3e8ff;
+      --tag-color: #6b21a8;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #7e22ce, #9333ea, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #c4b5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #faf5ff;
+      color: #9333ea;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e9d5ff;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #7e22ce;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #7c3aed !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-51: Diffusion Models &amp; Multimodal Alignment</h1>
+      <div class="sheet-subtitle">Phase 6 &amp; 7: Generative AI &amp; Multimodal • Forward/Reverse SDE &amp; ODE • DDPM vs DDIM • Classifier-Free Guidance • Latent Diffusion • CLIP Alignment</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 6: Modern AI</span>
+      <span class="badge badge-code">Ref: CS-51</span>
+      <span class="badge badge-boxes">6 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 6 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 1: Forward Diffusion Process -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Forward Diffusion Process</span>
+        <span class="card-tag">Markov Dynamics</span>
+      </div>
+      <p class="def-text">
+        The <strong>Forward Diffusion Process</strong> systematically perturbs clean data $\mathbf{x}_0$ by adding Gaussian noise across $T$ discrete timesteps according to a variance schedule $\beta_1, \dots, \beta_T$.
+        The closed-form marginal jump allows sampling $\mathbf{x}_t$ directly at any arbitrary timestep $t$ without simulating intermediate steps:
+      </p>
+      <div class="formula-box">
+        $$q(\mathbf{x}_t \mid \mathbf{x}_0) = \mathcal{N}\left(\mathbf{x}_t; \sqrt{\bar{\alpha}_t}\mathbf{x}_0, (1 - \bar{\alpha}_t)\mathbf{I}\right), \quad \alpha_t = 1 - \beta_t, \quad \bar{\alpha}_t = \prod_{s=1}^t \alpha_s$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Step 0: Clean Image -->
+          <rect x="10" y="12" width="40" height="40" rx="3" fill="#ffffff" stroke="#3b82f6" stroke-width="1.2"/>
+          <circle cx="30" cy="32" r="10" fill="#93c5fd"/>
+          <text x="30" y="58" font-size="6.5" font-weight="bold" text-anchor="middle">$\mathbf{x}_0$ (Clean)</text>
+
+          <path d="M 55 32 L 72 32" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+          <!-- Step t=250 -->
+          <rect x="75" y="12" width="40" height="40" rx="3" fill="#eff6ff" stroke="#60a5fa" stroke-width="1"/>
+          <circle cx="95" cy="32" r="10" fill="#bfdbfe" opacity="0.7"/>
+          <circle cx="90" cy="25" r="1" fill="#3b82f6"/>
+          <circle cx="102" cy="38" r="1" fill="#3b82f6"/>
+          <text x="95" y="58" font-size="6.5" text-anchor="middle">$\mathbf{x}_{250}$</text>
+
+          <path d="M 120 32 L 137 32" stroke="#8b5cf6" stroke-width="1.2" marker-end="url(#arrow-purple)"/>
+
+          <!-- Step t=500 -->
+          <rect x="140" y="12" width="40" height="40" rx="3" fill="#faf5ff" stroke="#c084fc" stroke-width="1"/>
+          <circle cx="160" cy="32" r="10" fill="#e9d5ff" opacity="0.4"/>
+          <circle cx="152" cy="20" r="1" fill="#7e22ce"/><circle cx="168" cy="24" r="1" fill="#7e22ce"/>
+          <circle cx="158" cy="40" r="1" fill="#7e22ce"/><circle cx="145" cy="35" r="1" fill="#7e22ce"/>
+          <text x="160" y="58" font-size="6.5" text-anchor="middle">$\mathbf{x}_{500}$</text>
+
+          <path d="M 185 32 L 202 32" stroke="#d97706" stroke-width="1.2" marker-end="url(#arrow-amber)"/>
+
+          <!-- Step T: Pure Noise -->
+          <rect x="205" y="12" width="40" height="40" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/>
+          <circle cx="212" cy="20" r="1" fill="#64748b"/><circle cx="225" cy="18" r="1" fill="#64748b"/>
+          <circle cx="238" cy="24" r="1" fill="#64748b"/><circle cx="215" cy="32" r="1" fill="#64748b"/>
+          <circle cx="230" cy="35" r="1" fill="#64748b"/><circle cx="220" cy="45" r="1" fill="#64748b"/>
+          <circle cx="236" cy="44" r="1" fill="#64748b"/>
+          <text x="225" y="58" font-size="6.5" font-weight="bold" fill="#64748b" text-anchor="middle">$\mathbf{x}_T \sim \mathcal{N}(0, \mathbf{I})$</text>
+        </svg>
+        <div class="diagram-caption">Forward Gaussian Perturbation Schedule from Clean Signal to Isotropic Noise</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> torch
+
+<span class="kw">def</span> <span class="fn">q_sample</span>(x_0, t, alpha_bars):
+    <span class="str">"""Closed-form jump directly to noisy sample x_t"""</span>
+    noise = torch.<span class="fn">randn_like</span>(x_0)
+    alpha_bar_t = alpha_bars[t].<span class="fn">view</span>(-<span class="num">1</span>, <span class="num">1</span>, <span class="num">1</span>, <span class="num">1</span>)
+    x_t = torch.<span class="fn">sqrt</span>(alpha_bar_t) * x_0 + torch.<span class="fn">sqrt</span>(<span class="num">1.0</span> - alpha_bar_t) * noise
+    <span class="kw">return</span> x_t, noise</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Schedule Selection:</strong> Linear $\beta$ schedules destroy low-frequency structural information too early in the first 100 steps. Cosine schedules (Nichol &amp; Dhariwal) preserve information longer and yield higher FID scores.</span>
+      </div>
+    </div>
+
+    <!-- BOX 2: Reverse Denoising Process & U-Net -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Reverse Denoising &amp; U-Net</span>
+        <span class="card-tag">Architecture</span>
+      </div>
+      <p class="def-text">
+        The reverse trajectory learns to denoise: $p_\theta(\mathbf{x}_{t-1} \mid \mathbf{x}_t)$.
+        Rather than predicting clean pixels $\mathbf{x}_0$ directly (which yields blurry averages), the model trains a <strong>Time-Conditioned U-Net</strong> $\mathbf{\epsilon}_\theta(\mathbf{x}_t, t, \mathbf{c})$ to predict the exact noise component $\mathbf{\epsilon}$ injected into $\mathbf{x}_t$.
+      </p>
+      <div class="formula-box">
+        $$\mathcal{L}_{\text{simple}}(\theta) = \mathbb{E}_{t, \mathbf{x}_0, \mathbf{\epsilon}} \left[ \|\mathbf{\epsilon} - \mathbf{\epsilon}_\theta(\mathbf{x}_t, t, \mathbf{c})\|_2^2 \right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Input x_t -->
+          <rect x="10" y="18" width="35" height="28" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="27" y="30" font-size="6.5" font-weight="bold" text-anchor="middle">$\mathbf{x}_t$</text>
+          <text x="27" y="39" font-size="5.5" fill="#64748b" text-anchor="middle">Input</text>
+
+          <path d="M 45 32 L 60 32" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+          <!-- U-Net Encoder -->
+          <polygon points="65,10 95,20 95,44 65,54" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="80" y="34" font-size="6.5" font-weight="bold" fill="#7e22ce" text-anchor="middle">Encoder</text>
+
+          <!-- Skip Connection -->
+          <path d="M 95 18 L 165 18" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="130" y="15" font-size="5.5" fill="#7e22ce" text-anchor="middle">Skip Connection</text>
+
+          <!-- Bottleneck + Cross-Attn -->
+          <rect x="105" y="24" width="50" height="22" rx="2" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/>
+          <text x="130" y="34" font-size="6" font-weight="bold" fill="#b45309" text-anchor="middle">Cross-Attn</text>
+          <text x="130" y="42" font-size="5.5" fill="#b45309" text-anchor="middle">Prompt $\mathbf{c}$ + $t$</text>
+
+          <!-- U-Net Decoder -->
+          <polygon points="175,20 205,10 205,54 175,44" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="190" y="34" font-size="6.5" font-weight="bold" fill="#7e22ce" text-anchor="middle">Decoder</text>
+
+          <path d="M 205 32 L 225 32" stroke="#10b981" stroke-width="1.2" marker-end="url(#arrow-emerald)"/>
+
+          <!-- Output predicted noise -->
+          <rect x="230" y="18" width="42" height="28" rx="2" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="251" y="30" font-size="6.5" font-weight="bold" fill="#047857" text-anchor="middle">$\mathbf{\hat{\epsilon}}_\theta(\mathbf{x}_t, t)$</text>
+          <text x="251" y="39" font-size="5.5" fill="#047857" text-anchor="middle">Predicted</text>
+        </svg>
+        <div class="diagram-caption">Time-Conditioned U-Net Predicting Injected Gaussian Noise $\mathbf{\epsilon}$</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Training loop noise prediction step</span>
+optimizer.<span class="fn">zero_grad</span>()
+t = torch.<span class="fn">randint</span>(<span class="num">0</span>, num_timesteps, (batch_size,), device=device)
+x_t, noise = <span class="fn">q_sample</span>(clean_images, t, alpha_bars)
+
+noise_pred = unet(x_t, t, encoder_hidden_states=text_embeddings).sample
+loss = torch.nn.functional.<span class="fn">mse_loss</span>(noise_pred, noise)
+loss.<span class="fn">backward</span>()
+optimizer.<span class="fn">step</span>()</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Time Conditioning:</strong> Discrete timesteps $t$ are transformed via sinusoidal positional embeddings and injected into every residual block via feature-wise affine transformations (AdaGN).</span>
+      </div>
+    </div>
+
+    <!-- BOX 3: Sampling Dynamics: DDPM vs DDIM -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Sampling: DDPM vs DDIM</span>
+        <span class="card-tag">Fast Inference</span>
+      </div>
+      <p class="def-text">
+        <strong>DDPM</strong> uses stochastic reverse Markov transitions requiring $T=1000$ iterations.
+        <strong>DDIM (Denoising Diffusion Implicit Models)</strong> reformulates generation as solving a deterministic <strong>Probability Flow ODE</strong>.
+        Setting stochastic variance $\sigma_t = 0$ enables $10\times$ to $50\times$ inference acceleration (20–50 steps) while supporting exact latent inversion ($x_0 \to x_T \to x_0$) for image editing.
+      </p>
+      <div class="formula-box">
+        $$\mathbf{x}_{t-1} = \sqrt{\bar{\alpha}_{t-1}}\left(\frac{\mathbf{x}_t - \sqrt{1-\bar{\alpha}_t}\mathbf{\epsilon}_\theta}{\sqrt{\bar{\alpha}_t}}\right) + \sqrt{1 - \bar{\alpha}_{t-1} - \sigma_t^2}\mathbf{\epsilon}_\theta + \sigma_t \mathbf{z}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Coordinate Box -->
+          <rect x="20" y="8" width="240" height="48" rx="3" fill="#ffffff" stroke="#e2e8f0"/>
+
+          <!-- DDPM Stochastic Walk -->
+          <path d="M 30 45 Q 60 15 90 35 T 150 20 T 210 40 T 245 25" fill="none" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="2,2"/>
+          <text x="70" y="48" font-size="6.5" font-weight="bold" fill="#b91c1c">DDPM: Stochastic SDE (1000 steps)</text>
+
+          <!-- DDIM Deterministic ODE -->
+          <path d="M 30 45 C 90 40, 160 30, 245 25" fill="none" stroke="#10b981" stroke-width="2"/>
+          <text x="175" y="20" font-size="6.5" font-weight="bold" fill="#047857">DDIM: ODE Trajectory (25 steps)</text>
+
+          <circle cx="30" cy="45" r="3" fill="#1e293b"/>
+          <text x="25" y="55" font-size="6.5" font-weight="bold">$\mathbf{x}_T$</text>
+
+          <circle cx="245" cy="25" r="3" fill="#10b981"/>
+          <text x="250" y="28" font-size="6.5" font-weight="bold" fill="#047857">$\mathbf{x}_0$</text>
+        </svg>
+        <div class="diagram-caption">DDPM Stochastic Walk vs DDIM Deterministic Probability Flow ODE</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> diffusers <span class="kw">import</span> DDIMScheduler, StableDiffusionPipeline
+
+pipe = StableDiffusionPipeline.from_pretrained(<span class="str">"runwayml/stable-diffusion-v1-5"</span>)
+pipe.scheduler = DDIMScheduler.from_config(pipe.scheduler.config)
+
+<span class="cm"># Fast 25-step deterministic ODE sampling</span>
+image = pipe(<span class="str">"A cinematic macro photo of an obsidian chess set"</span>, num_inference_steps=<span class="num">25</span>).images[<span class="num">0</span>]</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Inversion Determinism:</strong> In DDIM, setting $\sigma_t = 0$ makes the mapping from initial noise $\mathbf{x}_T$ to image $\mathbf{x}_0$ completely bijective, allowing deterministic reverse-forward latent manipulation without drift.</span>
+      </div>
+    </div>
+
+    <!-- BOX 4: Classifier-Free Guidance (CFG) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Classifier-Free Guidance</span>
+        <span class="card-tag">Prompt Alignment</span>
+      </div>
+      <p class="def-text">
+        <strong>Classifier-Free Guidance (CFG)</strong> steers diffusion trajectories toward conditioning prompts without requiring an auxiliary classifier network.
+        By training with random prompt dropout ($p_{\text{uncond}} \approx 10\%$), the model learns both conditional $\mathbf{\epsilon}_\theta(\mathbf{x}_t, \mathbf{c})$ and unconditional $\mathbf{\epsilon}_\theta(\mathbf{x}_t, \emptyset)$ scores:
+      </p>
+      <div class="formula-box">
+        $$\tilde{\mathbf{\epsilon}}_\theta(\mathbf{x}_t, \mathbf{c}) = \mathbf{\epsilon}_\theta(\mathbf{x}_t, \emptyset) + s \cdot \left(\mathbf{\epsilon}_\theta(\mathbf{x}_t, \mathbf{c}) - \mathbf{\epsilon}_\theta(\mathbf{x}_t, \emptyset)\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Origin Point x_t -->
+          <circle cx="30" cy="45" r="3" fill="#1e293b"/>
+          <text x="25" y="55" font-size="6.5" font-weight="bold">$\mathbf{x}_t$</text>
+
+          <!-- Unconditional Vector -->
+          <line x1="30" y1="45" x2="110" y2="40" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="80" y="50" font-size="6.5" fill="#64748b">$\mathbf{\epsilon}(\mathbf{x}_t, \emptyset)$ (Uncond)</text>
+
+          <!-- Conditional Vector -->
+          <line x1="30" y1="45" x2="130" y2="25" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="75" y="25" font-size="6.5" font-weight="bold" fill="#2563eb">$\mathbf{\epsilon}(\mathbf{x}_t, \mathbf{c})$ (Cond)</text>
+
+          <!-- Difference Vector -->
+          <line x1="110" y1="40" x2="130" y2="25" stroke="#d97706" stroke-width="1.2" stroke-dasharray="2,2"/>
+
+          <!-- Guided Extrapolated Vector -->
+          <line x1="110" y1="40" x2="245" y2="10" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+          <text x="180" y="20" font-size="7" font-weight="bold" fill="#047857">Extrapolated: $s \cdot (\mathbf{\epsilon}_c - \mathbf{\epsilon}_\emptyset)$</text>
+        </svg>
+        <div class="diagram-caption">Extrapolating Score Trajectory Beyond Conditional Prediction with Scale $s=7.5$</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">apply_cfg</span>(unet, latents, t, text_emb, uncond_emb, guidance_scale=<span class="num">7.5</span>):
+    <span class="cm"># Batched dual-forward pass for unconditional + conditional score</span>
+    combined_input = torch.<span class="fn">cat</span>([latents] * <span class="num">2</span>)
+    combined_emb = torch.<span class="fn">cat</span>([uncond_emb, text_emb])
+    noise_pred = unet(combined_input, t, encoder_hidden_states=combined_emb).sample
+    uncond, cond = noise_pred.<span class="fn">chunk</span>(<span class="num">2</span>)
+    <span class="kw">return</span> uncond + guidance_scale * (cond - uncond)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Oversaturation Trap:</strong> Setting guidance scale too high ($s > 12$) causes severe pixel clipping, high-contrast burn artifacts, and unnatural waxy skin tones. The empirical sweet spot is $s \in [7.0, 8.5]$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 5: Latent Diffusion & Stable Diffusion -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Latent Diffusion (Stable Diffusion)</span>
+        <span class="card-tag">Latent Space</span>
+      </div>
+      <p class="def-text">
+        Diffusing directly in pixel space ($512 \times 512 \times 3 \approx 786\text{k}$ values) is computationally prohibitive.
+        <strong>Latent Diffusion Models (LDM)</strong> decouple perceptual compression from generative modeling:
+        A pretrained VAE encoder compresses images $8\times$ spatially into latent representations $\mathbf{z} \in \mathbb{R}^{64 \times 64 \times 4}$ ($64\times$ memory reduction!).
+        Diffusion occurs entirely within $\mathbf{z}$, decoded back to pixels by the VAE decoder $\mathcal{D}(\mathbf{z})$.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Pixel Image -->
+          <rect x="10" y="15" width="45" height="34" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="32" y="29" font-size="6.5" font-weight="bold" text-anchor="middle">Pixel Image</text>
+          <text x="32" y="39" font-size="5.5" fill="#64748b" text-anchor="middle">512×512×3</text>
+
+          <path d="M 55 32 L 75 32" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+          <!-- VAE Encoder -->
+          <rect x="78" y="20" width="32" height="24" rx="2" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="94" y="34" font-size="6" font-weight="bold" fill="#7e22ce" text-anchor="middle">VAE $\mathcal{E}$</text>
+
+          <path d="M 110 32 L 130 32" stroke="#8b5cf6" stroke-width="1.2" marker-end="url(#arrow-purple)"/>
+
+          <!-- Latent Diffusion U-Net -->
+          <rect x="133" y="10" width="70" height="44" rx="3" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+          <text x="168" y="24" font-size="7" font-weight="bold" fill="#047857" text-anchor="middle">Latent U-Net</text>
+          <text x="168" y="34" font-size="6" fill="#047857" text-anchor="middle">$\mathbf{z}_t \in \mathbb{R}^{64\times64\times4}$</text>
+          <text x="168" y="44" font-size="5.5" font-weight="bold" fill="#15803d" text-anchor="middle">64× Compression</text>
+
+          <path d="M 203 32 L 223 32" stroke="#10b981" stroke-width="1.2" marker-end="url(#arrow-emerald)"/>
+
+          <!-- VAE Decoder -->
+          <rect x="226" y="20" width="32" height="24" rx="2" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="242" y="34" font-size="6" font-weight="bold" fill="#7e22ce" text-anchor="middle">VAE $\mathcal{D}$</text>
+        </svg>
+        <div class="diagram-caption">Perceptual Autoencoding (Pixel $\leftrightarrow$ Latent) + Latent Diffusion Trajectory</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">with</span> torch.no_grad():
+    <span class="cm"># 1. Encode image to compact latent representation</span>
+    latents = vae.encode(pixel_tensor).latent_dist.<span class="fn">sample</span>() * <span class="num">0.18215</span>
+    <span class="cm"># 2. Diffuse and denoise in 64x64 latent space</span>
+    denoised_latent = <span class="fn">denoise_loop</span>(latents, unet, scheduler, text_embeds)
+    <span class="cm"># 3. Decode latent back to full 512x512 RGB image</span>
+    output_image = vae.decode(denoised_latent / <span class="num">0.18215</span>).sample</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Scaling Factor:</strong> The scaling factor `0.18215` normalizes the variance of the VAE latent space to unity ($\sigma^2 \approx 1$), ensuring numerical stability during diffusion training.</span>
+      </div>
+    </div>
+
+    <!-- BOX 6: CLIP & Multimodal Alignment -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> CLIP Multimodal Alignment</span>
+        <span class="card-tag">Vision-Language</span>
+      </div>
+      <p class="def-text">
+        <strong>CLIP (Contrastive Language-Image Pretraining)</strong> unifies vision and text into a shared embedding space $\mathbb{R}^D$ using dual encoders: Image Encoder (ViT) and Text Encoder (Transformer).
+        Trained on hundreds of millions of image-caption pairs using a symmetric <strong>InfoNCE cross-entropy loss</strong> over the $N \times N$ cosine similarity matrix:
+      </p>
+      <div class="formula-box">
+        $$\mathcal{L} = -\frac{1}{2N} \sum_{i=1}^N \left[ \log \frac{e^{\mathbf{I}_i \cdot \mathbf{T}_i / \tau}}{\sum_j e^{\mathbf{I}_i \cdot \mathbf{T}_j / \tau}} + \log \frac{e^{\mathbf{T}_i \cdot \mathbf{I}_i / \tau}}{\sum_j e^{\mathbf{T}_i \cdot \mathbf{I}_j / \tau}} \right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Text and Image Towers -->
+          <rect x="15" y="8" width="60" height="20" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="45" y="21" font-size="7" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Text Encoder</text>
+
+          <rect x="15" y="36" width="60" height="20" rx="2" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="45" y="49" font-size="7" font-weight="bold" fill="#7e22ce" text-anchor="middle">Vision Encoder</text>
+
+          <path d="M 75 18 L 105 28" stroke="#3b82f6" stroke-width="1.2"/>
+          <path d="M 75 46 L 105 36" stroke="#8b5cf6" stroke-width="1.2"/>
+
+          <!-- Similarity Matrix NxN -->
+          <g transform="translate(115, 8)">
+            <rect x="0" y="0" width="48" height="48" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+            <!-- Diagonal positive matches -->
+            <rect x="2" y="2" width="13" height="13" fill="#86efac"/>
+            <rect x="17" y="17" width="13" height="13" fill="#86efac"/>
+            <rect x="32" y="32" width="13" height="13" fill="#86efac"/>
+            <!-- Off diagonals -->
+            <rect x="17" y="2" width="13" height="13" fill="#fee2e2"/>
+            <rect x="2" y="17" width="13" height="13" fill="#fee2e2"/>
+          </g>
+
+          <!-- Label -->
+          <text x="215" y="26" font-size="7" font-weight="bold" fill="#047857">Max Diagonal (Pos)</text>
+          <text x="215" y="38" font-size="7" font-weight="bold" fill="#b91c1c">Min Off-Diag (Neg)</text>
+          <text x="215" y="48" font-size="6" fill="#64748b">$\mathbf{I}_i \cdot \mathbf{T}_j / \tau$ Cosine</text>
+        </svg>
+        <div class="diagram-caption">CLIP Contrastive Matrix: Maximizing Diagonal Normalized Cosine Similarities</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> torch
+<span class="kw">import</span> clip
+<span class="kw">from</span> PIL <span class="kw">import</span> Image
+
+model, preprocess = clip.<span class="fn">load</span>(<span class="str">"ViT-B/32"</span>, device=<span class="str">"cuda"</span>)
+image = preprocess(Image.<span class="fn">open</span>(<span class="str">"tiger.jpg"</span>)).<span class="fn">unsqueeze</span>(<span class="num">0</span>).<span class="fn">to</span>(<span class="str">"cuda"</span>)
+text = clip.<span class="fn">tokenize</span>([<span class="str">"a tiger"</span>, <span class="str">"a domestic cat"</span>, <span class="str">"a dog"</span>]).<span class="fn">to</span>(<span class="str">"cuda"</span>)
+
+<span class="kw">with</span> torch.no_grad():
+    logits_per_image, _ = model(image, text)
+    probs = logits_per_image.<span class="fn">softmax</span>(dim=-<span class="num">1</span>).<span class="fn">cpu</span>().<span class="fn">numpy</span>()  <span class="cm"># Zero-shot classification</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Modality Gap:</strong> Despite contrastive pretraining, text embeddings and image embeddings occupy disjoint narrow cones in the shared embedding space. Never subtract raw centroids without domain centering.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

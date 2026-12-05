@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-06: Seaborn Reference Architecture Cheat Sheet</title>
+  
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #4f46e5;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #4338ca;
+      --code-bg: #f4f4f5;
+      --tag-bg: #eef2ff;
+      --tag-color: #4338ca;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #2563eb;
+      --accent-purple: #7c3aed;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #4f46e5, #0891b2, #0d9488);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #a5b4fc;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #eef2ff;
+      color: #4338ca;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #c7d2fe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #4338ca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #4f46e5 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#4f46e5" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+    </defs>
+  </svg>
+
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-06: Seaborn Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 1: Programming & CS Foundations • Statistical Distributions • Categorical Ensembles • FacetGrid • Regression • Perceptual Palettes</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 1: CS Foundations</span>
+      <span class="badge badge-code">Ref: CS-06</span>
+      <span class="badge badge-boxes">22 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <div class="grid-container">
+    <!-- BOX 01: Seaborn Architecture & API Hierarchy -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Seaborn Architecture & API Hierarchy</span>
+        <span class="card-tag">API Architecture</span>
+      </div>
+      <p class="def-text">Seaborn provides statistical visualization on top of Matplotlib and Pandas. Its API is divided into <strong>Axes-level</strong> functions (e.g. <code>scatterplot</code>, <code>histplot</code>) that draw onto an existing Matplotlib <code>ax</code>, and <strong>Figure-level</strong> functions (<code>relplot</code>, <code>displot</code>, <code>catplot</code>) that construct and manage a <code>FacetGrid</code> canvas.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="10" width="115" height="55" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="72" y="24" font-size="8.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Figure-Level</text>
+          <text x="72" y="38" font-size="7.5" text-anchor="middle">relplot / catplot / displot</text>
+          <text x="72" y="50" font-size="6.5" fill="#64748b" text-anchor="middle">Creates FacetGrid</text>
+          <path d="M 135 37 L 155 37" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="160" y="10" width="105" height="55" rx="4" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+          <text x="212" y="24" font-size="8.5" font-weight="bold" fill="#059669" text-anchor="middle">Axes-Level</text>
+          <text x="212" y="38" font-size="7.5" text-anchor="middle">scatterplot / boxplot</text>
+          <text x="212" y="50" font-size="6.5" fill="#64748b" text-anchor="middle">Draws on Matplotlib ax</text>
+        </svg>
+        <div class="diagram-caption">Seaborn API Dualism: Figure-Level FacetGrid Wrappers vs Axes-Level Primitives</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> seaborn <span class="kw">as</span> sns
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+
+<span class="cm"># Global statistical theme initialization</span>
+sns.<span class="fn">set_theme</span>(style=<span class="str">'whitegrid'</span>, palette=<span class="str">'deep'</span>, font_scale=<span class="num">1.1</span>)
+
+<span class="cm"># Axes-level: explicitly targeted to existing Matplotlib subplot</span>
+fig, ax = plt.<span class="fn">subplots</span>(figsize=(<span class="num">6</span>, <span class="num">4</span>))
+sns.<span class="fn">scatterplot</span>(data=df, x=<span class="str">'x'</span>, y=<span class="str">'y'</span>, ax=ax)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Subplot Incompatibility Trap:</strong> Figure-level functions (<code>displot</code>, <code>relplot</code>, <code>catplot</code>) manage their own internal Figures. Passing <code>ax=...</code> to a figure-level function triggers a <code>TypeError</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Distribution Histograms (histplot) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Distribution Histograms (histplot)</span>
+        <span class="card-tag">Univariate Distributions</span>
+      </div>
+      <p class="def-text"><code>sns.histplot()</code> computes univariate or bivariate distributions with flexible normalization (<code>stat='density'</code>, <code>'probability'</code>). It natively handles categorical subset grouping via <code>hue</code> and overlays parametric or continuous KDE curves.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="40" y="42" width="20" height="20" fill="#eff6ff" stroke="#3b82f6"/>
+          <rect x="62" y="24" width="20" height="38" fill="#eff6ff" stroke="#3b82f6"/>
+          <rect x="84" y="14" width="20" height="48" fill="#eff6ff" stroke="#3b82f6"/>
+          <rect x="106" y="28" width="20" height="34" fill="#eff6ff" stroke="#3b82f6"/>
+          <rect x="128" y="46" width="20" height="16" fill="#eff6ff" stroke="#3b82f6"/>
+          <path d="M 30 55 Q 84 5 150 55" fill="none" stroke="#ef4444" stroke-width="2"/>
+          <text x="200" y="32" font-size="7.5" font-weight="bold" fill="#ef4444">kde=True</text>
+          <text x="200" y="44" font-size="7" fill="#64748b">stat='density'</text>
+        </svg>
+        <div class="diagram-caption">Binned Frequency Histogram with Smoothed KDE Density Overlay</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sns.<span class="fn">histplot</span>(
+    data=df,
+    x=<span class="str">'total_bill'</span>,
+    hue=<span class="str">'time'</span>,             <span class="cm"># Stratified subgroups</span>
+    kde=<span class="kw">True</span>,               <span class="cm"># Smooth density overlay</span>
+    stat=<span class="str">'density'</span>,         <span class="cm"># Area integrates to 1.0</span>
+    element=<span class="str">'step'</span>,         <span class="cm"># 'bars', 'step', or 'poly'</span>
+    common_norm=<span class="kw">False</span>       <span class="cm"># Normalize each hue group independently</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>common_norm=False:</strong> By default, <code>common_norm=True</code> normalizes hue partitions as fractions of the entire global dataset. Set to <code>False</code> to inspect conditional probability shapes for imbalanced classes.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Kernel Density Estimation (kdeplot) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Kernel Density Estimation (kdeplot)</span>
+        <span class="card-tag">Density Estimation</span>
+      </div>
+      <p class="def-text"><code>sns.kdeplot()</code> fits non-parametric probability density estimates by centering smooth Gaussian kernels over observed sample points. The smoothing bandwidth is tuned via <code>bw_adjust</code>, where values $< 1.0$ expose fine multimodality and $> 1.0$ smooth noise.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 20 60 C 60 60, 80 15, 120 15 C 160 15, 180 40, 220 40 C 240 40, 250 60, 260 60 Z" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+          <text x="140" y="36" font-size="8" font-weight="bold" fill="#4338ca" text-anchor="middle">Gaussian Kernel Smoothing (h = bw_adjust)</text>
+        </svg>
+        <div class="diagram-caption">Non-Parametric Probability Density Curve with Shaded Integral Fill</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sns.<span class="fn">kdeplot</span>(
+    data=df,
+    x=<span class="str">'returns'</span>,
+    hue=<span class="str">'regime'</span>,
+    fill=<span class="kw">True</span>,              <span class="cm"># Shaded area under curve</span>
+    bw_adjust=<span class="num">0.8</span>,          <span class="cm"># Multiplier on Scott/Silverman bandwidth</span>
+    cut=<span class="num">3</span>,                  <span class="cm"># Extent of curve past extreme data points</span>
+    alpha=<span class="num">0.3</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Boundary Leakage:</strong> Standard KDE smoothing extends beyond physically bounded domains (e.g. probabilities $< 0$ or $> 1$). Use <code>clip=(0, 1)</code> to truncate densities at domain boundaries.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Empirical Cumulative Distributions (ecdfplot) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Empirical Cumulative Distributions (ecdfplot)</span>
+        <span class="card-tag">Cumulative Statistics</span>
+      </div>
+      <p class="def-text"><code>sns.ecdfplot()</code> plots the Empirical Cumulative Distribution Function $F_n(x) = \frac{1}{n}\sum \mathbf{1}_{x_i \le x}$. Unlike histograms and KDEs, ECDFs require zero binning or bandwidth tuning, preserving every raw empirical observation without distortion.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 30 60 L 70 60 L 70 50 L 110 50 L 110 35 L 160 35 L 160 20 L 220 20 L 220 12 L 250 12" fill="none" stroke="#059669" stroke-width="2"/>
+          <line x1="25" y1="60" x2="255" y2="60" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="30" y1="12" x2="30" y2="60" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="25" y="14" font-size="7" fill="#64748b">1.0</text>
+          <text x="25" y="62" font-size="7" fill="#64748b">0.0</text>
+          <text x="140" y="48" font-size="7.5" fill="#047857" font-weight="bold" text-anchor="middle">Step Function F_n(x)</text>
+        </svg>
+        <div class="diagram-caption">Monotonic Empirical Cumulative Distribution Step Function</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sns.<span class="fn">ecdfplot</span>(
+    data=df,
+    x=<span class="str">'duration_seconds'</span>,
+    hue=<span class="str">'device_type'</span>,
+    stat=<span class="str">'proportion'</span>,      <span class="cm"># [0.0 to 1.0] probability scale</span>
+    complementary=<span class="kw">False</span>     <span class="cm"># True computes Survival Function 1 - F(x)</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Quantile Readability:</strong> To find the 90th percentile latency, draw a horizontal line across at $y=0.90$; its intersection with the ECDF curve gives the exact sample quantile value.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Categorical Boxplots (boxplot) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Categorical Boxplots (boxplot)</span>
+        <span class="card-tag">Categorical Summary</span>
+      </div>
+      <p class="def-text"><code>sns.boxplot()</code> displays quartile distributions across discrete categorical factor levels. Sub-group comparisons are achieved by mapping a secondary factor to <code>hue</code>, which places Dodged side-by-side box comparisons per category.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="40" y="20" width="30" height="35" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <line x1="40" y1="36" x2="70" y2="36" stroke="#1d4ed8" stroke-width="1.8"/>
+          <rect x="75" y="28" width="30" height="27" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+          <line x1="75" y1="41" x2="105" y2="41" stroke="#059669" stroke-width="1.8"/>
+          <text x="72" y="68" font-size="7.5" fill="#64748b" text-anchor="middle">Cat 1 (Hue Dodge)</text>
+          <rect x="150" y="16" width="30" height="42" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <rect x="185" y="22" width="30" height="34" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+          <text x="182" y="68" font-size="7.5" fill="#64748b" text-anchor="middle">Cat 2 (Hue Dodge)</text>
+        </svg>
+        <div class="diagram-caption">Dodged Categorical Boxplots for Stratified Bivariate Factor Comparisons</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sns.<span class="fn">boxplot</span>(
+    data=df,
+    x=<span class="str">'department'</span>,
+    y=<span class="str">'salary'</span>,
+    hue=<span class="str">'gender'</span>,
+    order=[<span class="str">'Sales'</span>, <span class="str">'Engineering'</span>, <span class="str">'HR'</span>],
+    dodge=<span class="kw">True</span>,
+    palette=<span class="str">'Set2'</span>,
+    linewidth=<span class="num">1.2</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Layering Raw Points:</strong> Overlay <code>sns.stripplot(..., color='black', alpha=0.3, jitter=0.2)</code> over a boxplot to expose true underlying sample densities and detect bimodal clusters.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Violin Plots & Split Densities -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Violin Plots & Split Densities</span>
+        <span class="card-tag">Continuous Densities</span>
+      </div>
+      <p class="def-text"><code>sns.violinplot()</code> combines a boxplot with a mirrored rotated KDE. For binary sub-groups, setting <code>split=True</code> renders one group's density on the left half and the other on the right half of a single violin, maximizing comparison density.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 140 12 C 115 25, 110 40, 140 60 Z" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <path d="M 140 12 C 165 25, 170 40, 140 60 Z" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+          <line x1="140" y1="12" x2="140" y2="60" stroke="#1e293b" stroke-width="1.2"/>
+          <text x="100" y="38" font-size="7" fill="#1d4ed8">Group A</text>
+          <text x="180" y="38" font-size="7" fill="#059669">Group B</text>
+          <text x="140" y="70" font-size="7.5" fill="#64748b" text-anchor="middle">split=True Binary Comparison</text>
+        </svg>
+        <div class="diagram-caption">Split Violin Density: Left/Right Binary Density Mirroring</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sns.<span class="fn">violinplot</span>(
+    data=df,
+    x=<span class="str">'experiment'</span>,
+    y=<span class="str">'score'</span>,
+    hue=<span class="str">'variant'</span>,         <span class="cm"># Must have exactly 2 unique levels for split</span>
+    split=<span class="kw">True</span>,
+    inner=<span class="str">'quart'</span>,          <span class="cm"># Shows dashed lines for Q1, median, Q3</span>
+    scale=<span class="str">'count'</span>           <span class="cm"># Scales violin width by sample count</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Small Sample Illusion:</strong> Violin plots smooth densities even if only 5 data points exist, creating the misleading appearance of a continuous population. Avoid violins when $N < 30$ per group.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Jittered Strip Plots (stripplot) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Jittered Strip Plots (stripplot)</span>
+        <span class="card-tag">Observation Scatters</span>
+      </div>
+      <p class="def-text"><code>sns.stripplot()</code> plots every individual observation along a categorical strip. Adding artificial random displacement (<code>jitter=0.2</code>) prevents point occlusion and reveals high-density clustering.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <line x1="80" y1="10" x2="80" y2="60" stroke="#cbd5e1" stroke-width="1"/>
+          <circle cx="76" cy="20" r="3" fill="#2563eb" fill-opacity="0.6"/>
+          <circle cx="84" cy="24" r="3" fill="#2563eb" fill-opacity="0.6"/>
+          <circle cx="79" cy="35" r="3" fill="#2563eb" fill-opacity="0.6"/>
+          <circle cx="83" cy="48" r="3" fill="#2563eb" fill-opacity="0.6"/>
+          <line x1="200" y1="10" x2="200" y2="60" stroke="#cbd5e1" stroke-width="1"/>
+          <circle cx="196" cy="18" r="3" fill="#059669" fill-opacity="0.6"/>
+          <circle cx="204" cy="30" r="3" fill="#059669" fill-opacity="0.6"/>
+          <text x="80" y="70" font-size="7.5" fill="#64748b" text-anchor="middle">Control (jitter=0.2)</text>
+          <text x="200" y="70" font-size="7.5" fill="#64748b" text-anchor="middle">Treatment</text>
+        </svg>
+        <div class="diagram-caption">Randomized Orthogonal Jitter Scattering along Factor Axes</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sns.<span class="fn">stripplot</span>(
+    data=df,
+    x=<span class="str">'cohort'</span>,
+    y=<span class="str">'retention_rate'</span>,
+    hue=<span class="str">'region'</span>,
+    jitter=<span class="num">0.25</span>,             <span class="cm"># Magnitude of random horizontal jitter</span>
+    dodge=<span class="kw">True</span>,
+    alpha=<span class="num">0.6</span>,
+    size=<span class="num">5</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Transparent Jitter:</strong> Always configure <code>alpha=0.4-0.6</code> on strip plots; overlapping translucent circles darken to highlight empirical modes.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Beeswarm Plots (swarmplot) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Beeswarm Plots (swarmplot)</span>
+        <span class="card-tag">Non-Overlapping Points</span>
+      </div>
+      <p class="def-text"><code>sns.swarmplot()</code> positions observations along a categorical axis while executing an algorithmic point-packing routine that adjusts points horizontally to prevent any visual overlap. It provides a scatter plot that preserves the exact sample count.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="140" cy="35" r="3.5" fill="#7c3aed"/>
+          <circle cx="132" cy="35" r="3.5" fill="#7c3aed"/>
+          <circle cx="148" cy="35" r="3.5" fill="#7c3aed"/>
+          <circle cx="124" cy="35" r="3.5" fill="#7c3aed"/>
+          <circle cx="156" cy="35" r="3.5" fill="#7c3aed"/>
+          <circle cx="140" cy="27" r="3.5" fill="#7c3aed"/>
+          <circle cx="140" cy="43" r="3.5" fill="#7c3aed"/>
+          <text x="140" y="62" font-size="7.5" fill="#64748b" text-anchor="middle">Algorithmic Beeswarm Point Packing</text>
+        </svg>
+        <div class="diagram-caption">Non-Overlapping Geometric Circle Packing Density Representation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sns.<span class="fn">swarmplot</span>(
+    data=df,
+    x=<span class="str">'drug_trial'</span>,
+    y=<span class="str">'blood_pressure'</span>,
+    hue=<span class="str">'dosage'</span>,
+    dodge=<span class="kw">True</span>,
+    size=<span class="num">4.5</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Scalability Warning:</strong> Swarmplot runs pairwise collision detection ($O(N^2)$). For datasets with $> 2,000$ points per category, points will spill past axis edges and render slowly. Use <code>stripplot</code> or <code>boxplot</code> instead.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Bar Estimators & Error Intervals (barplot) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Bar Estimators & Error Intervals (barplot)</span>
+        <span class="card-tag">Central Tendency</span>
+      </div>
+      <p class="def-text"><code>sns.barplot()</code> computes a central tendency estimate (mean by default) for categorical groups, rendering error bars via bootstrapping. The <code>errorbar</code> argument configures statistical confidence intervals (e.g. <code>'ci', 95</code>) or standard deviations (<code>'sd'</code>).</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="50" y="25" width="45" height="35" fill="#eff6ff" stroke="#3b82f6"/>
+          <line x1="72" y1="15" x2="72" y2="35" stroke="#1e293b" stroke-width="1.8"/>
+          <line x1="65" y1="15" x2="80" y2="15" stroke="#1e293b" stroke-width="1.8"/>
+          <text x="72" y="70" font-size="7.5" fill="#64748b" text-anchor="middle">Mean A (Bootstrap CI)</text>
+          <rect x="160" y="35" width="45" height="25" fill="#eff6ff" stroke="#3b82f6"/>
+          <line x1="182" y1="28" x2="182" y2="42" stroke="#1e293b" stroke-width="1.8"/>
+          <text x="182" y="70" font-size="7.5" fill="#64748b" text-anchor="middle">Mean B (Bootstrap CI)</text>
+        </svg>
+        <div class="diagram-caption">Parametric Central Estimator Heights with Bootstrapped Confidence Intervals</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+
+sns.<span class="fn">barplot</span>(
+    data=df,
+    x=<span class="str">'platform'</span>,
+    y=<span class="str">'ad_spend'</span>,
+    estimator=np.median,    <span class="cm"># Robust median instead of mean</span>
+    errorbar=(<span class="str">'ci'</span>, <span class="num">95</span>),      <span class="cm"># 95% Bootstrap Confidence Interval</span>
+    capsize=<span class="num">0.1</span>,            <span class="cm"># Horizontal error bar caps</span>
+    palette=<span class="str">'Blues_d'</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Error Bar Semantics:</strong> <code>errorbar='sd'</code> shows data dispersion; <code>errorbar=('ci', 95)</code> measures uncertainty in the mean estimate. For small sample sizes, ensure the distinction is documented.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Categorical Frequency Counts (countplot) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Categorical Frequency Counts (countplot)</span>
+        <span class="card-tag">Discrete Frequencies</span>
+      </div>
+      <p class="def-text"><code>sns.countplot()</code> is a specialized bar plot that tallies raw occurrences of discrete categorical labels, operating as an automated <code>value_counts()</code> visualizer with ordering and hue breakdown support.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="35" y="15" width="35" height="45" fill="#0284c7"/>
+          <rect x="85" y="30" width="35" height="30" fill="#0284c7"/>
+          <rect x="135" y="42" width="35" height="18" fill="#0284c7"/>
+          <rect x="185" y="52" width="35" height="8" fill="#0284c7"/>
+          <line x1="20" y1="60" x2="240" y2="60" stroke="#cbd5e1"/>
+          <text x="140" y="70" font-size="7.5" fill="#64748b" text-anchor="middle">Count Bars Sorted by Frequency Order</text>
+        </svg>
+        <div class="diagram-caption">Automatic Factor Binning and Descending Frequency Bar Tally</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sns.<span class="fn">countplot</span>(
+    data=df,
+    x=<span class="str">'device'</span>,
+    hue=<span class="str">'converted'</span>,
+    order=df[<span class="str">'device'</span>].<span class="fn">value_counts</span>().index, <span class="cm"># Sorted descending</span>
+    palette=<span class="str">'viridis'</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Horizontal Counts:</strong> Pass categorical data to <code>y='category'</code> instead of <code>x</code> to generate horizontal bars, preventing label overlap for long category strings.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Point Plots & Interaction Slopes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Point Plots & Interaction Slopes</span>
+        <span class="card-tag">Factor Interactions</span>
+      </div>
+      <p class="def-text"><code>sns.pointplot()</code> estimates central tendencies with confidence intervals, linking points across categories with slope lines. It excels at diagnosing <strong>interaction effects</strong> where line slopes differ across hue groups.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <line x1="50" y1="45" x2="210" y2="20" stroke="#2563eb" stroke-width="2"/>
+          <circle cx="50" cy="45" r="4" fill="#2563eb"/>
+          <circle cx="210" cy="20" r="4" fill="#2563eb"/>
+          <line x1="50" y1="30" x2="210" y2="50" stroke="#d97706" stroke-width="2" stroke-dasharray="3 3"/>
+          <circle cx="50" cy="30" r="4" fill="#d97706"/>
+          <circle cx="210" cy="50" r="4" fill="#d97706"/>
+          <text x="130" y="65" font-size="7.5" fill="#64748b" text-anchor="middle">Crossing Slopes = Factor Interaction Effect</text>
+        </svg>
+        <div class="diagram-caption">Bivariate Interaction Slopes Connecting Categorical Means</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sns.<span class="fn">pointplot</span>(
+    data=df,
+    x=<span class="str">'time_point'</span>,
+    y=<span class="str">'score'</span>,
+    hue=<span class="str">'treatment_group'</span>,
+    dodge=<span class="num">0.1</span>,
+    markers=[<span class="str">'o'</span>, <span class="str">'s'</span>],
+    linestyles=[<span class="str">'-'</span>, <span class="str">'--'</span>],
+    errorbar=<span class="str">'se'</span>             <span class="cm"># Standard error of the mean</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Detecting Multi-Factor Interaction:</strong> Parallel lines across two conditions indicate independent additive effects; intersecting or crossing slopes reveal significant factor interactions.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Relational Scatters (scatterplot) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Relational Scatters (scatterplot)</span>
+        <span class="card-tag">Bivariate Relations</span>
+      </div>
+      <p class="def-text"><code>sns.scatterplot()</code> maps dataset columns to Cartesian axes while binding categorical and numerical fields to visual aesthetics: marker hue, point size, and marker glyph styles, producing informative multi-channel scatter matrices.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="45" r="5" fill="#2563eb" fill-opacity="0.7"/>
+          <rect x="95" y="25" width="12" height="12" fill="#059669" fill-opacity="0.7"/>
+          <circle cx="160" cy="35" r="9" fill="#2563eb" fill-opacity="0.7"/>
+          <rect x="220" y="18" width="16" height="16" fill="#059669" fill-opacity="0.7"/>
+          <text x="140" y="65" font-size="7.5" fill="#64748b" text-anchor="middle">Aesthetic Channels: Color (Hue), Size, Shape (Style)</text>
+        </svg>
+        <div class="diagram-caption">Multi-Channel Visual Encoding Mapping Data Fields to Coordinate Glyph Attributes</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sns.<span class="fn">scatterplot</span>(
+    data=df,
+    x=<span class="str">'gdp_per_capita'</span>,
+    y=<span class="str">'life_expectancy'</span>,
+    hue=<span class="str">'continent'</span>,       <span class="cm"># Categorical color encoding</span>
+    size=<span class="str">'population'</span>,      <span class="cm"># Numeric circle scaling</span>
+    sizes=(<span class="num">20</span>, <span class="num">500</span>),        <span class="cm"># Min and max marker point radius</span>
+    style=<span class="str">'developed'</span>,      <span class="cm"># Marker glyph shape mapping</span>
+    alpha=<span class="num">0.75</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>sizes Tuple Control:</strong> Always pass explicit <code>sizes=(min, max)</code> when binding continuous features to point sizes to prevent tiny markers from disappearing or giant bubbles from occluding axes.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Relational Line Plots (lineplot) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Relational Line Plots (lineplot)</span>
+        <span class="card-tag">Time Series & Traces</span>
+      </div>
+      <p class="def-text"><code>sns.lineplot()</code> visualizes continuous curves across time or sequence orders. When provided multiple observations per X-coordinate (e.g. across multiple subject trials), it aggregates data points into a mean curve surrounded by an automated 95% bootstrap confidence band.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 20 45 Q 80 15 140 30 T 260 20" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <path d="M 20 40 Q 80 8 140 22 T 260 12 L 260 28 Q 200 38 140 38 T 20 50 Z" fill="#93c5fd" fill-opacity="0.35"/>
+          <text x="140" y="58" font-size="7.5" fill="#1d4ed8" font-weight="bold" text-anchor="middle">Bootstrap 95% CI Error Band</text>
+        </svg>
+        <div class="diagram-caption">Aggregated Mean Trajectory with Bootstrapped Confidence Envelope</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sns.<span class="fn">lineplot</span>(
+    data=df,
+    x=<span class="str">'timepoint'</span>,
+    y=<span class="str">'signal'</span>,
+    hue=<span class="str">'event'</span>,
+    style=<span class="str">'region'</span>,
+    estimator=<span class="str">'mean'</span>,        <span class="cm"># Central curve</span>
+    errorbar=(<span class="str">'ci'</span>, <span class="num">95</span>),     <span class="cm"># Automated bootstrap confidence band</span>
+    n_boot=<span class="num">1000</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Disabling Aggregation:</strong> If data contains independent tracks that should not be averaged together, pass <code>estimator=None</code> and set <code>units='subject_id'</code> to draw individual spaghetti traces.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Correlation Matrix Heatmaps -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Correlation Matrix Heatmaps</span>
+        <span class="card-tag">Matrix Visualizations</span>
+      </div>
+      <p class="def-text"><code>sns.heatmap()</code> displays 2D correlation matrices with numeric cell values (<code>annot=True</code>). Redundant upper-triangle cells can be hidden using a boolean mask array (<code>np.triu</code>), focusing attention on unique pairwise correlations.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="50" y="38" width="30" height="25" fill="#eff6ff" stroke="#3b82f6"/><text x="65" y="54" font-size="7" text-anchor="middle">0.42</text>
+          <rect x="50" y="12" width="30" height="25" fill="#0284c7" stroke="#3b82f6"/><text x="65" y="28" font-size="7" fill="#fff" text-anchor="middle">1.00</text>
+          <rect x="82" y="38" width="30" height="25" fill="#0284c7" stroke="#3b82f6"/><text x="97" y="54" font-size="7" fill="#fff" text-anchor="middle">1.00</text>
+          <path d="M 82 12 L 112 12 L 112 37 Z" fill="#f8fafc" stroke="#e2e8f0"/>
+          <text x="180" y="38" font-size="7.5" fill="#64748b" text-anchor="middle">Masked Upper Triangle (np.triu)</text>
+        </svg>
+        <div class="diagram-caption">Lower-Triangular Masked Correlation Heatmap with Annotated Coefficients</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>corr = df.<span class="fn">corr</span>(numeric_only=<span class="kw">True</span>)
+mask = np.<span class="fn">triu</span>(np.<span class="fn">ones_like</span>(corr, dtype=<span class="type">bool</span>))  <span class="cm"># True in upper triangle</span>
+
+sns.<span class="fn">heatmap</span>(
+    corr,
+    mask=mask,              <span class="cm"># Hide mirrored duplicate cells</span>
+    annot=<span class="kw">True</span>,             <span class="cm"># Print r coefficients in cells</span>
+    fmt=<span class="str">'.2f'</span>,
+    cmap=<span class="str">'vlag'</span>,            <span class="cm"># Diverging zero-centered colormap</span>
+    vmin=-<span class="num">1.0</span>, vmax=<span class="num">1.0</span>,
+    linewidths=<span class="num">0.5</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Diverging Colormap Centering:</strong> For correlation plots ($-1$ to $+1$), always configure <code>center=0</code> to ensure zero correlation maps to neutral white and extremes map to saturated hues.</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: Hierarchical Clustermaps (clustermap) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Hierarchical Clustermaps (clustermap)</span>
+        <span class="card-tag">Hierarchical Clustering</span>
+      </div>
+      <p class="def-text"><code>sns.clustermap()</code> runs agglomerative hierarchical clustering across matrix rows and columns, reordering table rows to group similar profiles together and rendering dendrogram trees along both margins.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 20 20 L 40 20 L 40 35 L 20 35 M 40 27 L 60 27" fill="none" stroke="#4f46e5" stroke-width="1.2"/>
+          <rect x="65" y="15" width="70" height="42" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="100" y="38" font-size="8" text-anchor="middle">Clustered Heatmap</text>
+          <path d="M 75 12 L 75 5 L 110 5 L 110 12" fill="none" stroke="#059669" stroke-width="1.2"/>
+          <text x="210" y="38" font-size="7.5" fill="#64748b" text-anchor="middle">Ward Linkage Dendrograms</text>
+        </svg>
+        <div class="diagram-caption">Dual-Axis Hierarchical Tree Reordering with Cluster Dendrograms</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>g = sns.<span class="fn">clustermap</span>(
+    gene_expression_df,
+    method=<span class="str">'ward'</span>,           <span class="cm"># Minimum variance agglomerative clustering</span>
+    metric=<span class="str">'euclidean'</span>,
+    standard_scale=<span class="num">1</span>,       <span class="cm"># Standardize features (0 to 1 across rows)</span>
+    cmap=<span class="str">'mako'</span>,
+    figsize=(<span class="num">8</span>, <span class="num">8</span>)
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>ClusterGrid Return Type:</strong> <code>clustermap</code> returns a <code>ClusterGrid</code> object, NOT a standard Axes. Access sub-axes via <code>g.ax_heatmap</code> and <code>g.ax_col_dendrogram</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 16: Bivariate Regression Lines (regplot) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> Bivariate Regression Lines (regplot)</span>
+        <span class="card-tag">Linear Modeling</span>
+      </div>
+      <p class="def-text"><code>sns.regplot()</code> fits and plots Ordinary Least Squares (OLS) regression models over scatter distributions, computing a 95% confidence interval cone for the regression slope via automated bootstrap iterations.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="40" cy="50" r="3" fill="#64748b"/>
+          <circle cx="90" cy="38" r="3" fill="#64748b"/>
+          <circle cx="150" cy="32" r="3" fill="#64748b"/>
+          <circle cx="210" cy="20" r="3" fill="#64748b"/>
+          <line x1="20" y1="56" x2="240" y2="15" stroke="#ef4444" stroke-width="2"/>
+          <path d="M 20 62 L 240 22 L 240 10 L 20 50 Z" fill="#fca5a5" fill-opacity="0.3"/>
+          <text x="140" y="65" font-size="7.5" fill="#b91c1c" font-weight="bold" text-anchor="middle">OLS Fit Line & 95% Bootstrap Confidence Envelope</text>
+        </svg>
+        <div class="diagram-caption">Parametric Linear Regression Line with 95% Bootstrap Confidence Cone</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sns.<span class="fn">regplot</span>(
+    data=df,
+    x=<span class="str">'ad_spend'</span>,
+    y=<span class="str">'revenue'</span>,
+    ci=<span class="num">95</span>,                   <span class="cm"># Confidence envelope</span>
+    order=<span class="num">1</span>,                 <span class="cm"># Polynomial order (1=linear, 2=quadratic)</span>
+    robust=<span class="kw">False</span>,            <span class="cm"># Set True to use Huber estimator for outliers</span>
+    scatter_kws={<span class="str">'alpha'</span>: <span class="num">0.5</span>},
+    line_kws={<span class="str">'color'</span>: <span class="str">'#ef4444'</span>, <span class="str">'lw'</span>: <span class="num">2</span>}
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Robust Huber Regression:</strong> Setting <code>robust=True</code> fits a robust linear regression (Huber estimator) that de-weights severe outliers without manually pruning observations.</span>
+      </div>
+    </div>
+
+    <!-- BOX 17: Faceted Multi-Regression (lmplot) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Faceted Multi-Regression (lmplot)</span>
+        <span class="card-tag">Faceted Models</span>
+      </div>
+      <p class="def-text"><code>sns.lmplot()</code> combines regression fitting (<code>regplot</code>) with a multi-panel <code>FacetGrid</code> canvas. It partitions data across rows, columns, and hue groups, fitting independent regression models across all conditions.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(20, 15)">
+            <rect x="0" y="0" width="105" height="42" fill="#eff6ff" stroke="#3b82f6"/><line x1="10" y1="35" x2="95" y2="15" stroke="#2563eb" stroke-width="1.8"/><text x="52" y="12" font-size="7" text-anchor="middle">Region: North</text>
+          </g>
+          <g transform="translate(145, 15)">
+            <rect x="0" y="0" width="105" height="42" fill="#f0fdf4" stroke="#10b981"/><line x1="10" y1="20" x2="95" y2="35" stroke="#059669" stroke-width="1.8"/><text x="52" y="12" font-size="7" text-anchor="middle">Region: South</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Conditioned Faceted Linear Regression Models across Factor Panels</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>g = sns.<span class="fn">lmplot</span>(
+    data=df,
+    x=<span class="str">'experience_years'</span>,
+    y=<span class="str">'salary'</span>,
+    hue=<span class="str">'education'</span>,
+    col=<span class="str">'department'</span>,
+    col_wrap=<span class="num">3</span>,             <span class="cm"># Wrap subplots at 3 columns</span>
+    height=<span class="num">4</span>, aspect=<span class="num">1.2</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>col_wrap Parameter:</strong> When faceting along a categorical variable with many levels, use <code>col_wrap=N</code> to fold the grid cleanly into a multi-row layout.</span>
+      </div>
+    </div>
+
+    <!-- BOX 18: Bivariate Pairwise Matrices (pairplot) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> Bivariate Pairwise Matrices (pairplot)</span>
+        <span class="card-tag">Multivariate EDA</span>
+      </div>
+      <p class="def-text"><code>sns.pairplot()</code> renders an $N \times N$ matrix of all pairwise bivariate scatter plots alongside univariate distribution plots (histograms or KDEs) along the diagonal. The <code>corner=True</code> parameter drops redundant upper-triangle panels.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="30" y="12" width="25" height="25" fill="#eff6ff" stroke="#3b82f6"/><text x="42" y="27" font-size="6.5" text-anchor="middle">KDE</text>
+          <rect x="30" y="40" width="25" height="25" fill="#f8fafc" stroke="#cbd5e1"/><circle cx="42" cy="52" r="3" fill="#0284c7"/>
+          <rect x="58" y="40" width="25" height="25" fill="#eff6ff" stroke="#3b82f6"/><text x="70" y="55" font-size="6.5" text-anchor="middle">KDE</text>
+          <text x="180" y="38" font-size="7.5" fill="#64748b" text-anchor="middle">corner=True (Lower Triangle Only)</text>
+        </svg>
+        <div class="diagram-caption">Corner Matrix Grid: Diagonal Univariate KDEs + Off-Diagonal Scatters</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sns.<span class="fn">pairplot</span>(
+    df[[<span class="str">'feature_1'</span>, <span class="str">'feature_2'</span>, <span class="str">'feature_3'</span>, <span class="str">'target'</span>]],
+    hue=<span class="str">'target'</span>,
+    corner=<span class="kw">True</span>,             <span class="cm"># Eliminates redundant upper triangle</span>
+    diag_kind=<span class="str">'kde'</span>,         <span class="cm"># 'kde' or 'hist' on main diagonal</span>
+    plot_kws={<span class="str">'alpha'</span>: <span class="num">0.6</span>, <span class="str">'s'</span>: <span class="num">20</span>}
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Feature Dimension Explosion:</strong> Running <code>pairplot</code> on $> 10$ features generates $> 100$ individual subplots, triggering extreme memory and CPU overhead. Subset columns beforehand.</span>
+      </div>
+    </div>
+
+    <!-- BOX 19: Grid Partitioning (FacetGrid) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> Grid Partitioning (FacetGrid)</span>
+        <span class="card-tag">Conditioned Subplots</span>
+      </div>
+      <p class="def-text"><code>sns.FacetGrid</code> maps datasets onto a multi-panel coordinate canvas based on row and column conditioning categories. Functions are mapped across panels via <code>.map()</code> or <code>.map_dataframe()</code> to generate consistent multi-panel layouts.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 15)">
+            <rect x="0" y="0" width="45" height="36" fill="#eff6ff" stroke="#3b82f6"/><text x="22" y="22" font-size="7" text-anchor="middle">R1, C1</text>
+            <rect x="50" y="0" width="45" height="36" fill="#eff6ff" stroke="#3b82f6"/><text x="72" y="22" font-size="7" text-anchor="middle">R1, C2</text>
+          </g>
+          <path d="M 125 33 L 155 33" stroke="#4f46e5" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="140" y="25" font-size="7" fill="#4f46e5" text-anchor="middle">.map()</text>
+          <rect x="165" y="15" width="95" height="36" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="212" y="30" font-size="7.5" font-weight="bold" fill="#059669" text-anchor="middle">Mapped Visuals</text><text x="212" y="42" font-size="6.5" fill="#64748b" text-anchor="middle">Shared Axes Limits</text>
+        </svg>
+        <div class="diagram-caption">Conditioned Row-by-Column Faceted Grid Mapping Pipeline</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>g = sns.<span class="type">FacetGrid</span>(
+    df,
+    row=<span class="str">'smoker'</span>,
+    col=<span class="str">'time'</span>,
+    margin_titles=<span class="kw">True</span>,
+    height=<span class="num">3</span>, aspect=<span class="num">1.2</span>
+)
+g.<span class="fn">map</span>(sns.scatterplot, <span class="str">'total_bill'</span>, <span class="str">'tip'</span>, alpha=<span class="num">0.7</span>)
+g.<span class="fn">set_axis_labels</span>(<span class="str">'Total Bill ($)'</span>, <span class="str">'Tip Amount ($)'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>map_dataframe:</strong> Use <code>g.map_dataframe()</code> when calling functions that require named keyword arguments (like modern Seaborn axes functions), ensuring passing of full DataFrames to each facet.</span>
+      </div>
+    </div>
+
+    <!-- BOX 20: Unified Figure-Level Ensembles -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">20</span> Unified Figure-Level Ensembles</span>
+        <span class="card-tag">High-Level APIs</span>
+      </div>
+      <p class="def-text">Seaborn provides three high-level figure-level dispatcher interfaces: <code>relplot()</code> for relational charts (scatter, line), <code>catplot()</code> for categorical figures (box, violin, bar), and <code>displot()</code> for distribution plots (hist, kde, ecdf).</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="20" width="70" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6"/><text x="50" y="34" font-size="8" font-weight="bold" fill="#1d4ed8" text-anchor="middle">catplot()</text><text x="50" y="46" font-size="7" fill="#64748b" text-anchor="middle">Unified API</text>
+          <path d="M 95 37 L 125 37" stroke="#4f46e5" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="110" y="28" font-size="6.5" fill="#4f46e5" text-anchor="middle">kind=</text>
+          <g transform="translate(135, 12)">
+            <rect x="0" y="0" width="125" height="50" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="62" y="18" font-size="7" text-anchor="middle">'box' -> boxplot</text><text x="62" y="30" font-size="7" text-anchor="middle">'violin' -> violinplot</text><text x="62" y="42" font-size="7" text-anchor="middle">'bar' -> barplot</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Unified High-Level Interface Switching Visual Typology via kind= Parameter</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Swap plot representation simply by toggling kind= parameter</span>
+g = sns.<span class="fn">catplot</span>(
+    data=df,
+    x=<span class="str">'day'</span>, y=<span class="str">'total_bill'</span>,
+    hue=<span class="str">'sex'</span>,
+    col=<span class="str">'time'</span>,
+    kind=<span class="str">'violin'</span>,          <span class="cm"># 'box', 'violin', 'strip', 'bar', 'count'</span>
+    split=<span class="kw">True</span>,
+    height=<span class="num">3.5</span>, aspect=<span class="num">1.1</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Consistent Legend Placement:</strong> Figure-level functions automatically generate a single consolidated legend placed cleanly outside the plotting grid, eliminating overlapping legend boxes.</span>
+      </div>
+    </div>
+
+    <!-- BOX 21: Color Palettes & Color Theory -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">21</span> Color Palettes & Color Theory</span>
+        <span class="card-tag">Color Theory</span>
+      </div>
+      <p class="def-text">Seaborn categorizes color palettes into three theoretical types: <strong>Qualitative</strong> (un-ordered categorical factors: <code>'deep'</code>, <code>'Set2'</code>), <strong>Sequential</strong> (ordered continuous magnitudes: <code>'rocket'</code>, <code>'mako'</code>), and <strong>Diverging</strong> (centered deviations: <code>'vlag'</code>, <code>'coolwarm'</code>).</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(20, 15)">
+            <rect x="0" y="0" width="20" height="12" fill="#4c72b0"/><rect x="22" y="0" width="20" height="12" fill="#55a868"/><rect x="44" y="0" width="20" height="12" fill="#c44e52"/><text x="110" y="10" font-size="7">Qualitative: Categorical Factors</text>
+            <rect x="0" y="16" width="64" height="12" fill="url(#seqGrad)"/><text x="110" y="26" font-size="7">Sequential: Magnitude Intensity</text>
+            <rect x="0" y="32" width="64" height="12" fill="url(#divGrad)"/><text x="110" y="42" font-size="7">Diverging: Critical Zero Midpoint</text>
+          </g>
+          <defs>
+            <linearGradient id="seqGrad"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#0369a1"/></linearGradient>
+            <linearGradient id="divGrad"><stop offset="0%" stop-color="#2563eb"/><stop offset="50%" stop-color="#ffffff"/><stop offset="100%" stop-color="#ef4444"/></linearGradient>
+          </defs>
+        </svg>
+        <div class="diagram-caption">Three Fundamental Perceptual Color Palette Classifications</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Colorblind safe qualitative palette</span>
+sns.<span class="fn">set_palette</span>(<span class="str">'colorblind'</span>)
+
+<span class="cm"># Build custom diverging palette centered at zero</span>
+custom_div = sns.<span class="fn">diverging_palette</span>(h_neg=<span class="num">240</span>, h_pos=<span class="num">10</span>, s=<span class="num">80</span>, l=<span class="num">55</span>, as_cmap=<span class="kw">True</span>)
+
+<span class="cm"># Preview palette swatches</span>
+sns.<span class="fn">color_palette</span>(<span class="str">'rocket'</span>, as_cmap=<span class="kw">False</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Accessibility:</strong> Always verify palettes for accessibility using <code>palette='colorblind'</code>. Avoid relying on green-red encoding, which is indistinguishable to individuals with deuteranopia.</span>
+      </div>
+    </div>
+
+    <!-- BOX 22: Statistical Annotations & Hypothesis Badges -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">22</span> Statistical Annotations & Hypothesis Badges</span>
+        <span class="card-tag">Statistical Publishing</span>
+      </div>
+      <p class="def-text">Production figures often require hypothesis significance indicators (e.g. asterisks $***$ or explicit $p$-values) overlaid on plots. Significance brackets connect comparison categories, with coordinates aligned to categorical factor positions.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <line x1="60" y1="20" x2="160" y2="20" stroke="#1e293b" stroke-width="1.5"/>
+          <line x1="60" y1="20" x2="60" y2="26" stroke="#1e293b" stroke-width="1.5"/>
+          <line x1="160" y1="20" x2="160" y2="26" stroke="#1e293b" stroke-width="1.5"/>
+          <text x="110" y="16" font-size="8" font-weight="bold" fill="#ef4444" text-anchor="middle">p = 0.001 (***)</text>
+          <rect x="45" y="30" width="30" height="30" fill="#eff6ff" stroke="#3b82f6"/>
+          <rect x="145" y="38" width="30" height="22" fill="#f0fdf4" stroke="#10b981"/>
+        </svg>
+        <div class="diagram-caption">Statistical Comparison Bracket with Significance P-Value Annotation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>ax = sns.<span class="fn">boxplot</span>(data=df, x=<span class="str">'group'</span>, y=<span class="str">'metric'</span>)
+
+<span class="cm"># Draw statistical comparison bracket between index 0 and 1</span>
+x1, x2 = <span class="num">0</span>, <span class="num">1</span>
+y, h, col = df[<span class="str">'metric'</span>].<span class="fn">max</span>() * <span class="num">1.05</span>, <span class="num">2.0</span>, <span class="str">'#1e293b'</span>
+ax.<span class="fn">plot</span>([x1, x1, x2, x2], [y, y+h, y+h, y], lw=<span class="num">1.5</span>, c=col)
+ax.<span class="fn">text</span>((x1+x2)*<span class="num">0.5</span>, y+h, <span class="str">'*** p < 0.001'</span>, ha=<span class="str">'center'</span>, va=<span class="str">'bottom'</span>, color=<span class="str">'#ef4444'</span>, fontweight=<span class="str">'bold'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>statannotations Package:</strong> For automated hypothesis testing and significance bracket placement, consider the <code>statannotations</code> library which hooks directly into Seaborn plot outputs.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

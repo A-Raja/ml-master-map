@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-36: DL Optimization & Schedulers Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Surfaces & Backgrounds - 100% Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #6366f1;
+      
+      /* Typography */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #4f46e5;
+      
+      /* Code & Syntax */
+      --code-bg: #f4f4f5;
+      
+      /* Tags & Badges */
+      --tag-bg: #eef2ff;
+      --tag-color: #4338ca;
+      
+      /* Callouts */
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed, #db2777);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #a78bfa;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #eef2ff;
+      color: #4f46e5;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #c7d2fe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #4338ca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000000 !important;
+        color: #000000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000000 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000000 !important; }
+      .def-text { color: #334155 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #4f46e5 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#4f46e5" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-rose" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#db2777" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-36: DL Optimization & Schedulers Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 5: Deep Learning • Stochastic Optimizers • Momentum & NAG • Adaptive Moments • Schedulers • Weight Decay • Dropout • Normalization Layers</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 5: Deep Learning</span>
+      <span class="badge badge-code">Ref: CS-36</span>
+      <span class="badge badge-boxes">15 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+    <!-- Box 01 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Stochastic Gradient Descent (SGD) & Mini-Batching</span>
+        <span class="card-tag">First-Order Optimization</span>
+      </div>
+      <p class="def-text">Mini-batch SGD estimates the true expected population gradient $\mathbb{E}[
+abla \mathcal{L}(\theta)]$ over a stochastic subset $\mathcal{B} \subset \mathcal{D}$ of cardinality $B$: $\mathbf{g}_t = \frac{1}{B}\sum_{i \in \mathcal{B}} 
+abla \mathcal{L}_i(\theta_t)$. The variance of this gradient estimator scales as $\mathcal{O}(\sigma^2 / B)$. This stochastic gradient noise acts as an implicit regularizer, kicking the optimizer out of shallow saddle points and sharp sub-optimal local minima toward flatter, better-generalizing basins. The <strong>Linear Scaling Rule</strong> states that scaling batch size $B \to k B$ mandates scaling base learning rate $\eta \to k \eta$.</p>
+      <div class="formula-box">
+        $$\mathbf{w}_{t+1} = \mathbf{w}_t - \frac{\eta}{B} \sum_{i \in \mathcal{B}} 
+abla \mathcal{L}_i(\mathbf{w}_t), \quad \mathbb{E}[\mathbf{g}_t] = 
+abla \mathcal{L}(\mathbf{w}_t), \quad \text{Var}(\mathbf{g}_t) \propto \frac{\sigma^2}{B}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="140" cy="32" rx="120" ry="25" fill="none" stroke="#cbd5e1" stroke-width="1"/>
+          <ellipse cx="140" cy="32" rx="70" ry="15" fill="none" stroke="#cbd5e1" stroke-width="1"/>
+          <circle cx="140" cy="32" r="3" fill="#10b981"/>
+          <path d="M 30 18 Q 60 45 90 22 T 135 32" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+          <circle cx="30" cy="18" r="2.5" fill="#3b82f6"/>
+          <text x="35" y="14" font-size="7.5" fill="#3b82f6">w₀</text>
+          <text x="145" y="44" font-size="7.5" fill="#10b981" font-weight="bold">w* (Minimum)</text>
+          <text x="80" y="55" font-size="8" fill="#64748b">Noisy SGD Path -> Escaping Sharp Basins</text>
+        </svg>
+        <div class="diagram-caption">Stochastic Mini-Batch Gradient Trajectory on Loss Surface</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+<span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.optim <span class=<span class="str">"kw"</span>>as</span> optim
+
+<span class="cm"># Standard SGD with mini-batch loader</span>
+<span class=<span class="str">"fn"</span>>optimizer</span> = optim.SGD(<span class=<span class="str">"fn"</span>>model</span>.parameters(), lr=<span class=<span class="str">"num"</span>>0.01</span>)
+
+<span class=<span class="str">"kw"</span>>for</span> inputs, targets <span class=<span class="str">"kw"</span>>in</span> dataloader:
+    <span class=<span class="str">"fn"</span>>optimizer</span>.zero_grad()
+    loss = <span class=<span class="str">"fn"</span>>criterion</span>(<span class=<span class="str">"fn"</span>>model</span>(inputs), targets)
+    loss.backward()
+    <span class=<span class="str">"fn"</span>>optimizer</span>.step()</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Generalization Gap:</strong> Excessively large batch sizes ($B > 8192$) without learning rate warmup cause sharp generalization drops due to the absence of stochastic exploratory noise. Flatter minima generalize better.</span>
+      </div>
+    </div>
+
+    <!-- Box 02 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Polyak Momentum & Nesterov Accelerated Gradient (NAG)</span>
+        <span class="card-tag">Acceleration Dynamics</span>
+      </div>
+      <p class="def-text">Classical Polyak momentum introduces a physical velocity vector $\mathbf{v}_t = \gamma \mathbf{v}_{t-1} + \eta \mathbf{g}_t$ that accumulates past gradients via an exponential moving average (discount factor $\gamma \in [0.9, 0.99]$). It accelerates parameter velocity along consistent dimensions while dampening high-frequency oscillations across steep ravines. <strong>Nesterov Accelerated Gradient (NAG)</strong> evaluates the gradient at an anticipated lookahead position $\theta_t - \gamma \mathbf{v}_{t-1}$, adding an anticipatory braking force that prevents overshooting sharp minima.</p>
+      <div class="formula-box">
+        $$\text{Polyak: } \mathbf{v}_t = \gamma \mathbf{v}_{t-1} + \eta 
+abla \mathcal{L}(\theta_t), \quad \text{NAG: } \mathbf{v}_t = \gamma \mathbf{v}_{t-1} + \eta 
+abla \mathcal{L}(\theta_t - \gamma \mathbf{v}_{t-1}), \quad \theta_{t+1} = \theta_t - \mathbf{v}_t$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="30" cy="40" r="3" fill="#3b82f6"/>
+          <text x="25" y="52" font-size="7.5" fill="#3b82f6">θ_t</text>
+          <path d="M 33 40 L 120 22" stroke="#64748b" stroke-width="1.3" stroke-dasharray="3,3" marker-end="url(#arrow-slate)"/>
+          <text x="75" y="22" font-size="7.5" fill="#64748b">Velocity γ v_(t-1)</text>
+          <circle cx="123" cy="22" r="3" fill="#7c3aed"/>
+          <text x="125" y="15" font-size="7.5" fill="#7c3aed">Lookahead (NAG)</text>
+          <path d="M 123 25 L 180 48" stroke="#db2777" stroke-width="1.3" marker-end="url(#arrow-rose)"/>
+          <text x="160" y="32" font-size="7.5" fill="#db2777">∇L(θ - γv)</text>
+          <path d="M 33 42 L 180 50" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+          <text x="100" y="58" font-size="8" fill="#047857" font-weight="bold">Net NAG Step</text>
+        </svg>
+        <div class="diagram-caption">Polyak Momentum vs Nesterov Lookahead Geometry</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.optim <span class=<span class="str">"kw"</span>>as</span> optim
+
+<span class="cm"># NAG enabled with momentum factor 0.9</span>
+<span class=<span class="str">"fn"</span>>optimizer</span> = optim.SGD(
+    <span class=<span class="str">"fn"</span>>model</span>.parameters(), 
+    lr=<span class=<span class="str">"num"</span>>0.01</span>, 
+    momentum=<span class=<span class="str">"num"</span>>0.9</span>, 
+    nesterov=True
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Dampening Precondition:</strong> In PyTorch, enabling `nesterov=True` strictly requires `momentum > 0` and `dampening = 0`; otherwise, the Nesterov lookahead formulation is mathematically invalidated.</span>
+      </div>
+    </div>
+
+    <!-- Box 03 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Adaptive Coordinate Learning: AdaGrad & RMSprop</span>
+        <span class="card-tag">Per-Parameter Learning Rates</span>
+      </div>
+      <p class="def-text">Uniform SGD applies a single scalar learning rate across all parameters regardless of curvature. <strong>AdaGrad</strong> (Duchi et al. 2011) accumulates an element-wise sum of squared historical gradients $G_t = G_{t-1} + \mathbf{g}_t^2$, scaling updates by $1/\sqrt{G_t + \epsilon}$ to take larger steps on sparse coordinates. However, monotonic growth causes $G_t \to \infty$, prematurely extinguishing learning. <strong>RMSprop</strong> (Hinton 2012) replaces this monotonic accumulation with an Exponential Moving Average (EMA) with discount factor $\beta \approx 0.99$.</p>
+      <div class="formula-box">
+        $$\text{RMSprop: } \mathbf{v}_t = \beta \mathbf{v}_{t-1} + (1 - \beta)\mathbf{g}_t^2, \quad \theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{\mathbf{v}_t} + \epsilon} \odot \mathbf{g}_t$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="140" cy="32" rx="125" ry="18" fill="none" stroke="#cbd5e1" stroke-width="1"/>
+          <path d="M 25 15 L 60 48 L 95 18 L 130 45 L 140 32" fill="none" stroke="#ef4444" stroke-width="1.3" stroke-dasharray="2,2"/>
+          <text x="70" y="12" font-size="7.5" fill="#ef4444">SGD Oscillations</text>
+          <path d="M 25 15 Q 80 32 140 32" fill="none" stroke="#10b981" stroke-width="2"/>
+          <text x="70" y="38" font-size="7.5" fill="#047857" font-weight="bold">RMSprop Coordinate Scaling</text>
+          <circle cx="140" cy="32" r="3" fill="#10b981"/>
+        </svg>
+        <div class="diagram-caption">Narrow Valley Oscillation vs Coordinate Step Normalization</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.optim <span class=<span class="str">"kw"</span>>as</span> optim
+
+<span class="cm"># RMSprop with EMA decay alpha=0.99</span>
+<span class=<span class="str">"fn"</span>>optimizer</span> = optim.RMSprop(
+    <span class=<span class="str">"fn"</span>>model</span>.parameters(), 
+    lr=<span class=<span class="str">"num"</span>>1e-3</span>, 
+    alpha=<span class=<span class="str">"num"</span>>0.99</span>, 
+    eps=<span class=<span class="str">"num"</span>>1e-8</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Epsilon Value Sensitivity:</strong> The $\epsilon$ term prevents zero division. In mixed precision (FP16/AMP), do not set $\epsilon$ below $10^{-7}$; excessively tiny values trigger numerical overflows when gradients vanish.</span>
+      </div>
+    </div>
+
+    <!-- Box 04 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Adam (Adaptive Moment Estimation) Mechanics</span>
+        <span class="card-tag">First & Second Moments</span>
+      </div>
+      <p class="def-text">Published by Kingma & Ba (2014), Adam fuses the strengths of Polyak momentum (tracking first raw moment $m_t$, expected gradient direction) and RMSprop (tracking second raw uncentered moment $v_t$, variance scale). Because moment vectors are initialized at zero ($\mathbf{m}_0 = \mathbf{0}, \mathbf{v}_0 = \mathbf{0}$), both estimates are biased toward zero in early training iterations. Adam corrects this via <strong>analytical bias correction factors</strong> $\hat{\mathbf{m}}_t = \frac{\mathbf{m}_t}{1-\beta_1^t}$ and $\hat{\mathbf{v}}_t = \frac{\mathbf{v}_t}{1-\beta_2^t}$, yielding stable early step updates.</p>
+      <div class="formula-box">
+        $$\mathbf{m}_t = \beta_1 \mathbf{m}_{t-1} + (1-\beta_1)\mathbf{g}_t, \quad \mathbf{v}_t = \beta_2 \mathbf{v}_{t-1} + (1-\beta_2)\mathbf{g}_t^2, \quad \theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{\hat{\mathbf{v}}_t} + \epsilon}\hat{\mathbf{m}}_t$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="20" width="45" height="25" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="32" y="35" font-size="8" text-anchor="middle" font-weight="bold">Grad g_t</text>
+          <path d="M 55 25 L 85 18" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <path d="M 55 40 L 85 46" stroke="#4f46e5" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="90" y="8" width="65" height="22" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="122" y="22" font-size="7.5" text-anchor="middle">m_t / (1 - β₁ᵗ)</text>
+          <rect x="90" y="36" width="65" height="22" rx="3" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+          <text x="122" y="50" font-size="7.5" text-anchor="middle">v_t / (1 - β₂ᵗ)</text>
+          <path d="M 160 32 L 195 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="200" y="16" width="70" height="32" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="235" y="32" font-size="8.5" text-anchor="middle" font-weight="bold">Step: m̂ / √v̂</text>
+          <text x="235" y="42" font-size="7" fill="#047857" text-anchor="middle">Invariant to scale</text>
+        </svg>
+        <div class="diagram-caption">Dual-Moment Tracking & Bias Correction Flow</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.optim <span class=<span class="str">"kw"</span>>as</span> optim
+
+<span class="cm"># Standard default hyperparameters from Kingma & Ba</span>
+<span class=<span class="str">"fn"</span>>optimizer</span> = optim.Adam(
+    <span class=<span class="str">"fn"</span>>model</span>.parameters(), 
+    lr=<span class=<span class="str">"num"</span>>1e-3</span>, 
+    betas=(<span class=<span class="str">"num"</span>>0.9</span>, <span class=<span class="str">"num"</span>>0.999</span>), 
+    eps=<span class=<span class="str">"num"</span>>1e-8</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Effective Step Size Limit:</strong> Adam's coordinate updates are bounded by $|\Delta \theta_i| \le \eta \frac{1-\beta_1}{\sqrt{1-\beta_2}}$ at steady state, preventing runaway explosions even if gradient norms suddenly spike.</span>
+      </div>
+    </div>
+
+    <!-- Box 05 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> AdamW & Decoupled Weight Decay Mechanics</span>
+        <span class="card-tag">Weight Decay Decoupling</span>
+      </div>
+      <p class="def-text">Loshchilov & Hutter (2017) demonstrated that standard L2 regularization in adaptive optimizers is fundamentally broken. In classical Adam, the L2 gradient penalty $\lambda \theta$ is added directly to $\mathbf{g}_t$, which divides the weight decay step by $\sqrt{\mathbf{v}_t} + \epsilon$. Consequently, parameters with large historical gradients receive disproportionately tiny decay, whereas inactive parameters are over-regularized. <strong>AdamW</strong> decouples weight decay entirely from gradient moments, subtracting $\eta \lambda \theta_t$ directly from the weights.</p>
+      <div class="formula-box">
+        $$\text{Adam+L2: } \mathbf{g}_t \leftarrow \mathbf{g}_t + \lambda \theta_t \implies \Delta \theta \propto \frac{\mathbf{g}_t + \lambda \theta_t}{\sqrt{\mathbf{v}_t}}, \quad \text{AdamW: } \theta_{t+1} = \theta_t - \eta \lambda \theta_t - \frac{\eta}{\sqrt{\hat{\mathbf{v}}_t} + \epsilon}\hat{\mathbf{m}}_t$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="95" height="35" rx="3" fill="#fee2e2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="62" y="28" font-size="8" text-anchor="middle" font-weight="bold">Adam + L2 (Coupled)</text>
+          <text x="62" y="42" font-size="7" fill="#b91c1c" text-anchor="middle">g + λθ divided by √v</text>
+          <path d="M 115 32 L 145 32" stroke="#64748b" stroke-width="1.3" marker-end="url(#arrow-slate)"/>
+          <rect x="150" y="15" width="115" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="207" y="28" font-size="8" text-anchor="middle" font-weight="bold">AdamW (Decoupled)</text>
+          <text x="207" y="42" font-size="7" fill="#047857" text-anchor="middle">θ ← θ(1 - ηλ) - Step</text>
+        </svg>
+        <div class="diagram-caption">Coupled L2 Gradient Division vs Decoupled AdamW Weight Shrinkage</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.optim <span class=<span class="str">"kw"</span>>as</span> optim
+
+<span class="cm"># Modern default for Transformers (LLaMA, GPT, ViT)</span>
+<span class=<span class="str">"fn"</span>>optimizer</span> = optim.AdamW(
+    <span class=<span class="str">"fn"</span>>model</span>.parameters(), 
+    lr=<span class=<span class="str">"num"</span>>1e-3</span>, 
+    weight_decay=<span class=<span class="str">"num"</span>>1e-2</span>, 
+    betas=(<span class=<span class="str">"num"</span>>0.9</span>, <span class=<span class="str">"num"</span>>0.95</span>)
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Optimizer Selection Gotcha:</strong> Setting `weight_decay > 0` in `torch.optim.Adam` executes coupled L2 regularization, NOT AdamW. Always import and instantiate `torch.optim.AdamW` explicitly for state-of-the-art results.</span>
+      </div>
+    </div>
+
+    <!-- Box 06 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Learning Rate Schedulers: Step, Cosine & Plateau</span>
+        <span class="card-tag">Learning Rate Schedules</span>
+      </div>
+      <p class="def-text">Static learning rates are rarely optimal; high initial rates promote rapid parameter exploration and escaping shallow local basins, whereas annealed rates allow settling into deep, sharp-resistant minima. Standard strategies include: **StepLR** (dropping learning rate by factor $\gamma$ every $k$ epochs); **ExponentialLR** (continuous geometric decay $\eta_t = \eta_0 \gamma^t$); **Cosine Annealing** (Loshchilov & Hutter, smoothly decaying learning rate along a cosine wave down to $\eta_{min}$); and **ReduceLROnPlateau** (dynamically dropping rate when validation metric halts).</p>
+      <div class="formula-box">
+        $$\text{Cosine Annealing: } \eta_t = \eta_{min} + \frac{1}{2}(\eta_{max} - \eta_{min})\left(1 + \cos\left(\frac{t}{T_{max}}\pi\right)\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="25" y1="52" x2="255" y2="52" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="25" y1="10" x2="25" y2="52" stroke="#cbd5e1" stroke-width="1"/>
+          <path d="M 25 15 L 90 15 L 90 32 L 170 32 L 170 45 L 255 45" fill="none" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="100" y="24" font-size="7.5" fill="#3b82f6">StepLR</text>
+          <path d="M 25 15 Q 120 15 140 32 Q 160 50 255 52" fill="none" stroke="#7c3aed" stroke-width="2"/>
+          <text x="180" y="24" font-size="7.5" fill="#7c3aed" font-weight="bold">Cosine Annealing</text>
+        </svg>
+        <div class="diagram-caption">Step Decay vs Smooth Cosine Annealing Profiles</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.optim.lr_scheduler <span class=<span class="str">"kw"</span>>as</span> lr_scheduler
+
+<span class="cm"># Smooth Cosine decay to min_lr over 100 epochs</span>
+<span class=<span class="str">"fn"</span>>scheduler</span> = lr_scheduler.CosineAnnealingLR(
+    <span class=<span class="str">"fn"</span>>optimizer</span>, 
+    T_max=<span class=<span class="str">"num"</span>>100</span>, 
+    eta_min=<span class=<span class="str">"num"</span>>1e-6</span>
+)
+
+<span class="cm"># Step scheduler after optimizer in training loop</span>
+<span class="cm"># optimizer.step(); scheduler.step()</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Scheduler Call Ordering:</strong> Always call `scheduler.step()` AFTER `optimizer.step()`. Reversing this sequence skips the initial learning rate in epoch 0 and raises PyTorch runtime warnings.</span>
+      </div>
+    </div>
+
+    <!-- Box 07 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Learning Rate Warmup & The 1Cycle Policy</span>
+        <span class="card-tag">Super-Convergence</span>
+      </div>
+      <p class="def-text">At initialization, model weights are random and gradient variances are massive. Applying full base learning rates immediately causes gradient shattering and optimizer divergence. **Linear Warmup** linearly ramps $\eta$ from 0 to $\eta_{max}$ over the first $k$ steps. Leslie Smith's **1Cycle Policy** combines linear warmup to a high learning rate alongside momentum cooldown (from $0.95$ down to $0.85$), followed by cosine decay down to $\eta_{min}/100$ with momentum restoration, achieving 'super-convergence' in dramatically fewer training epochs.</p>
+      <div class="formula-box">
+        $$\text{Warmup: } \eta_t = \eta_{max} \cdot \frac{t}{T_{warmup}}, \quad \text{1Cycle: } \eta(t) 
+earrow \eta_{max} \searrow \eta_{min}, \quad \beta_1(t) \searrow 0.85 
+earrow 0.95$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="25" y1="52" x2="255" y2="52" stroke="#cbd5e1" stroke-width="1"/>
+          <path d="M 25 52 L 80 15 Q 160 15 255 52" fill="none" stroke="#4f46e5" stroke-width="2"/>
+          <text x="80" y="12" font-size="7.5" fill="#4f46e5" font-weight="bold">LR Curve (Warmup + Cosine)</text>
+          <path d="M 25 15 L 80 50 Q 160 50 255 18" fill="none" stroke="#d97706" stroke-dasharray="3,3" stroke-width="1.5"/>
+          <text x="180" y="58" font-size="7.5" fill="#d97706">Momentum Inversion (0.95 -> 0.85 -> 0.95)</text>
+        </svg>
+        <div class="diagram-caption">1Cycle Learning Rate & Inverted Momentum Dynamics</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>from</span> <span class=<span class="str">"fn"</span>>torch</span>.optim.lr_scheduler <span class=<span class="str">"kw"</span>>import</span> OneCycleLR
+
+<span class="cm"># 1Cycle scheduler stepped PER BATCH</span>
+<span class=<span class="str">"fn"</span>>scheduler</span> = OneCycleLR(
+    <span class=<span class="str">"fn"</span>>optimizer</span>, 
+    max_lr=<span class=<span class="str">"num"</span>>1e-3</span>, 
+    steps_per_epoch=<span class=<span class="str">"fn"</span>>len</span>(train_loader), 
+    epochs=<span class=<span class="str">"num"</span>>30</span>
+)
+<span class="cm"># Inside batch loop: loss.backward(); optimizer.step(); scheduler.step()</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Batch-Level Stepping:</strong> `OneCycleLR.step()` must be executed inside the per-batch training loop, NOT at epoch boundaries. Calling it per-epoch exhausts the entire schedule in 30 steps!</span>
+      </div>
+    </div>
+
+    <!-- Box 08 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Gradient Clipping: Global Norm vs Value Clamping</span>
+        <span class="card-tag">Exploding Gradient Safeguards</span>
+      </div>
+      <p class="def-text">When backpropagating through deep layer cascades, cliffs on non-convex surfaces, or unrolled sequence graphs (RNNs, LLMs), gradient magnitudes can spike catastrophically, triggering numerical NaN overflows. **Value Clipping** clamps gradients coordinate-wise to an interval $[-\tau, \tau]$, distorting the gradient direction. **Global Norm Clipping** (Pascanu et al. 2013) rescales the entire parameter gradient vector if its global Euclidean norm $\|\mathbf{g}\|_2$ exceeds threshold $\tau$, strictly preserving spatial gradient orientation while bounding step displacement.</p>
+      <div class="formula-box">
+        $$\|\mathbf{g}\|_2 = \sqrt{\sum_{i} \|
+abla_{\theta_i} \mathcal{L}\|_2^2}, \quad \mathbf{g} \leftarrow \begin{cases} \mathbf{g} & \text{if } \|\mathbf{g}\|_2 \le \tau \\ \tau \frac{\mathbf{g}}{\|\mathbf{g}\|_2} & \text{if } \|\mathbf{g}\|_2 > \tau \end{cases}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="80" cy="35" r="28" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,3"/>
+          <text x="80" y="58" font-size="7" fill="#64748b" text-anchor="middle">Norm Boundary τ</text>
+          <path d="M 80 35 L 170 12" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="145" y="14" font-size="7.5" fill="#ef4444">Exploding Gradient g</text>
+          <path d="M 80 35 L 105 28" stroke="#10b981" stroke-width="2.5" marker-end="url(#arrow-emerald)"/>
+          <text x="115" y="38" font-size="8" fill="#047857" font-weight="bold">Clipped Vector (Same Direction)</text>
+        </svg>
+        <div class="diagram-caption">Global Norm Rescaling Preserving Gradient Angle</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span>.utils <span class=<span class="str">"kw"</span>>as</span> utils
+
+loss.backward()
+<span class="cm"># Rescale gradients so global L2 norm <= 1.0</span>
+total_norm = utils.clip_grad_norm_(
+    <span class=<span class="str">"fn"</span>>model</span>.parameters(), 
+    max_norm=<span class=<span class="str">"num"</span>>1.0</span>, 
+    norm_type=<span class=<span class="str">"num"</span>>2.0</span>
+)
+<span class=<span class="str">"fn"</span>>optimizer</span>.step()</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Execution Order:</strong> Invoke gradient clipping strictly AFTER `loss.backward()` and BEFORE `optimizer.step()`. Clipping after the optimizer step updates parameters with raw, unconstrained gradient spikes.</span>
+      </div>
+    </div>
+
+    <!-- Box 09 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Loss Landscapes, Curvature & Sharpness-Aware Minimization (SAM)</span>
+        <span class="card-tag">Generalization Geometry</span>
+      </div>
+      <p class="def-text">The loss surface of deep networks is governed by the <strong>Hessian matrix</strong> $H_{ij} = \frac{\partial^2 \mathcal{L}}{\partial \theta_i \partial \theta_j}$. Ill-conditioned Hessian eigenvalues ($\lambda_{max}/\lambda_{min} \gg 1$) create sharp, narrow ravines where optimizers bounce uncontrollably. Flat minima (small Hessian eigenvalues $\lambda_i \approx 0$) generalize substantially better than sharp minima because testing distribution shifts do not blow up loss. <strong>Sharpness-Aware Minimization (SAM)</strong> (Foret et al. 2020) explicitly seeks flat minima by optimizing the worst-case loss within an $\epsilon$-neighborhood.</p>
+      <div class="formula-box">
+        $$\min_\theta \mathcal{L}^{\text{SAM}}(\theta) = \max_{\|\boldsymbol{\epsilon}\|_2 \le \rho} \mathcal{L}(\theta + \boldsymbol{\epsilon}), \quad \boldsymbol{\epsilon}^*(\theta) \approx \rho \frac{
+abla_\theta \mathcal{L}(\theta)}{\|
+abla_\theta \mathcal{L}(\theta)\|_2}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 20 15 Q 60 55 100 15" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+          <text x="60" y="58" font-size="7.5" fill="#ef4444" text-anchor="middle">Sharp Minimum (Poor Gen)</text>
+          <path d="M 140 25 Q 200 50 260 25" fill="none" stroke="#10b981" stroke-width="2"/>
+          <text x="200" y="58" font-size="7.5" fill="#047857" text-anchor="middle" font-weight="bold">Flat Basin (Robust Gen via SAM)</text>
+        </svg>
+        <div class="diagram-caption">Sharp vs Flat Basins Under Distribution Shift</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Conceptual SAM 2-step ascent-descent update</span>
+<span class="cm"># Step 1: Compute gradient and ascend to worst-case neighborhood</span>
+<span class="cm"># eps = rho * grad / grad.norm()</span>
+<span class="cm"># Step 2: Evaluate loss(theta + eps) and update theta with backprop</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Computational Overhead:</strong> SAM requires two full forward-backward passes per optimization step: one to locate the local worst-case perturbation $\boldsymbol{\epsilon}^*$ and one for the parameter update, doubling compute requirements.</span>
+      </div>
+    </div>
+
+    <!-- Box 10 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Classical Weight Penalties: L1 vs L2 Shrinkage Dynamics</span>
+        <span class="card-tag">Parameter Regularization</span>
+      </div>
+      <p class="def-text">Constraining parameter magnitude restricts hypothesis class capacity to combat overfitting. <strong>L2 Regularization (Ridge)</strong> adds $\frac{1}{2}\lambda \sum w_i^2$ to the loss, exerting continuous radial shrinkage toward the origin proportional to weight magnitude: $w_{t+1} = (1 - \eta \lambda) w_t - \eta 
+abla \mathcal{L}$. It smoothly attenuates non-essential weights without driving them exactly to zero. <strong>L1 Regularization (Lasso)</strong> adds $\lambda \sum |w_i|$, applying constant subgradient shrinkage $\text{sgn}(w_i)$ that sets uninformative weights strictly to zero, inducing parametric sparsity.</p>
+      <div class="formula-box">
+        $$\mathcal{L}_{reg} = \mathcal{L}_0 + \lambda_1 \sum_{i} |w_i| + \frac{1}{2}\lambda_2 \sum_{i} w_i^2, \quad 
+abla_w \mathcal{L}_{reg} = 
+abla_w \mathcal{L}_0 + \lambda_1 \text{sgn}(w) + \lambda_2 w$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="70,12 100,32 70,52 40,32" fill="none" stroke="#3b82f6" stroke-width="1.5"/>
+          <circle cx="70" cy="12" r="3" fill="#3b82f6"/>
+          <text x="70" y="60" font-size="7.5" fill="#3b82f6" text-anchor="middle">L1 Diamond Corner (Sparsity)</text>
+          <circle cx="200" cy="32" r="20" fill="none" stroke="#7c3aed" stroke-width="1.5"/>
+          <circle cx="214" cy="18" r="3" fill="#7c3aed"/>
+          <text x="200" y="60" font-size="7.5" fill="#7c3aed" text-anchor="middle">L2 Spherical Ball (Shrinkage)</text>
+        </svg>
+        <div class="diagram-caption">L1 Corner Sharp Intersections vs L2 Smooth Spherical Tangency</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># PyTorch weight decay applies L2 regularization</span>
+<span class=<span class="str">"fn"</span>>optimizer</span> = <span class=<span class="str">"fn"</span>>torch</span>.optim.AdamW(
+    <span class=<span class="str">"fn"</span>>model</span>.parameters(), 
+    lr=<span class=<span class="str">"num"</span>>1e-3</span>, 
+    weight_decay=<span class=<span class="str">"num"</span>>1e-2</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Bias Regularization Hazard:</strong> Never apply weight decay to bias parameters $\mathbf{b}$ or normalization scale/shift gains ($\gamma, \beta$). Penalizing biases restricts affine translation freedom, introducing high bias without mitigating overfitting.</span>
+      </div>
+    </div>
+
+    <!-- Box 11 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Dropout & Inverted Dropout Mechanics</span>
+        <span class="card-tag">Stochastic Regularization</span>
+      </div>
+      <p class="def-text">Srivastava et al. (2014) introduced Dropout as an efficient approximation to training an exponential ensemble of $2^N$ shared-weight sub-networks. During each training iteration, each hidden unit is independently zeroed out with probability $p$ via a Bernoulli mask $m \sim \text{Bernoulli}(1-p)$. To ensure activation expectations at inference match training ($\mathbb{E}[a_{train}] = \mathbb{E}[a_{test}]$), modern frameworks utilize <strong>Inverted Dropout</strong>: scaling remaining activations by $\frac{1}{1-p}$ during training, keeping inference an unscaled identity pass with zero overhead.</p>
+      <div class="formula-box">
+        $$\text{Train: } \mathbf{m} \sim \text{Bernoulli}(1-p), \quad \tilde{\mathbf{x}} = \frac{1}{1-p} (\mathbf{m} \odot \mathbf{x}), \quad \text{Inference: } \hat{\mathbf{x}} = \mathbf{x} \quad (\text{exact identity})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="30" cy="20" r="7" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <circle cx="30" cy="45" r="7" fill="#fee2e2" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="2,2"/>
+          <text x="30" y="48" font-size="7" fill="#ef4444" text-anchor="middle">X</text>
+          <path d="M 40 20 L 110 32" stroke="#3b82f6" stroke-width="1.8"/>
+          <text x="75" y="22" font-size="7.5" fill="#3b82f6">Scaled x1/(1-p)</text>
+          <circle cx="120" cy="32" r="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="180" y="32" font-size="8" fill="#475569">Train: Random Masking</text>
+          <text x="180" y="44" font-size="7.5" fill="#10b981" font-weight="bold">Test: Deterministic Identity</text>
+        </svg>
+        <div class="diagram-caption">Inverted Dropout Training Mask & Scaling Pass</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class=<span class="str">"kw"</span>>class</span> RegularizedBlock(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, dim, p=<span class=<span class="str">"num"</span>>0.2</span>):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.fc = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Linear</span>(dim, dim)
+        <span class=<span class="str">"fn"</span>>self</span>.drop = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Dropout</span>(p=p)
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, x):
+        <span class=<span class="str">"kw"</span>>return</span> <span class=<span class="str">"fn"</span>>self</span>.drop(<span class=<span class="str">"fn"</span>>torch</span>.relu(<span class=<span class="str">"fn"</span>>self</span>.fc(x)))</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Eval Mode Toggle:</strong> Always call `model.eval()` before validation. Failing to switch off training mode keeps dropout stochastic, producing noisy validation metrics and artificially deflating reported performance.</span>
+      </div>
+    </div>
+
+    <!-- Box 12 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> DropPath (Stochastic Depth) in Deep Networks</span>
+        <span class="card-tag">Architectural Dropout</span>
+      </div>
+      <p class="def-text">Proposed by Huang et al. (2016) for deep ResNets and adopted universally across Vision Transformers (ViT, Swin, ConvNeXt). While standard Dropout drops individual scalar activations within a layer, <strong>DropPath (Stochastic Depth)</strong> drops entire residual branches or transformer sub-blocks for a given sample in a mini-batch with survival probability $p_l$. The path probability is scaled linearly with network depth: $p_l = 1 - \frac{l}{L}(1 - p_L)$, keeping shallow early layers intact while aggressively regularizing deep semantic layers.</p>
+      <div class="formula-box">
+        $$\mathbf{x}_{l} = \mathbf{x}_{l-1} + \frac{b_l}{p_l} \mathcal{F}(\mathbf{x}_{l-1}), \quad b_l \sim \text{Bernoulli}(p_l), \quad p_l = 1 - \frac{l}{L}(1 - p_{target})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="30" cy="32" r="9" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="30" y="35" font-size="8" text-anchor="middle">x_(l-1)</text>
+          <path d="M 40 32 L 230 32" stroke="#3b82f6" stroke-width="2"/>
+          <text x="135" y="27" font-size="7.5" fill="#3b82f6">Identity Highway (Always Open)</text>
+          <path d="M 40 32 Q 90 8 135 8 Q 180 8 230 32" fill="none" stroke="#db2777" stroke-width="1.5" stroke-dasharray="3,3"/>
+          <rect x="115" y="2" width="40" height="15" fill="#fdf2f8" stroke="#db2777" stroke-width="1"/>
+          <text x="135" y="12" font-size="7" fill="#db2777" text-anchor="middle">Gate b_l=0</text>
+          <circle cx="240" cy="32" r="9" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="240" y="35" font-size="8" text-anchor="middle">x_l</text>
+        </svg>
+        <div class="diagram-caption">DropPath Residual Shortcut Preserved While Branch Disconnects</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Standard timm DropPath usage</span>
+<span class=<span class="str">"kw"</span>>from</span> timm.layers <span class=<span class="str">"kw"</span>>import</span> DropPath
+
+<span class=<span class="str">"kw"</span>>class</span> ResidualViTBlock(<span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>Module</span>):
+    <span class=<span class="str">"kw"</span>>def</span> __init__(<span class=<span class="str">"fn"</span>>self</span>, dim, drop_path_rate=<span class=<span class="str">"num"</span>>0.1</span>):
+        <span class=<span class="str">"fn"</span>>super</span>().__init__()
+        <span class=<span class="str">"fn"</span>>self</span>.drop_path = DropPath(drop_path_rate)
+        <span class=<span class="str">"fn"</span>>self</span>.attn = <span class=<span class="str">"fn"</span>>nn</span>.MultiheadAttention(dim, num_heads=<span class=<span class="str">"num"</span>>8</span>)
+    <span class=<span class="str">"kw"</span>>def</span> forward(<span class=<span class="str">"fn"</span>>self</span>, x):
+        <span class=<span class="str">"kw"</span>>return</span> x + <span class=<span class="str">"fn"</span>>self</span>.drop_path(<span class=<span class="str">"fn"</span>>self</span>.attn(x, x, x)[<span class=<span class="str">"num"</span>>0</span>])</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Batch Dimension Isolation:</strong> Ensure DropPath mask shapes are `(B, 1, 1, 1)` so that different samples in the mini-batch drop distinct subsets of residual branches, maximizing ensemble diversity.</span>
+      </div>
+    </div>
+
+    <!-- Box 13 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Batch Normalization (BatchNorm) Architecture</span>
+        <span class="card-tag">Mini-Batch Normalization</span>
+      </div>
+      <p class="def-text">Introduced by Ioffe & Szegedy (2015), Batch Normalization normalizes activations across the mini-batch dimension $(B, H, W)$ for each feature channel $c$ independently. It rescales activations to zero mean and unit variance, then applies learnable affine parameters $\gamma$ (scale) and $\beta$ (shift) to preserve representational expressivity. BatchNorm stabilizes gradient flow, allows $10\times$ higher learning rates, and reduces sensitivity to initialization. During inference, batch statistics are frozen and replaced with running population estimates tracked via exponential moving averages.</p>
+      <div class="formula-box">
+        $$\mu_B = \frac{1}{m}\sum_{i=1}^m x_i, \quad \sigma_B^2 = \frac{1}{m}\sum_{i=1}^m (x_i - \mu_B)^2, \quad \hat{x}_i = \frac{x_i - \mu_B}{\sqrt{\sigma_B^2 + \epsilon}}, \quad y_i = \gamma \hat{x}_i + \beta$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="25" y="15" width="65" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="57" y="28" font-size="8" text-anchor="middle" font-weight="bold">Slice (N, H, W)</text>
+          <text x="57" y="42" font-size="7" fill="#64748b" text-anchor="middle">Per Channel C</text>
+          <path d="M 95 32 L 130 32" stroke="#4f46e5" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <rect x="135" y="15" width="125" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="197" y="28" font-size="8" text-anchor="middle" font-weight="bold">Norm: (x - μ_B) / √(σ² + ε)</text>
+          <text x="197" y="42" font-size="7" fill="#047857" text-anchor="middle">Scale γ + Shift β</text>
+        </svg>
+        <div class="diagram-caption">BatchNorm Dimensional Slicing Over Batch Axis</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class="cm"># 2D BatchNorm for Convolutional activations</span>
+bn = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>BatchNorm2d</span>(num_features=<span class=<span class="str">"num"</span>>64</span>, momentum=<span class=<span class="str">"num"</span>>0.1</span>, eps=<span class=<span class="str">"num"</span>>1e-5</span>)
+
+<span class="cm"># Train mode updates running_mean / running_var</span>
+<span class="cm"># Eval mode uses frozen running statistics</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Small Batch Degradation:</strong> BatchNorm fails catastrophically when batch size $B < 8$. Stochastic variance of small mini-batches introduces erratic noise that destroys normalization stability. Use GroupNorm instead.</span>
+      </div>
+    </div>
+
+    <!-- Box 14 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Layer Normalization & Group Normalization</span>
+        <span class="card-tag">Batch-Independent Normalization</span>
+      </div>
+      <p class="def-text">Alternatives eliminating BatchNorm's reliance on mini-batch size. <strong>Layer Normalization</strong> (Ba, Kiros, Hinton 2016) computes mean and variance across all channels and hidden features for each sample independently: indispensable for sequence models and Transformers where sentence lengths vary. <strong>Instance Normalization</strong> (Ulyanov 2016) normalizes each channel of each individual sample independently, removing contrast/style variations in GANs. <strong>Group Normalization</strong> (Wu & He 2018) partitions channels into $G$ groups, computing statistics across spatial dimensions and grouped channels, completely invariant to batch size.</p>
+      <div class="formula-box">
+        $$\text{LN: } \mu_i = \frac{1}{C}\sum_{c=1}^C x_{i,c}, \quad \text{GN: } \mu_i = \frac{1}{(C/G)HW}\sum_{k \in \mathcal{S}_g} x_{i,k}, \quad \hat{x} = \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} \cdot \gamma + \beta$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="55" height="35" rx="3" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+          <text x="42" y="30" font-size="8" text-anchor="middle" font-weight="bold">LayerNorm</text>
+          <text x="42" y="42" font-size="7" fill="#64748b" text-anchor="middle">Across C per N</text>
+          <rect x="80" y="15" width="55" height="35" rx="3" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+          <text x="107" y="30" font-size="8" text-anchor="middle" font-weight="bold">InstanceNorm</text>
+          <text x="107" y="42" font-size="7" fill="#64748b" text-anchor="middle">Across H,W</text>
+          <rect x="145" y="15" width="55" height="35" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+          <text x="172" y="30" font-size="8" text-anchor="middle" font-weight="bold">GroupNorm</text>
+          <text x="172" y="42" font-size="7" fill="#64748b" text-anchor="middle">G Groups</text>
+          <rect x="210" y="15" width="55" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="237" y="30" font-size="8" text-anchor="middle" font-weight="bold">BatchNorm</text>
+          <text x="237" y="42" font-size="7" fill="#64748b" text-anchor="middle">Across N,H,W</text>
+        </svg>
+        <div class="diagram-caption">Comparison of Normalization Dimension Slices</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>.<span class=<span class="str">"fn"</span>>nn</span> <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>nn</span>
+
+<span class="cm"># LayerNorm for Transformers (normalizing hidden dim 768)</span>
+ln = <span class=<span class="str">"fn"</span>>nn</span>.<span class=<span class="str">"type"</span>>LayerNorm</span>(normalized_shape=<span class=<span class="str">"num"</span>>768</span>)
+
+<span class="cm"># GroupNorm: 32 groups across 256 channels (batch-size invariant)</span>
+gn = <span class=<span class="str">"fn"</span>>nn</span>.GroupNorm(num_groups=<span class=<span class="str">"num"</span>>32</span>, num_channels=<span class=<span class="str">"num"</span>>256</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Shape Conventions:</strong> `nn.LayerNorm` takes `normalized_shape` (e.g. channel or feature dimension $D$), whereas `nn.BatchNorm2d` takes `num_features`. Specifying the wrong axis leads to silent broadcasting runtime errors.</span>
+      </div>
+    </div>
+
+    <!-- Box 15 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Data Augmentation Regularization: Mixup & CutMix</span>
+        <span class="card-tag">Manifold Regularization</span>
+      </div>
+      <p class="def-text">Advanced data regularization techniques synthesizing artificial training examples to enforce linear inductive bias between classes. <strong>Mixup</strong> (Zhang et al. 2018) constructs convex linear combinations of pairs of input images and their one-hot target labels: $\tilde{x} = \lambda x_i + (1-\lambda)x_j$ and $\tilde{y} = \lambda y_i + (1-\lambda)y_j$ with $\lambda \sim \text{Beta}(\alpha, \alpha)$. <strong>CutMix</strong> (Yun et al. 2019) cuts a rectangular patch from image $B$ and pastes it onto image $A$, setting the label proportionally to the pixel area fraction. Both methods prevent memorization and calibrate confidence.</p>
+      <div class="formula-box">
+        $$\lambda \sim \text{Beta}(\alpha, \alpha), \quad \tilde{\mathbf{x}} = \mathbf{M} \odot \mathbf{x}_A + (\mathbf{1} - \mathbf{M}) \odot \mathbf{x}_B, \quad \tilde{\mathbf{y}} = \lambda \mathbf{y}_A + (1 - \lambda)\mathbf{y}_B, \quad \lambda = 1 - \frac{W_{box} H_{box}}{W H}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="15" width="60" height="35" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+          <text x="50" y="35" font-size="8" text-anchor="middle">Image A (Dog)</text>
+          <text x="90" y="35" font-size="10" text-anchor="middle" font-weight="bold">+</text>
+          <rect x="100" y="15" width="60" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="130" y="35" font-size="8" text-anchor="middle">Image B (Cat)</text>
+          <text x="170" y="35" font-size="10" text-anchor="middle" font-weight="bold">-></text>
+          <rect x="180" y="15" width="60" height="35" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+          <rect x="210" y="25" width="25" height="20" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+          <text x="210" y="58" font-size="7.5" fill="#475569" text-anchor="middle">CutMix (0.7 Dog, 0.3 Cat)</text>
+        </svg>
+        <div class="diagram-caption">CutMix Patch Insertion & Soft Target Proportion</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class=<span class="str">"kw"</span>>import</span> numpy <span class=<span class="str">"kw"</span>>as</span> <span class=<span class="str">"fn"</span>>np</span>
+<span class=<span class="str">"kw"</span>>import</span> <span class=<span class="str">"fn"</span>>torch</span>
+
+<span class=<span class="str">"kw"</span>>def</span> apply_mixup(x, y, alpha=<span class=<span class="str">"num"</span>>0.2</span>):
+    lam = <span class=<span class="str">"fn"</span>>np</span>.random.beta(alpha, alpha)
+    index = <span class=<span class="str">"fn"</span>>torch</span>.randperm(x.size(<span class=<span class="str">"num"</span>>0</span>))
+    mixed_x = lam * x + (<span class=<span class="str">"num"</span>>1</span> - lam) * x[index]
+    y_a, y_b = y, y[index]
+    <span class=<span class="str">"kw"</span>>return</span> mixed_x, y_a, y_b, lam
+
+<span class="cm"># Loss with soft targets: lam * loss(pred, y_a) + (1 - lam) * loss(pred, y_b)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Soft Target Requirement:</strong> Mixup and CutMix produce continuous target distributions ($[0.7, 0.3]$). Standard integer `CrossEntropyLoss` will fail; use linear loss weighting or soft-label cross-entropy in PyTorch 1.10+.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

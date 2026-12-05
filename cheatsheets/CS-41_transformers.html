@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-41: Attention Mechanisms & Transformers Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Surfaces & Backgrounds - Strict Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #6366f1;
+      
+      /* Typography */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #4f46e5;
+      
+      /* Code & Syntax */
+      --code-bg: #f4f4f5;
+      
+      /* Tags & Badges */
+      --tag-bg: #eef2ff;
+      --tag-color: #4338ca;
+      
+      /* Callouts */
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 23px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed, #0ea5e9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #a78bfa;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #eef2ff;
+      color: #4f46e5;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #c7d2fe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11px;
+      color: #4338ca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 8.5pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000000 !important;
+        color: #000000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #cccccc !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-41: Attention Mechanisms & Transformers Architecture</h1>
+      <div class="sheet-subtitle">Complete Reference Architecture: Scaled Dot-Product, Multi-Head, RoPE, ALiBi, Pre-LN, and Structural Paradigms</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 6: GenAI & LLMs</span>
+      <span class="badge badge-code">AI-01 / CS-41</span>
+      <span class="badge badge-boxes">10 Topics / Standalone</span>
+      <button class="badge badge-print" onclick="window.print()">Print / PDF</button>
+    </div>
+  </header>
+
+  <!-- 10-Box Layout Container -->
+  <main class="grid-container">
+
+    <!-- Box 1: Scaled Dot-Product Attention -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">01</span> Scaled Dot-Product Attention</h2>
+        <span class="card-tag">Core Engine</span>
+      </div>
+      <p class="def-text">
+        <strong>Attention</strong> maps queries \(Q \in \mathbb{R}^{S \times d_k}\) and key-value pairs \(K \in \mathbb{R}^{S \times d_k}, V \in \mathbb{R}^{S \times d_v}\) to an output matrix. Dot products measure token similarity; softmax normalizes scores into an attention distribution over values.
+      </p>
+      <div class="formula-box">
+        $$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{Q K^T}{\sqrt{d_k}}\right) V$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect x="5" y="10" width="40" height="24" rx="4" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.2"/>
+          <text x="25" y="26" font-size="10" font-weight="bold" text-anchor="middle">Q, K</text>
+          <path d="M 45 22 L 65 22" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="65" y="10" width="55" height="24" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+          <text x="92" y="26" font-size="9.5" font-weight="bold" text-anchor="middle">MatMul QKᵀ</text>
+          <path d="M 120 22 L 135 22" stroke="#6366f1" stroke-width="1.5"/>
+          <rect x="135" y="10" width="45" height="24" rx="4" fill="#fee2e2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="157" y="26" font-size="9" font-weight="bold" text-anchor="middle">Scale /√d_k</text>
+          <path d="M 180 22 L 195 22" stroke="#6366f1" stroke-width="1.5"/>
+          <rect x="195" y="10" width="45" height="24" rx="4" fill="#dcfce7" stroke="#10b981" stroke-width="1.2"/>
+          <text x="217" y="26" font-size="9" font-weight="bold" text-anchor="middle">Softmax</text>
+          <path d="M 240 22 L 252 22" stroke="#6366f1" stroke-width="1.5"/>
+          <circle cx="265" cy="22" r="10" fill="#f3e8ff" stroke="#9333ea" stroke-width="1.2"/>
+          <text x="265" y="25" font-size="9" font-weight="bold" text-anchor="middle">× V</text>
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#6366f1"/>
+            </marker>
+          </defs>
+        </svg>
+        <div class="diagram-caption">Scaled Dot-Product QKV Feedforward Flow</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <pre><code><span class="kw">def</span> <span class="fn">scaled_dot_product_attention</span>(Q, K, V, mask=<span class="kw">None</span>):
+    d_k = Q.size(-<span class="num">1</span>)
+    scores = torch.matmul(Q, K.transpose(-<span class="num">2</span>, -<span class="num">1</span>)) / math.sqrt(d_k)
+    <span class="kw">if</span> mask <span class="kw">is not None</span>:
+        scores = scores.masked_fill(mask == <span class="num">0</span>, -<span class="num">1e9</span>)
+    weights = torch.softmax(scores, dim=-<span class="num">1</span>)
+    <span class="kw">return</span> torch.matmul(weights, V), weights</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡</span>
+        <div><strong>Complexity:</strong> Time \(\mathcal{O}(S^2 \cdot d_k)\), Memory \(\mathcal{O}(S^2)\) per head, quadratic with sequence length \(S\).</div>
+      </div>
+    </section>
+
+    <!-- Box 2: Scaling Factor √d_k & Softmax Saturation -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">02</span> Scaling Factor \(\sqrt{d_k}\) & Saturation</h2>
+        <span class="card-tag">Math Proof</span>
+      </div>
+      <p class="def-text">
+        If components of \(q\) and \(k\) are independent random variables with mean \(0\) and variance \(1\), their dot product \(q \cdot k = \sum_{i=1}^{d_k} q_i k_i\) has mean \(0\) and variance \(d_k\). For large \(d_k\) (e.g. 128), logits grow large in magnitude, pushing softmax into flat regions with vanishing gradients.
+      </p>
+      <div class="formula-box">
+        $$\mathbb{E}[q \cdot k] = 0, \quad \mathrm{Var}(q \cdot k) = d_k \implies \mathrm{Var}\left(\frac{q \cdot k}{\sqrt{d_k}}\right) = 1$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <line x1="20" y1="50" x2="260" y2="50" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="140" y1="10" x2="140" y2="55" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Unscaled wide curve -->
+          <path d="M 20 49 Q 80 49 140 15 Q 200 49 260 49" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="3,3"/>
+          <!-- Scaled unit variance curve -->
+          <path d="M 60 49 Q 110 49 140 20 Q 170 49 220 49" fill="none" stroke="#10b981" stroke-width="2"/>
+          <text x="140" y="8" font-size="8" text-anchor="middle" fill="#64748b">Logit Distribution</text>
+          <text x="210" y="24" font-size="8" font-weight="bold" fill="#ef4444">Var = d_k (Saturates)</text>
+          <text x="80" y="24" font-size="8" font-weight="bold" fill="#10b981">Var = 1 (Scaled)</text>
+        </svg>
+        <div class="diagram-caption">Softmax Logit Variance Stabilization</div>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️</span>
+        <div><strong>Vanishing Gradients:</strong> Softmax derivative \(\frac{\partial s_i}{\partial z_j} = s_i(\delta_{ij} - s_j)\). As \(z_i \gg z_j\), \(s_i \to 1\), driving gradients to zero!</div>
+      </div>
+    </section>
+
+    <!-- Box 3: Multi-Head Attention (MHA) -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">03</span> Multi-Head Attention (MHA)</h2>
+        <span class="card-tag">Representation</span>
+      </div>
+      <p class="def-text">
+        Instead of performing a single attention function with \(d_{\text{model}}\)-dimensional queries, keys, and values, MHA linearly projects \(Q, K, V\) into \(h\) distinct subspaces of dimension \(d_k = d_{\text{model}} / h\). Heads attend to information from different positions and representation subspaces simultaneously.
+      </p>
+      <div class="formula-box">
+        $$\text{MHA}(Q, K, V) = \text{Concat}(\text{head}_1, \dots, \text{head}_h) W^O$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect x="10" y="18" width="40" height="28" rx="4" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.2"/>
+          <text x="30" y="34" font-size="8.5" font-weight="bold" text-anchor="middle">Input X</text>
+          <path d="M 50 25 L 80 12 M 50 32 L 80 32 M 50 39 L 80 50" stroke="#6366f1" stroke-width="1.2"/>
+          <rect x="80" y="6" width="45" height="15" rx="3" fill="#fef3c7" stroke="#d97706"/>
+          <text x="102" y="17" font-size="8" text-anchor="middle">Head 1 (Q₁K₁V₁)</text>
+          <rect x="80" y="25" width="45" height="15" rx="3" fill="#fef3c7" stroke="#d97706"/>
+          <text x="102" y="36" font-size="8" text-anchor="middle">Head 2 (Q₂K₂V₂)</text>
+          <rect x="80" y="44" width="45" height="15" rx="3" fill="#fef3c7" stroke="#d97706"/>
+          <text x="102" y="55" font-size="8" text-anchor="middle">Head h (QₕKₕVₕ)</text>
+          <path d="M 125 13 L 155 25 M 125 32 L 155 32 M 125 51 L 155 39" stroke="#6366f1" stroke-width="1.2"/>
+          <rect x="155" y="20" width="45" height="24" rx="4" fill="#dcfce7" stroke="#10b981"/>
+          <text x="177" y="35" font-size="8" font-weight="bold" text-anchor="middle">Concat</text>
+          <path d="M 200 32 L 220 32" stroke="#6366f1" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="220" y="20" width="50" height="24" rx="4" fill="#f3e8ff" stroke="#9333ea"/>
+          <text x="245" y="35" font-size="8" font-weight="bold" text-anchor="middle">Proj Wᴼ</text>
+        </svg>
+        <div class="diagram-caption">MHA Parallel Subspace Splitting & Projection</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <pre><code><span class="kw">class</span> <span class="type">MultiHeadAttention</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, d_model=<span class="num">512</span>, h=<span class="num">8</span>):
+        <span class="kw">super</span>().__init__()
+        self.d_k = d_model // h
+        self.h = h
+        self.W_q = nn.Linear(d_model, d_model)
+        self.W_k = nn.Linear(d_model, d_model)
+        self.W_v = nn.Linear(d_model, d_model)
+        self.W_o = nn.Linear(d_model, d_model)</code></pre>
+      </div>
+    </section>
+
+    <!-- Box 4: Masked (Causal) Attention -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">04</span> Masked (Causal) Attention</h2>
+        <span class="card-tag">Autoregressive</span>
+      </div>
+      <p class="def-text">
+        Prevents leftward information flow in autoregressive language models (GPT). An upper-triangular mask sets scores where \(j > i\) to \(-\infty\). Softmax converts \(-\infty\) to strictly \(0.0\) probability, ensuring token \(i\) cannot peek at future tokens \(j > i\).
+      </p>
+      <div class="formula-box">
+        $$M_{ij} = \begin{cases} 0 & j \le i \\ -\infty & j > i \end{cases}, \quad A = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}} + M\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <g transform="translate(70, 5)">
+            <!-- 4x4 Grid -->
+            <rect x="0" y="0" width="140" height="50" fill="#ffffff" stroke="#cbd5e1"/>
+            <!-- Row 1 -->
+            <rect x="0" y="0" width="35" height="12.5" fill="#10b981" opacity="0.3"/>
+            <rect x="35" y="0" width="105" height="12.5" fill="#ef4444" opacity="0.2"/>
+            <!-- Row 2 -->
+            <rect x="0" y="12.5" width="70" height="12.5" fill="#10b981" opacity="0.3"/>
+            <rect x="70" y="12.5" width="70" height="12.5" fill="#ef4444" opacity="0.2"/>
+            <!-- Row 3 -->
+            <rect x="0" y="25" width="105" height="12.5" fill="#10b981" opacity="0.3"/>
+            <rect x="105" y="25" width="35" height="12.5" fill="#ef4444" opacity="0.2"/>
+            <!-- Row 4 -->
+            <rect x="0" y="37.5" width="140" height="12.5" fill="#10b981" opacity="0.3"/>
+            
+            <text x="17" y="10" font-size="7.5" text-anchor="middle">Attn</text>
+            <text x="70" y="10" font-size="7.5" fill="#b91c1c" text-anchor="middle">-∞</text>
+            <text x="35" y="22" font-size="7.5" text-anchor="middle">Attn</text>
+            <text x="105" y="22" font-size="7.5" fill="#b91c1c" text-anchor="middle">-∞</text>
+            <text x="52" y="34.5" font-size="7.5" text-anchor="middle">Attn</text>
+            <text x="122" y="34.5" font-size="7.5" fill="#b91c1c" text-anchor="middle">-∞</text>
+            <text x="70" y="47" font-size="7.5" text-anchor="middle">Attn (Full Context)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Lower Triangular Causal Mask Matrix</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <pre><code><span class="cm"># Triangular causal mask in PyTorch</span>
+seq_len = <span class="num">4</span>
+mask = torch.tril(torch.ones(seq_len, seq_len))
+causal_scores = scores.masked_fill(mask == <span class="num">0</span>, <span class="fn">float</span>(<span class="str">'-inf'</span>))</code></pre>
+      </div>
+    </section>
+
+    <!-- Box 5: Cross-Attention Mechanisms -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">05</span> Cross-Attention Mechanisms</h2>
+        <span class="card-tag">Seq2Seq & Multimodal</span>
+      </div>
+      <p class="def-text">
+        In Encoder-Decoder (T5) and Multimodal (Stable Diffusion/Flamingo) architectures, queries \(Q\) come from the target/decoding sequence, while keys \(K\) and values \(V\) originate from the encoder memory representation or condition prefix.
+      </p>
+      <div class="formula-box">
+        $$Q = X_{\text{dec}} W_Q, \quad K = Z_{\text{enc}} W_K, \quad V = Z_{\text{enc}} W_V$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- Encoder block -->
+          <rect x="15" y="8" width="70" height="48" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+          <text x="50" y="26" font-size="8" font-weight="bold" text-anchor="middle">Encoder</text>
+          <text x="50" y="40" font-size="7" fill="#64748b" text-anchor="middle">Context: Z_enc</text>
+          <!-- Decoder query -->
+          <rect x="195" y="8" width="70" height="48" rx="4" fill="#eef2ff" stroke="#6366f1" stroke-width="1.2"/>
+          <text x="230" y="26" font-size="8" font-weight="bold" text-anchor="middle">Decoder</text>
+          <text x="230" y="40" font-size="7" fill="#6366f1" text-anchor="middle">Tokens: X_dec</text>
+          <!-- Cross-Attention bridge -->
+          <circle cx="140" cy="32" r="14" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+          <text x="140" y="35" font-size="7.5" font-weight="bold" text-anchor="middle">CrossAttn</text>
+          <path d="M 85 24 L 126 28" stroke="#059669" stroke-width="1.4" marker-end="url(#arrow)"/>
+          <path d="M 85 40 L 126 36" stroke="#059669" stroke-width="1.4" marker-end="url(#arrow)"/>
+          <path d="M 195 32 L 154 32" stroke="#4f46e5" stroke-width="1.4" marker-end="url(#arrow)"/>
+          <text x="105" y="18" font-size="7" fill="#059669">K, V</text>
+          <text x="175" y="26" font-size="7" fill="#4f46e5">Q</text>
+        </svg>
+        <div class="diagram-caption">Cross-Attention Conditioning Bridge</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡</span>
+        <div><strong>Dimension Invariance:</strong> Sequence lengths can differ: \(Q\) has length \(S_{\text{dec}}\) while \(K, V\) have length \(S_{\text{enc}}\). Output matches \(S_{\text{dec}}\).</div>
+      </div>
+    </section>
+
+    <!-- Box 6: Full Vaswani Transformer Block Topology -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">06</span> Vaswani Transformer Topology</h2>
+        <span class="card-tag">Architecture</span>
+      </div>
+      <p class="def-text">
+        Each transformer layer stacks a Multi-Head Attention sublayer followed by a position-wise Feed-Forward Network (FFN). Each sublayer features a residual skip connection \(x + \text{Sublayer}(x)\) followed by Layer Normalization.
+      </p>
+      <div class="formula-box">
+        $$\text{FFN}(x) = \max(0, x W_1 + b_1) W_2 + b_2, \quad d_{ff} = 4 d_{\text{model}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <g transform="translate(20, 5)">
+            <rect x="0" y="32" width="70" height="20" rx="3" fill="#e0e7ff" stroke="#4f46e5"/>
+            <text x="35" y="45" font-size="7.5" font-weight="bold" text-anchor="middle">Multi-Head Attn</text>
+            <path d="M 35 32 L 35 22" stroke="#6366f1" stroke-width="1.2"/>
+            <circle cx="35" cy="17" r="5" fill="#f8fafc" stroke="#64748b"/>
+            <text x="35" y="20" font-size="7" text-anchor="middle">+</text>
+            <!-- Residual skip 1 -->
+            <path d="M 0 42 L -10 42 L -10 17 L 30 17" fill="none" stroke="#6366f1" stroke-dasharray="2,2"/>
+            
+            <path d="M 35 12 L 35 2" stroke="#6366f1" stroke-width="1.2"/>
+            <rect x="85" y="32" width="65" height="20" rx="3" fill="#dcfce7" stroke="#10b981"/>
+            <text x="117" y="45" font-size="7.5" font-weight="bold" text-anchor="middle">LayerNorm</text>
+            
+            <rect x="160" y="32" width="75" height="20" rx="3" fill="#fef3c7" stroke="#d97706"/>
+            <text x="197" y="45" font-size="7.5" font-weight="bold" text-anchor="middle">Feed-Forward</text>
+            <!-- Residual skip 2 -->
+            <path d="M 160 42 L 150 42 L 150 17 L 197 17" fill="none" stroke="#d97706" stroke-dasharray="2,2"/>
+            <circle cx="197" cy="17" r="5" fill="#f8fafc" stroke="#64748b"/>
+            <text x="197" y="20" font-size="7" text-anchor="middle">+</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Transformer Block Residual Stream Structure</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <pre><code><span class="cm"># Modern SwiGLU FFN variant (LLaMA/Mistral)</span>
+<span class="kw">def</span> <span class="fn">swiglu_forward</span>(x, W_gate, W_up, W_down):
+    <span class="kw">return</span> (F.silu(x @ W_gate) * (x @ W_up)) @ W_down</code></pre>
+      </div>
+    </section>
+
+    <!-- Box 7: Positional Encodings (Sinusoidal vs Learned) -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">07</span> Positional Encodings (PE)</h2>
+        <span class="card-tag">Inductive Bias</span>
+      </div>
+      <p class="def-text">
+        Attention is permutation-invariant: \(\text{Attn}(PX, PX, PX) = P\text{Attn}(X,X,X)\). Positional encodings inject token order. Vaswani sinusoidal formulas create geometric progressions of wavelengths from \(2\pi\) to \(10000 \cdot 2\pi\), permitting linear relative shift representations.
+      </p>
+      <div class="formula-box">
+        $$\text{PE}_{(pos, 2i)} = \sin\left(\frac{pos}{10000^{2i/d}}\right), \quad \text{PE}_{(pos, 2i+1)} = \cos\left(\frac{pos}{10000^{2i/d}}\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- Sine waves with increasing wavelengths -->
+          <path d="M 20 20 Q 35 5 50 20 T 80 20 T 110 20 T 140 20 T 170 20 T 200 20 T 230 20 T 260 20" fill="none" stroke="#4f46e5" stroke-width="1.5"/>
+          <path d="M 20 38 Q 60 18 100 38 T 180 38 T 260 38" fill="none" stroke="#06b6d4" stroke-width="1.8"/>
+          <path d="M 20 54 Q 140 38 260 54" fill="none" stroke="#d97706" stroke-width="2"/>
+          <text x="265" y="22" font-size="7" fill="#4f46e5">High Freq (i=0)</text>
+          <text x="265" y="40" font-size="7" fill="#06b6d4">Mid Freq</text>
+          <text x="265" y="56" font-size="7" fill="#d97706">Low Freq (i=d/2)</text>
+        </svg>
+        <div class="diagram-caption">Multi-Frequency Sinusoidal Encoding Waves</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡</span>
+        <div><strong>Relative Shift Property:</strong> For any offset \(k\), \(\text{PE}_{pos+k}\) can be computed as a linear transformation of \(\text{PE}_{pos}\) via rotation matrix \(T^{(k)}\).</div>
+      </div>
+    </section>
+
+    <!-- Box 8: Modern Relative Encodings: RoPE & ALiBi -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">08</span> RoPE & ALiBi Embeddings</h2>
+        <span class="card-tag">State-of-the-Art</span>
+      </div>
+      <p class="def-text">
+        <strong>RoPE (Rotary Position Embeddings)</strong> rotates pairs of query and key coordinates in 2D complex planes by angle \(m\theta_i\), making inner products depend strictly on relative distance \((m-n)\). <strong>ALiBi</strong> applies static distance penalties \(m(i-j)\) to logits.
+      </p>
+      <div class="formula-box">
+        $$\langle R_{\Theta, m}^d q, R_{\Theta, n}^d k \rangle = g(q, k, m - n)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- 2D Rotation on Complex Plane -->
+          <circle cx="70" cy="32" r="26" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="70" y1="6" x2="70" y2="58" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="44" y1="32" x2="96" y2="32" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="70" y1="32" x2="90" y2="20" stroke="#4f46e5" stroke-width="2"/>
+          <line x1="70" y1="32" x2="80" y2="10" stroke="#db2777" stroke-width="2"/>
+          <path d="M 85 23 A 18 18 0 0 0 77 15" fill="none" stroke="#d97706" stroke-width="1.5"/>
+          <text x="88" y="16" font-size="7.5" fill="#d97706">mθ</text>
+          <text x="70" y="63" font-size="7.5" font-weight="bold" text-anchor="middle">RoPE 2D Rotation</text>
+          <!-- ALiBi Matrix -->
+          <g transform="translate(160, 8)">
+            <rect x="0" y="0" width="100" height="46" fill="#f1f5f9" stroke="#94a3b8" rx="3"/>
+            <text x="50" y="14" font-size="7.5" font-weight="bold" text-anchor="middle">ALiBi Slope Penalty</text>
+            <text x="50" y="26" font-size="7" fill="#dc2626" text-anchor="middle">Softmax(QKᵀ - m · |i - j|)</text>
+            <text x="50" y="38" font-size="7" fill="#475569" text-anchor="middle">Slope m = 2^(-8h / H)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">RoPE Complex Rotation & ALiBi Linear Bias</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <pre><code><span class="kw">def</span> <span class="fn">apply_rope</span>(x, freqs_cos, freqs_sin):
+    x_rot = torch.stack([-x[..., <span class="num">1</span>::<span class="num">2</span>], x[..., ::<span class="num">2</span>]], dim=-<span class="num">1</span>).reshape_as(x)
+    <span class="kw">return</span> (x * freqs_cos) + (x_rot * freqs_sin)</code></pre>
+      </div>
+    </section>
+
+    <!-- Box 9: Normalization Placement: Pre-LN vs Post-LN vs RMSNorm -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">09</span> Normalization: Pre-LN & RMSNorm</h2>
+        <span class="card-tag">Training Stability</span>
+      </div>
+      <p class="def-text">
+        <strong>Post-LN</strong> (original Vaswani) normalizes after addition: \(x_{l+1} = \text{LN}(x_l + F(x_l))\), causing gradient vanishing in deep models without learning rate warmup. <strong>Pre-LN</strong>: \(x_{l+1} = x_l + F(\text{LN}(x_l))\) preserves an uninhibited identity gradient path. <strong>RMSNorm</strong> drops mean-centering, saving 20% computation.
+      </p>
+      <div class="formula-box">
+        $$\text{RMSNorm}(x) = \frac{x}{\text{RMS}(x)} \odot \gamma, \quad \text{RMS}(x) = \sqrt{\frac{1}{d}\sum_{i=1}^d x_i^2 + \epsilon}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <!-- Post-LN -->
+          <g transform="translate(10, 5)">
+            <text x="50" y="10" font-size="8" font-weight="bold" fill="#ef4444" text-anchor="middle">Post-LN (Unstable)</text>
+            <rect x="5" y="15" width="40" height="18" rx="3" fill="#fee2e2" stroke="#ef4444"/>
+            <text x="25" y="27" font-size="7" text-anchor="middle">Sublayer</text>
+            <path d="M 45 24 L 55 24" stroke="#ef4444"/>
+            <circle cx="60" cy="24" r="5" fill="#fff" stroke="#ef4444"/>
+            <text x="60" y="27" font-size="7" text-anchor="middle">+</text>
+            <path d="M 65 24 L 75 24" stroke="#ef4444"/>
+            <rect x="75" y="15" width="30" height="18" rx="3" fill="#fee2e2" stroke="#ef4444"/>
+            <text x="90" y="27" font-size="7" text-anchor="middle">LN</text>
+          </g>
+          <!-- Pre-LN -->
+          <g transform="translate(150, 5)">
+            <text x="60" y="10" font-size="8" font-weight="bold" fill="#10b981" text-anchor="middle">Pre-LN (Stable Highway)</text>
+            <rect x="5" y="15" width="30" height="18" rx="3" fill="#dcfce7" stroke="#10b981"/>
+            <text x="20" y="27" font-size="7" text-anchor="middle">LN</text>
+            <path d="M 35 24 L 45 24" stroke="#10b981"/>
+            <rect x="45" y="15" width="40" height="18" rx="3" fill="#dcfce7" stroke="#10b981"/>
+            <text x="65" y="27" font-size="7" text-anchor="middle">Sublayer</text>
+            <path d="M 85 24 L 95 24" stroke="#10b981"/>
+            <circle cx="100" cy="24" r="5" fill="#fff" stroke="#10b981"/>
+            <text x="100" y="27" font-size="7" text-anchor="middle">+</text>
+            <!-- Identity Skip -->
+            <path d="M 0 38 L 100 38 L 100 29" fill="none" stroke="#10b981" stroke-width="1.4"/>
+          </g>
+        </svg>
+        <div class="diagram-caption">Residual Stream Identity Highway in Pre-LN</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡</span>
+        <div><strong>Modern Standard:</strong> LLaMA, Mistral, and Gemma adopt <strong>Pre-LN with RMSNorm</strong>, enabling training past 100 layers without divergence.</div>
+      </div>
+    </section>
+
+    <!-- Box 10: Transformer Architectural Families (Full Width Comparison) -->
+    <section class="card col-span-3">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">10</span> Architectural Taxonomy: Encoder-Only vs Decoder-Only vs Seq2Seq</h2>
+        <span class="card-tag">Model Landscape</span>
+      </div>
+      <p class="def-text">
+        Transformers branch into three foundational archetypes depending on their attention masking patterns and downstream optimization objectives. Modern Large Language Models (LLMs) overwhelmingly favor Decoder-only architectures due to training efficiency and unified in-context task representation.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 850 75" width="100%" height="75">
+          <!-- Encoder-Only (BERT) -->
+          <g transform="translate(20, 5)">
+            <rect x="0" y="0" width="240" height="65" rx="6" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+            <text x="120" y="18" font-size="11" font-weight="bold" fill="#047857" text-anchor="middle">Encoder-Only (BERT, RoBERTa)</text>
+            <text x="120" y="32" font-size="9" fill="#334155" text-anchor="middle">Bidirectional Attention (No Mask)</text>
+            <text x="120" y="46" font-size="8.5" fill="#64748b" text-anchor="middle">Task: Masked Language Model (MLM), Embeddings</text>
+            <text x="120" y="58" font-size="8.5" font-weight="bold" fill="#059669" text-anchor="middle">Optimal for: Classification, NER, Reranking</text>
+          </g>
+          <!-- Decoder-Only (GPT/LLaMA) -->
+          <g transform="translate(300, 5)">
+            <rect x="0" y="0" width="250" height="65" rx="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+            <text x="125" y="18" font-size="11" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Decoder-Only (GPT-4, LLaMA, Mistral)</text>
+            <text x="125" y="32" font-size="9" fill="#334155" text-anchor="middle">Causal Attention (Upper Triangle Masked)</text>
+            <text x="125" y="46" font-size="8.5" fill="#64748b" text-anchor="middle">Task: Autoregressive Next-Token Prediction</text>
+            <text x="125" y="58" font-size="8.5" font-weight="bold" fill="#2563eb" text-anchor="middle">Optimal for: Open-Ended Generation, Reasoning, Few-Shot</text>
+          </g>
+          <!-- Encoder-Decoder (T5) -->
+          <g transform="translate(590, 5)">
+            <rect x="0" y="0" width="240" height="65" rx="6" fill="#faf5ff" stroke="#a855f7" stroke-width="1.2"/>
+            <text x="120" y="18" font-size="11" font-weight="bold" fill="#7e22ce" text-anchor="middle">Encoder-Decoder (T5, BART)</text>
+            <text x="120" y="32" font-size="9" fill="#334155" text-anchor="middle">Bidirectional Encoder + Causal Decoder + Cross-Attn</text>
+            <text x="120" y="46" font-size="8.5" fill="#64748b" text-anchor="middle">Task: Text-to-Text Span Denoising</text>
+            <text x="120" y="58" font-size="8.5" font-weight="bold" fill="#9333ea" text-anchor="middle">Optimal for: Translation, Summarization, Refactoring</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Transformer Structural Paradigms & Optimal Application Domains</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡</span>
+        <div><strong>Why Decoder-Only Dominates GenAI:</strong> Causal decoders share representations across all token prefix lengths in a single forward pass, enabling efficient KV cache reuse, continuous batching, and zero-shot in-context learning.</div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.parentElement.querySelector('pre code');
+      const text = codeBlock.innerText;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => fallbackCopy(text, btn));
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

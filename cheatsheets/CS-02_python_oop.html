@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-02: Python OOP, Concurrency & Engineering Reference Architecture</title>
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #8b5cf6;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #7c3aed;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f3e8ff;
+      --tag-color: #6b21a8;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #7e22ce, #9333ea, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-code { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #c4b5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #faf5ff;
+      color: #9333ea;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e9d5ff;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #7e22ce;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-wrap svg rect[fill="#0f172a"],
+    .diagram-wrap svg rect[fill="#080d1a"],
+    .diagram-wrap svg rect[fill="#070a11"],
+    .diagram-wrap svg rect[fill="#1e1b4b"] {
+      fill: #ffffff !important;
+      stroke: #cbd5e1 !important;
+    }
+    .diagram-wrap svg rect[fill="#1e293b"],
+    .diagram-wrap svg rect[fill="#111827"],
+    .diagram-wrap svg rect[fill="#2e1065"] {
+      fill: #f1f5f9 !important;
+      stroke: #94a3b8 !important;
+    }
+    .diagram-wrap svg path,
+    .diagram-wrap svg line {
+      stroke: #64748b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw { color: #db2777; font-weight: 600; }
+    .fn { color: #2563eb; }
+    .str { color: #059669; }
+    .cm { color: #71717a; font-style: italic; }
+    .num { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization (@media print) */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #111827 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #7c3aed !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .diagram-wrap svg rect[fill="#0f172a"] { fill: #f1f5f9 !important; stroke: #94a3b8 !important; }
+      .diagram-wrap svg rect[fill="#1e293b"] { fill: #e2e8f0 !important; stroke: #cbd5e1 !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-02: Python OOP, Concurrency & Engineering</h1>
+      <div class="sheet-subtitle">Phase 1: Object Model • MRO DAG • Descriptors • Async Event Loop • Memory Profiling • Design Patterns</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 1: Advanced OOP</span>
+      <span class="badge badge-code">Ref: CS-02</span>
+      <span class="badge badge-boxes">22 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 22 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 1: Classes & Objects -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Classes, Instances & Namespace Lookup</span>
+        <span class="card-tag">OOP Fundamentals</span>
+      </div>
+      <p class="def-text">
+        Classes serve as blueprints for generating objects (instances). They define the structural behavior (methods) and default attributes shared by all instances, while each individual object maintains its own unique state in isolated memory.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(10, 10)">
+            <rect x="0" y="5" width="115" height="48" rx="4" fill="#1e1b4b" stroke="#8b5cf6"/>
+            <text x="57" y="20" fill="#c4b5fd" font-size="8.5" text-anchor="middle" font-weight="bold">instance.__dict__</text>
+            <text x="57" y="34" fill="#cbd5e1" font-size="7.5" text-anchor="middle">symbol: 'AAPL'</text>
+            <text x="57" y="46" fill="#cbd5e1" font-size="7.5" text-anchor="middle">shares: 100</text>
+
+            <path d="M 115 28 L 155 28" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrow)"/>
+            <text x="135" y="22" fill="#38bdf8" font-size="7.5" text-anchor="middle">miss</text>
+
+            <rect x="155" y="5" width="105" height="48" rx="4" fill="#0f172a" stroke="#3b82f6"/>
+            <text x="207" y="20" fill="#93c5fd" font-size="8.5" text-anchor="middle" font-weight="bold">Class.__dict__</text>
+            <text x="207" y="34" fill="#cbd5e1" font-size="7.5" text-anchor="middle">market: 'US'</text>
+            <text x="207" y="46" fill="#cbd5e1" font-size="7.5" text-anchor="middle">get_val(): fn</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Instance namespace checked before Class namespace fallback</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">Position</span>:
+    exchange: <span class="type">str</span> = <span class="str">"NASDAQ"</span>  <span class="cm"># Class attribute (shared)</span>
+
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, sym: <span class="type">str</span>, qty: <span class="type">int</span>):
+        self.sym = sym          <span class="cm"># Instance attribute</span>
+        self.qty = qty
+
+pos = <span class="fn">Position</span>(<span class="str">"NVDA"</span>, <span class="num">50</span>)
+<span class="fn">print</span>(pos.exchange)             <span class="cm"># Resolves to Class.__dict__</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Shadowing Class Attributes:</strong> Executing <code>pos.exchange = "NYSE"</code> binds a NEW attribute in <code>pos.__dict__</code> without modifying the shared class attribute!</span>
+      </div>
+    </div>
+
+    <!-- BOX 2: Dunder Methods -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Dunder (Magic) Methods & Operator Hooks</span>
+        <span class="card-tag">Data Model Protocols</span>
+      </div>
+      <p class="def-text">
+        Special methods, flanked by double underscores, provide a formalized interface that allows custom objects to seamlessly integrate with Python's built-in syntax, operators, and core runtime functions.
+      </p>
+      <table class="compact-table">
+        <thead>
+          <tr><th>Operation</th><th>Dunder Hook</th><th>Behavior</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>str(obj) / repr(obj)</code></td><td><code>__str__ / __repr__</code></td><td>Human readable vs Dev string</td></tr>
+          <tr><td><code>a + b / a == b</code></td><td><code>__add__ / __eq__</code></td><td>Binary op & Equality</td></tr>
+          <tr><td><code>obj[k] / k in obj</code></td><td><code>__getitem__ / __contains__</code></td><td>Indexing & Membership</td></tr>
+        </tbody>
+      </table>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">Money</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, amt: <span class="type">float</span>, ccy: <span class="type">str</span> = <span class="str">"USD"</span>):
+        self.amt, self.ccy = amt, ccy
+    <span class="kw">def</span> <span class="fn">__repr__</span>(self) -> <span class="type">str</span>:
+        <span class="kw">return</span> <span class="str">f"Money({self.amt}, '{self.ccy}')"</span>
+    <span class="kw">def</span> <span class="fn">__add__</span>(self, other: <span class="str">'Money'</span>) -> <span class="str">'Money'</span>:
+        <span class="kw">if</span> self.ccy != other.ccy:
+            <span class="kw">raise</span> <span class="type">ValueError</span>(<span class="str">"Currency mismatch"</span>)
+        <span class="kw">return</span> <span class="fn">Money</span>(self.amt + other.amt, self.ccy)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>repr Rule:</strong> If you only define one string method, define <code>__repr__</code>. Python falls back to <code>__repr__</code> if <code>__str__</code> is missing.</span>
+      </div>
+    </div>
+
+    <!-- BOX 3: Inheritance & super() -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Single Inheritance & super() Delegation</span>
+        <span class="card-tag">Polymorphism</span>
+      </div>
+      <p class="def-text">
+        Inheritance enables a new class to derive attributes and behaviors from an existing class, promoting code reuse. The <code>super()</code> function facilitates reliable delegation to parent class methods, ensuring correct initialization and behavior extension.
+      </p>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">Asset</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, symbol: <span class="type">str</span>):
+        self.symbol = symbol
+
+<span class="kw">class</span> <span class="type">Equity</span>(<span class="type">Asset</span>):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, symbol: <span class="type">str</span>, dividend_yield: <span class="type">float</span>):
+        <span class="fn">super</span>().<span class="fn">__init__</span>(symbol) <span class="cm"># Explicit base initialization</span>
+        self.dividend_yield = dividend_yield
+
+e = <span class="fn">Equity</span>(<span class="str">"MSFT"</span>, <span class="num">0.008</span>)
+<span class="fn">print</span>(<span class="fn">isinstance</span>(e, <span class="type">Asset</span>))     <span class="cm"># True</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Avoid Hardcoding Base:</strong> Never call <code>Asset.__init__(self, sym)</code> directly; use zero-arg <code>super().__init__(sym)</code> so multiple inheritance trees resolve correctly.</span>
+      </div>
+    </div>
+
+    <!-- BOX 4: Multiple Inheritance & MRO DAG -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Multiple Inheritance & C3 Linearization (MRO)</span>
+        <span class="card-tag">Diamond Problem</span>
+      </div>
+      <p class="def-text">
+        When a class inherits from multiple parents, Python employs the C3 Linearization algorithm to establish a consistent Method Resolution Order (MRO). This prevents ambiguity by ensuring each base class is visited exactly once in a predictable sequence.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Root Base -->
+          <rect x="110" y="5" width="60" height="20" rx="3" fill="#1e293b" stroke="#94a3b8"/>
+          <text x="140" y="18" fill="#f8fafc" font-size="8.5" text-anchor="middle" font-weight="bold">Base (A)</text>
+
+          <path d="M 125 25 L 75 42" stroke="#64748b" stroke-width="1.5"/>
+          <path d="M 155 25 L 205 42" stroke="#64748b" stroke-width="1.5"/>
+
+          <!-- Middle classes -->
+          <rect x="45" y="42" width="60" height="20" rx="3" fill="#1e1b4b" stroke="#8b5cf6"/>
+          <text x="75" y="55" fill="#c4b5fd" font-size="8.5" text-anchor="middle">Left (B)</text>
+
+          <rect x="175" y="42" width="60" height="20" rx="3" fill="#1e1b4b" stroke="#8b5cf6"/>
+          <text x="205" y="55" fill="#c4b5fd" font-size="8.5" text-anchor="middle">Right (C)</text>
+
+          <path d="M 75 62 L 125 72" stroke="#3b82f6" stroke-width="1.5"/>
+          <path d="M 205 62 L 155 72" stroke="#3b82f6" stroke-width="1.5"/>
+
+          <!-- Leaf Diamond Class -->
+          <rect x="110" y="66" width="60" height="18" rx="3" fill="#042f2e" stroke="#10b981"/>
+          <text x="140" y="79" fill="#6ee7b7" font-size="8" text-anchor="middle" font-weight="bold">Child (D)</text>
+        </svg>
+        <div class="diagram-caption">MRO Resolution DAG: D \(\rightarrow\) B \(\rightarrow\) C \(\rightarrow\) A \(\rightarrow\) object</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">A</span>: <span class="kw">pass</span>
+<span class="kw">class</span> <span class="type">B</span>(<span class="type">A</span>): <span class="kw">pass</span>
+<span class="kw">class</span> <span class="type">C</span>(<span class="type">A</span>): <span class="kw">pass</span>
+<span class="kw">class</span> <span class="type">D</span>(<span class="type">B</span>, <span class="type">C</span>): <span class="kw">pass</span>
+
+<span class="fn">print</span>([cls.__name__ <span class="kw">for</span> cls <span class="kw">in</span> <span class="type">D</span>.__mro__])
+<span class="cm"># ['D', 'B', 'C', 'A', 'object']</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>C3 Ordering:</strong> Children precede parents; direct parents precede in left-to-right definition order. Inconsistent graphs raise <code>TypeError: Cannot create a consistent method resolution order</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 5: Abstract Base Classes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Abstract Base Classes (abc.ABC)</span>
+        <span class="card-tag">Interface Contracts</span>
+      </div>
+      <p class="def-text">
+        Abstract Base Classes define rigorous structural templates that mandate specific method implementations in child classes. They serve as formal contracts, guaranteeing that any concrete subclass provides the required foundational behaviors.
+      </p>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+
+<span class="kw">class</span> <span class="type">OrderExecutor</span>(<span class="type">ABC</span>):
+    <span class="op">@</span>abstractmethod
+    <span class="kw">def</span> <span class="fn">send_order</span>(self, sym: <span class="type">str</span>, qty: <span class="type">int</span>) -> <span class="type">bool</span>:
+        <span class="str">"""Must be overridden by concrete exchange adapter."""</span>
+
+<span class="kw">class</span> <span class="type">FIXExecutor</span>(<span class="type">OrderExecutor</span>):
+    <span class="kw">def</span> <span class="fn">send_order</span>(self, sym: <span class="type">str</span>, qty: <span class="type">int</span>) -> <span class="type">bool</span>:
+        <span class="kw">return</span> <span class="kw">True</span>  <span class="cm"># Concrete implementation</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Instantiation Guard:</strong> Attempting to instantiate a subclass that forgot to implement even one <code>@abstractmethod</code> immediately raises <code>TypeError: Can't instantiate abstract class</code> at runtime.</span>
+      </div>
+    </div>
+
+    <!-- BOX 6: Properties & Descriptors -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Properties & Descriptor Protocol</span>
+        <span class="card-tag">Attribute Interception</span>
+      </div>
+      <p class="def-text">
+        The descriptor protocol offers a mechanism to intercept and customize attribute access. The <code>@property</code> decorator leverages this protocol to expose computed properties and enforce validation logic, seamlessly masquerading as a standard attribute.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="55" xmlns="http://www.w3.org/2000/svg">
+          <rect x="5" y="15" width="70" height="35" rx="3" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="40" y="30" fill="#93c5fd" font-size="8" text-anchor="middle">obj.price = 100</text>
+          <text x="40" y="42" fill="#64748b" font-size="7" text-anchor="middle">Attr Assignment</text>
+
+          <path d="M 75 32 L 105 32" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <rect x="105" y="10" width="85" height="45" rx="3" fill="#1e1b4b" stroke="#8b5cf6"/>
+          <text x="147" y="24" fill="#c4b5fd" font-size="8" text-anchor="middle" font-weight="bold">Descriptor Hook</text>
+          <text x="147" y="36" fill="#ddd6fe" font-size="7.5" text-anchor="middle">__set__(self, obj, val)</text>
+          <text x="147" y="47" fill="#6ee7b7" font-size="7" text-anchor="middle">Validate val &gt; 0</text>
+
+          <path d="M 190 32 L 220 32" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <rect x="220" y="15" width="55" height="35" rx="3" fill="#0f172a" stroke="#10b981"/>
+          <text x="247" y="30" fill="#a7f3d0" font-size="8" text-anchor="middle">Internal</text>
+          <text x="247" y="42" fill="#cbd5e1" font-size="7" text-anchor="middle">_price = 100</text>
+        </svg>
+        <div class="diagram-caption">Descriptor Protocol Intercepts Member Access Flow</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">Account</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, balance: <span class="type">float</span>):
+        self._balance = balance
+
+    <span class="op">@</span>property
+    <span class="kw">def</span> <span class="fn">balance</span>(self) -> <span class="type">float</span>:
+        <span class="kw">return</span> self._balance
+
+    <span class="op">@</span>balance.setter
+    <span class="kw">def</span> <span class="fn">balance</span>(self, val: <span class="type">float</span>):
+        <span class="kw">if</span> val < <span class="num">0</span>: <span class="kw">raise</span> <span class="type">ValueError</span>(<span class="str">"Negative balance disallowed"</span>)
+        self._balance = val</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Data vs Non-Data Descriptors:</strong> If a descriptor implements <code>__set__</code>, it takes precedence over <code>instance.__dict__</code>. If it only implements <code>__get__</code>, instance dictionary keys can override it.</span>
+      </div>
+    </div>
+
+    <!-- BOX 7: Class vs Static Methods -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> classmethod vs staticmethod</span>
+        <span class="card-tag">Method Binding</span>
+      </div>
+      <p class="def-text">
+        Class methods receive the class itself as an implicit first argument, making them ideal for alternative constructors and modifying shared state. Static methods operate independently of class or instance state, functioning as pure utility functions within the class namespace.
+      </p>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">Timestamp</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, epoch: <span class="type">float</span>):
+        self.epoch = epoch
+
+    <span class="op">@</span>classmethod
+    <span class="kw">def</span> <span class="fn">from_iso</span>(cls, iso_str: <span class="type">str</span>) -> <span class="str">'Timestamp'</span>:
+        epoch = parse_iso_to_epoch(iso_str)
+        <span class="kw">return</span> <span class="fn">cls</span>(epoch)  <span class="cm"># Correctly instantiates derived subclasses</span>
+
+    <span class="op">@</span>staticmethod
+    <span class="kw">def</span> <span class="fn">is_valid_epoch</span>(val: <span class="type">float</span>) -> <span class="type">bool</span>:
+        <span class="kw">return</span> val >= <span class="num">0.0</span>  <span class="cm"># Pure utility function</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Subclass Factory Safety:</strong> Always return <code>cls(...)</code> in classmethods rather than hardcoding <code>Timestamp(...)</code>, ensuring child classes instantiate the proper subclass type.</span>
+      </div>
+    </div>
+
+    <!-- BOX 8: Dataclasses -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Dataclasses (PEP 557)</span>
+        <span class="card-tag">Clean State</span>
+      </div>
+      <p class="def-text">
+        Dataclasses eliminate boilerplate by automatically generating essential boilerplate methods—such as initializers and string representations—based on type hints. They streamline the creation of purely data-centric containers while enforcing clear structural expectations.
+      </p>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass, field
+<span class="kw">from</span> typing <span class="kw">import</span> ClassVar
+
+<span class="op">@</span><span class="fn">dataclass</span>(frozen=<span class="kw">True</span>, slots=<span class="kw">True</span>)
+<span class="kw">class</span> <span class="type">Trade</span>:
+    sym: <span class="type">str</span>
+    price: <span class="type">float</span>
+    qty: <span class="type">int</span> = <span class="num">100</span>
+    tags: <span class="type">list</span>[<span class="type">str</span>] = <span class="fn">field</span>(default_factory=list)
+    SCHEMA_VER: <span class="type">ClassVar</span>[<span class="type">int</span>] = <span class="num">1</span>
+
+<span class="cm"># frozen=True guarantees immutability and auto-generates __hash__!</span>
+t = <span class="fn">Trade</span>(<span class="str">"AAPL"</span>, <span class="num">185.0</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Mutable Defaults:</strong> Never write <code>tags: list = []</code>. Dataclasses strictly reject mutable literals; always specify <code>field(default_factory=list)</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 9: __slots__ Memory Reduction -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Memory Optimization with __slots__</span>
+        <span class="card-tag">Memory Engineering</span>
+      </div>
+      <p class="def-text">
+        By defining <code>__slots__</code>, developers instruct Python to allocate a fixed memory structure for instances, bypassing the default dynamic dictionary. This drastically reduces the memory footprint and speeds up attribute access, which is crucial for applications handling millions of objects.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(10, 8)">
+            <rect x="0" y="5" width="120" height="45" rx="3" fill="#1e1b4b" stroke="#8b5cf6"/>
+            <text x="60" y="19" fill="#c4b5fd" font-size="8" text-anchor="middle" font-weight="bold">Standard Object (~150B)</text>
+            <text x="60" y="32" fill="#cbd5e1" font-size="7" text-anchor="middle">Instance Heap + __dict__ Table</text>
+            <text x="60" y="43" fill="#cbd5e1" font-size="7" text-anchor="middle">+ __weakref__</text>
+
+            <rect x="140" y="5" width="120" height="45" rx="3" fill="#042f2e" stroke="#10b981"/>
+            <text x="200" y="19" fill="#6ee7b7" font-size="8" text-anchor="middle" font-weight="bold">__slots__ Object (~48B)</text>
+            <text x="200" y="32" fill="#a7f3d0" font-size="7" text-anchor="middle">Instance Heap + Direct Offsets</text>
+            <text x="200" y="43" fill="#a7f3d0" font-size="7" text-anchor="middle">No Dynamic Dict!</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">~68% RAM Reduction when processing millions of instances</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">class</span> <span class="type">CompactPoint</span>:
+    __slots__ = (<span class="str">"x"</span>, <span class="str">"y"</span>, <span class="str">"z"</span>)  <span class="cm"># Direct fixed descriptors</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, x, y, z):
+        self.x, self.y, self.z = x, y, z
+
+p = <span class="fn">CompactPoint</span>(<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>)
+<span class="cm"># p.extra = 4  &lt;-- Raises AttributeError! No dynamic dict.</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Inheritance Gotcha:</strong> Subclasses must also declare <code>__slots__ = ()</code>; otherwise, the subclass automatically creates an instance <code>__dict__</code>, negating memory savings.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Protocols & Duck Typing -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Structural Subtyping with Protocols</span>
+        <span class="card-tag">Duck Typing</span>
+      </div>
+      <p class="def-text">
+        Protocols formalize 'duck typing' through structural subtyping. Instead of requiring explicit inheritance, an object is considered a valid implementation if it independently possesses the required methods and signatures defined by the protocol interface.
+      </p>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> typing <span class="kw">import</span> Protocol, runtime_checkable
+
+<span class="op">@</span>runtime_checkable
+<span class="kw">class</span> <span class="type">Feeder</span>(<span class="type">Protocol</span>):
+    <span class="kw">def</span> <span class="fn">fetch_ticks</span>(self, sym: <span class="type">str</span>) -> <span class="type">list</span>[<span class="type">float</span>]: ...
+
+<span class="kw">class</span> <span class="type">BinanceFeed</span>:  <span class="cm"># Notice NO explicit inheritance!</span>
+    <span class="kw">def</span> <span class="fn">fetch_ticks</span>(self, sym: <span class="type">str</span>) -> <span class="type">list</span>[<span class="type">float</span>]:
+        <span class="kw">return</span> [<span class="num">101.2</span>, <span class="num">101.5</span>]
+
+feed = <span class="fn">BinanceFeed</span>()
+<span class="fn">print</span>(<span class="fn">isinstance</span>(feed, <span class="type">Feeder</span>))  <span class="cm"># True at runtime!</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Decoupled Testing:</strong> Protocols enable effortless test mocking without modifying production class inheritance hierarchies or introducing tight coupling.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Enums & Flags -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Enums & Bitmask Flag Operations</span>
+        <span class="card-tag">Constants</span>
+      </div>
+      <p class="def-text">
+        Enumerations provide a robust way to group related constants under a distinct namespace, enhancing code clarity and type safety. Flag enumerations further enable bitwise operations, allowing multiple states or configurations to be compactly combined.
+      </p>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> enum <span class="kw">import</span> Enum, Flag, auto
+
+<span class="kw">class</span> <span class="type">Side</span>(<span class="type">Enum</span>):
+    BUY = auto()
+    SELL = auto()
+
+<span class="kw">class</span> <span class="type">Permission</span>(<span class="type">Flag</span>):
+    READ = auto()   <span class="cm"># 1 (0b001)</span>
+    WRITE = auto()  <span class="cm"># 2 (0b010)</span>
+    EXEC = auto()   <span class="cm"># 4 (0b100)</span>
+
+user_perms = <span class="type">Permission</span>.READ | <span class="type">Permission</span>.WRITE
+<span class="fn">print</span>(<span class="type">Permission</span>.READ <span class="kw">in</span> user_perms) <span class="cm"># True (membership bitmask)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Enum Iteration:</strong> Enums support iteration (<code>for s in Side: ...</code>), uniqueness validation via <code>@enum.unique</code>, and JSON string serialization using <code>StrEnum</code> (3.11+).</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Modules, Packages & Import System -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Package Architecture & sys.modules</span>
+        <span class="card-tag">Architecture</span>
+      </div>
+      <p class="def-text">
+        Python organizes code into modular units where imports are first checked against a cached dictionary (<code>sys.modules</code>) to prevent redundant loading. This efficient resolution system is fundamental to structuring scalable and maintainable large-scale applications.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="55" xmlns="http://www.w3.org/2000/svg">
+          <rect x="5" y="15" width="70" height="35" rx="3" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="40" y="30" fill="#93c5fd" font-size="8" text-anchor="middle">import my_pkg</text>
+          <text x="40" y="42" fill="#64748b" font-size="7" text-anchor="middle">Check Cache</text>
+
+          <path d="M 75 32 L 105 32" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <rect x="105" y="15" width="80" height="35" rx="3" fill="#1e1b4b" stroke="#8b5cf6"/>
+          <text x="145" y="28" fill="#c4b5fd" font-size="8" text-anchor="middle">sys.modules</text>
+          <text x="145" y="42" fill="#ddd6fe" font-size="7" text-anchor="middle">Hit? Return module</text>
+
+          <path d="M 185 32 L 210 32" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <rect x="210" y="15" width="65" height="35" rx="3" fill="#0f172a" stroke="#10b981"/>
+          <text x="242" y="28" fill="#a7f3d0" font-size="8" text-anchor="middle">sys.path scan</text>
+          <text x="242" y="42" fill="#cbd5e1" font-size="7" text-anchor="middle">Compile .pyc</text>
+        </svg>
+        <div class="diagram-caption">Module Import Resolution & Caching Lifecycle</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># __init__.py export definition</span>
+<span class="kw">from</span> .engine <span class="kw">import</span> MatchingEngine
+<span class="kw">from</span> .order <span class="kw">import</span> LimitOrder
+
+__all__ = [<span class="str">"MatchingEngine"</span>, <span class="str">"LimitOrder"</span>]</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Circular Import Deadlock:</strong> Two modules importing each other at top-level cause <code>ImportError</code>. Resolve by refactoring shared models or importing inside functions.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Virtual Environments & Pip -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Virtual Environments & Dependency Isolation</span>
+        <span class="card-tag">DevOps</span>
+      </div>
+      <p class="def-text">
+        Virtual environments create isolated spaces for projects, ensuring that dependencies and their specific versions do not conflict with each other or the global system. This guarantees reproducibility and robust project isolation.
+      </p>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Environment creation & activation</span>
+python -m venv .venv
+<span class="cm"># Linux/macOS: source .venv/bin/activate</span>
+<span class="cm"># Windows: .venv\Scripts\Activate.ps1</span>
+
+pip install -r requirements.txt
+pip freeze > requirements.lock</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Deterministic Builds:</strong> Prefer modern package managers like <code>uv</code> or <code>poetry</code> for sub-second dependency resolution and cryptographically locked environments.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Testing (pytest) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Testing Framework (pytest)</span>
+        <span class="card-tag">Quality Assurance</span>
+      </div>
+      <p class="def-text">
+        A robust testing framework empowers developers to write concise and readable tests while offering powerful features like automatic test discovery, parameterized testing, and dependency injection via fixtures to ensure code correctness and maintainability.
+      </p>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> pytest
+
+<span class="op">@</span>pytest.<span class="fn">fixture</span>
+<span class="kw">def</span> <span class="fn">db_conn</span>():
+    conn = init_test_db()
+    <span class="kw">yield</span> conn          <span class="cm"># Setup runs before test</span>
+    conn.close()        <span class="cm"># Teardown runs after test</span>
+
+<span class="op">@</span>pytest.mark.<span class="fn">parametrize</span>(<span class="str">"qty,expected"</span>, [(<span class="num">10</span>, <span class="kw">True</span>), (-<span class="num">1</span>, <span class="kw">False</span>)])
+<span class="kw">def</span> <span class="fn">test_validation</span>(qty, expected):
+    <span class="kw">assert</span> validate_order_qty(qty) == expected</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>conftest.py:</strong> Place shared fixtures in <code>conftest.py</code> files. Pytest automatically discovers and shares them across all sibling and child test modules.</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: Logging Subsystem -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Production Logging Pipeline</span>
+        <span class="card-tag">Observability</span>
+      </div>
+      <p class="def-text">
+        A comprehensive logging pipeline decouples the emission of events from their final destination. By leveraging loggers, filters, handlers, and formatters, applications can route diagnostic information to appropriate sinks, enabling effective monitoring and troubleshooting in production environments.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 60" width="100%" height="50" xmlns="http://www.w3.org/2000/svg">
+          <rect x="5" y="15" width="55" height="28" rx="3" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="32" y="32" fill="#93c5fd" font-size="8" text-anchor="middle">Logger</text>
+
+          <path d="M 60 29 L 85 29" stroke="#38bdf8" stroke-width="1.5"/>
+
+          <rect x="85" y="15" width="55" height="28" rx="3" fill="#1e1b4b" stroke="#8b5cf6"/>
+          <text x="112" y="32" fill="#c4b5fd" font-size="8" text-anchor="middle">Filter</text>
+
+          <path d="M 140 29 L 165 29" stroke="#38bdf8" stroke-width="1.5"/>
+
+          <rect x="165" y="15" width="55" height="28" rx="3" fill="#0f172a" stroke="#f59e0b"/>
+          <text x="192" y="32" fill="#fde68a" font-size="8" text-anchor="middle">Handler</text>
+
+          <path d="M 220 29 L 245 29" stroke="#38bdf8" stroke-width="1.5"/>
+
+          <rect x="245" y="15" width="32" height="28" rx="3" fill="#042f2e" stroke="#10b981"/>
+          <text x="261" y="32" fill="#6ee7b7" font-size="7.5" text-anchor="middle">Out</text>
+        </svg>
+        <div class="diagram-caption">Logger \(\rightarrow\) Filter \(\rightarrow\) Handler \(\rightarrow\) Formatter</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> logging
+
+logger = logging.<span class="fn">getLogger</span>(__name__)
+logging.<span class="fn">basicConfig</span>(
+    level=logging.INFO,
+    format=<span class="str">"%(asctime)s [%(levelname)s] %(name)s: %(message)s"</span>
+)
+logger.<span class="fn">error</span>(<span class="str">"Order rejection: insufficient funds"</span>, exc_info=<span class="kw">True</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>exc_info Flag:</strong> Inside <code>except</code> blocks, always pass <code>exc_info=True</code> or use <code>logger.exception(...)</code> to record full stack traces!</span>
+      </div>
+    </div>
+
+    <!-- BOX 16: Debugging & pdb -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> Debugging & breakpoint()</span>
+        <span class="card-tag">Diagnostics</span>
+      </div>
+      <p class="def-text">
+        Interactive debuggers allow developers to pause execution at critical points to inspect program state, evaluate expressions, and step through code execution line by line. This visibility is indispensable for tracing logical errors and understanding complex runtime behavior.
+      </p>
+      <table class="compact-table">
+        <thead>
+          <tr><th>Command</th><th>Action</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>n (next)</code></td><td>Step Over</td><td>Execute current line and stop at next</td></tr>
+          <tr><td><code>s (step)</code></td><td>Step Into</td><td>Step inside function call</td></tr>
+          <tr><td><code>c (continue)</code></td><td>Resume</td><td>Run until next breakpoint or termination</td></tr>
+          <tr><td><code>p / pp</code></td><td>Print / Pretty</td><td>Evaluate and print expression</td></tr>
+        </tbody>
+      </table>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">calculate_slippage</span>(orders):
+    <span class="fn">breakpoint</span>()  <span class="cm"># Drops into interactive (Pdb) prompt</span>
+    <span class="kw">return</span> [o.price * <span class="num">0.001</span> <span class="kw">for</span> o <span class="kw">in</span> orders]</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>PYTHONBREAKPOINT Env Var:</strong> Set <code>PYTHONBREAKPOINT=0</code> in production to completely disable all breakpoints with zero runtime penalty!</span>
+      </div>
+    </div>
+
+    <!-- BOX 17: Profiling -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Profiling & Performance Analysis</span>
+        <span class="card-tag">Performance</span>
+      </div>
+      <p class="def-text">
+        Profiling tools systematically measure the time complexity and memory usage of an application to identify operational bottlenecks. This empirical data is essential for guiding targeted optimizations without resorting to speculative refactoring.
+      </p>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> cProfile, pstats
+
+profiler = cProfile.<span class="fn">Profile</span>()
+profiler.<span class="fn">enable</span>()
+run_backtest_pipeline()
+profiler.<span class="fn">disable</span>()
+
+stats = pstats.<span class="fn">Stats</span>(profiler).<span class="fn">sort_stats</span>(<span class="str">"cumulative"</span>)
+stats.<span class="fn">print_stats</span>(<span class="num">10</span>)  <span class="cm"># Print top 10 most expensive functions</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Flamegraphs:</strong> Convert cProfile output with <code>snakeviz</code> or <code>py-spy</code> to visualize call stacks as interactive flamegraphs.</span>
+      </div>
+    </div>
+
+    <!-- BOX 18: Concurrency: Threads vs Processes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> Concurrency: Threads vs Multiprocessing</span>
+        <span class="card-tag">Parallel Execution</span>
+      </div>
+      <p class="def-text">
+        Concurrency involves structuring a program to handle multiple tasks seemingly at once. While threading is optimal for overlapping I/O-bound wait times, multiprocessing bypasses the Global Interpreter Lock (GIL) by allocating separate memory spaces, making it necessary for true CPU-bound parallelism.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Threading side -->
+          <rect x="5" y="10" width="125" height="55" rx="4" fill="#1e1b4b" stroke="#8b5cf6"/>
+          <text x="67" y="24" fill="#c4b5fd" font-size="8.5" text-anchor="middle" font-weight="bold">Threads (I/O Bound)</text>
+          <text x="67" y="38" fill="#cbd5e1" font-size="7.5" text-anchor="middle">Single Process (Shared Memory)</text>
+          <text x="67" y="52" fill="#fca5a5" font-size="7.5" text-anchor="middle">Restricted by GIL (1 Core)</text>
+
+          <!-- Multiprocessing side -->
+          <rect x="145" y="10" width="130" height="55" rx="4" fill="#042f2e" stroke="#10b981"/>
+          <text x="210" y="24" fill="#6ee7b7" font-size="8.5" text-anchor="middle" font-weight="bold">Processes (CPU Bound)</text>
+          <text x="210" y="38" fill="#a7f3d0" font-size="7.5" text-anchor="middle">Forked Processes (Separate Heap)</text>
+          <text x="210" y="52" fill="#a7f3d0" font-size="7.5" text-anchor="middle">Multi-Core Parallel (Bypasses GIL)</text>
+        </svg>
+        <div class="diagram-caption">Threading (Shared Heap, 1 Core) vs Multiprocessing (N Cores)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> concurrent.futures <span class="kw">import</span> ProcessPoolExecutor
+
+<span class="kw">def</span> <span class="fn">calc_var</span>(chunk: <span class="type">list</span>[<span class="type">float</span>]) -> <span class="type">float</span>:
+    <span class="kw">return</span> compute_monte_carlo(chunk)
+
+<span class="kw">with</span> <span class="fn">ProcessPoolExecutor</span>(max_workers=<span class="num">8</span>) <span class="kw">as</span> executor:
+    results = <span class="fn">list</span>(executor.<span class="fn">map</span>(calc_var, batches))</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Windows Multiprocessing:</strong> On Windows, child processes spawn fresh Python interpreters; all process pool code must be guarded under <code>if __name__ == "__main__":</code>!</span>
+      </div>
+    </div>
+
+    <!-- BOX 19: Async / Await & Event Loop -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> Async / Await & The Event Loop</span>
+        <span class="card-tag">Asynchronous I/O</span>
+      </div>
+      <p class="def-text">
+        Asynchronous programming relies on an event loop to cooperatively juggle multiple tasks within a single thread. By explicitly yielding control during I/O operations, the application maximizes throughput and remains highly responsive without the overhead of thread context switching.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 80" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="70" cy="40" r="30" fill="#0f172a" stroke="#06b6d4" stroke-width="2"/>
+          <text x="70" y="38" fill="#67e8f9" font-size="8" font-weight="bold" text-anchor="middle">EVENT</text>
+          <text x="70" y="49" fill="#67e8f9" font-size="8" font-weight="bold" text-anchor="middle">LOOP</text>
+
+          <path d="M 100 30 L 150 20" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <path d="M 150 55 L 100 48" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <rect x="150" y="10" width="120" height="25" rx="3" fill="#1e1b4b" stroke="#8b5cf6"/>
+          <text x="210" y="26" fill="#c4b5fd" font-size="7.5" text-anchor="middle">Coroutine A (await I/O)</text>
+
+          <rect x="150" y="45" width="120" height="25" rx="3" fill="#042f2e" stroke="#10b981"/>
+          <text x="210" y="61" fill="#6ee7b7" font-size="7.5" text-anchor="middle">Coroutine B (Executing)</text>
+        </svg>
+        <div class="diagram-caption">Event Loop swaps tasks cooperatively at non-blocking await pauses</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> asyncio
+
+<span class="kw">async def</span> <span class="fn">fetch_quote</span>(sym: <span class="type">str</span>) -> <span class="type">float</span>:
+    <span class="kw">await</span> asyncio.<span class="fn">sleep</span>(<span class="num">0.1</span>)  <span class="cm"># Non-blocking async I/O simulation</span>
+    <span class="kw">return</span> <span class="num">150.25</span>
+
+<span class="kw">async def</span> <span class="fn">main</span>():
+    tickers = [<span class="str">"AAPL"</span>, <span class="str">"MSFT"</span>, <span class="str">"GOOG"</span>]
+    quotes = <span class="kw">await</span> asyncio.<span class="fn">gather</span>(*(fetch_quote(t) <span class="kw">for</span> t <span class="kw">in</span> tickers))
+
+asyncio.<span class="fn">run</span>(main())</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Blocking Call Trap:</strong> Calling synchronous blocking code (e.g. <code>time.sleep()</code>, <code>requests.get()</code>) freezes the entire event loop! Wrap in <code>asyncio.to_thread()</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 20: Memory Management & Garbage Collection -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">20</span> Garbage Collection & Generational GC</span>
+        <span class="card-tag">CPython Internals</span>
+      </div>
+      <p class="def-text">
+        Memory management relies on reference counting to immediately reclaim memory when an object is no longer needed. To resolve cyclical references that reference counting cannot catch, a generational garbage collector periodically scans memory, optimizing performance by focusing on recently created objects.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="55" xmlns="http://www.w3.org/2000/svg">
+          <rect x="5" y="15" width="75" height="35" rx="3" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="42" y="29" fill="#93c5fd" font-size="8" text-anchor="middle" font-weight="bold">Generation 0</text>
+          <text x="42" y="42" fill="#cbd5e1" font-size="7" text-anchor="middle">Young Objects (700)</text>
+
+          <path d="M 80 32 L 100 32" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <rect x="100" y="15" width="75" height="35" rx="3" fill="#1e1b4b" stroke="#8b5cf6"/>
+          <text x="137" y="29" fill="#c4b5fd" font-size="8" text-anchor="middle" font-weight="bold">Generation 1</text>
+          <text x="137" y="42" fill="#cbd5e1" font-size="7" text-anchor="middle">Survived 1 GC (10)</text>
+
+          <path d="M 175 32 L 195 32" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <rect x="195" y="15" width="80" height="35" rx="3" fill="#042f2e" stroke="#10b981"/>
+          <text x="235" y="29" fill="#6ee7b7" font-size="8" text-anchor="middle" font-weight="bold">Generation 2</text>
+          <text x="235" y="42" fill="#a7f3d0" font-size="7" text-anchor="middle">Long-lived (10)</text>
+        </svg>
+        <div class="diagram-caption">Tri-Generational GC: Objects promoted to older generations upon survival</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> gc, weakref
+
+gc.collect()                  <span class="cm"># Force explicit full cycle collection</span>
+r_counts = gc.<span class="fn">get_count</span>()     <span class="cm"># Current (gen0, gen1, gen2) counts</span>
+<span class="cm"># Break reference cycles with weakref</span>
+ref = weakref.<span class="fn">ref</span>(target_obj) <span class="cm"># Doesn't increment strong reference count!</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>weakref:</strong> Use <code>weakref.ref</code> or <code>WeakValueDictionary</code> for object caches so cached instances are discarded when external references vanish.</span>
+      </div>
+    </div>
+
+    <!-- BOX 21: Packaging (pyproject.toml) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">21</span> Modern Packaging & pyproject.toml</span>
+        <span class="card-tag">Distribution</span>
+      </div>
+      <p class="def-text">
+        The modern packaging ecosystem standardizes project configuration in a single file, cleanly separating project metadata from the underlying build system. This declarative approach simplifies distribution, dependency management, and the publication of reusable software components.
+      </p>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Modern pyproject.toml declaration</span>
+[build-system]
+requires = [<span class="str">"hatchling"</span>]
+build-backend = <span class="str">"hatchling.build"</span>
+
+[project]
+name = <span class="str">"quant-engine"</span>
+version = <span class="str">"1.0.0"</span>
+dependencies = [<span class="str">"numpy&gt;=1.24"</span>, <span class="str">"pandas&gt;=2.0"</span>]
+
+<span class="cm"># Build wheel: python -m build</span>
+<span class="cm"># Upload: python -m twine upload dist/*</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Wheel vs sdist:</strong> Wheels (<code>.whl</code>) are pre-built binary distributions that install instantaneously without running compiler toolchains on end-user machines.</span>
+      </div>
+    </div>
+
+    <!-- BOX 22: Essential Python Design Patterns -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">22</span> Design Patterns in Modern Python</span>
+        <span class="card-tag">Architecture</span>
+      </div>
+      <p class="def-text">
+        Design patterns provide proven architectural templates for solving common software engineering challenges. Python's dynamic nature and first-class functions often allow these classic patterns to be implemented more concisely and idiomatically than in rigid, statically-typed languages.
+      </p>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Strategy Pattern via first-class function injection</span>
+<span class="kw">def</span> <span class="fn">vwap_strategy</span>(prices: <span class="type">list</span>[<span class="type">float</span>]) -> <span class="type">float</span>: ...
+<span class="kw">def</span> <span class="fn">twap_strategy</span>(prices: <span class="type">list</span>[<span class="type">float</span>]) -> <span class="type">float</span>: ...
+
+<span class="kw">class</span> <span class="type">TradingBot</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, strategy: <span class="type">Callable</span>):
+        self.strategy = strategy  <span class="cm"># Pluggable execution strategy</span>
+
+<span class="cm"># Thread-safe Singleton using __new__</span>
+<span class="kw">class</span> <span class="type">DBManager</span>:
+    _inst = <span class="kw">None</span>
+    <span class="kw">def</span> <span class="fn">__new__</span>(cls):
+        <span class="kw">if</span> cls._inst <span class="kw">is None</span>:
+            cls._inst = <span class="fn">super</span>().<span class="fn">__new__</span>(cls)
+        <span class="kw">return</span> cls._inst</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Observer via Signals:</strong> Python modules themselves are singletons. Simply importing a module variable provides a shared thread-safe singleton state across the application.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const code = btn.closest('.code-block').querySelector('pre code').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        const orig = btn.innerText;
+        btn.innerText = 'Copied!';
+        setTimeout(() => btn.innerText = orig, 1500);
+      });
+    }
+  </script>
+</body>
+</html>

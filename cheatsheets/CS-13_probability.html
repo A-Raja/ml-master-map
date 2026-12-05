@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-13: Probability Theory & Distributions Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #2563eb;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #1d4ed8;
+      --code-bg: #f4f4f5;
+      --tag-bg: #eff6ff;
+      --tag-color: #1e40af;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #1e40af, #2563eb, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #93c5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #bfdbfe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 12px;
+      color: #1e40af;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #2563eb !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-13: Probability Theory & Distributions Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 2: Mathematics Engine • Sample Spaces • Axioms • Bayes • Discrete & Continuous Families • MLE & MAP • CLT</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 2: Mathematics</span>
+      <span class="badge badge-code">Ref: CS-13</span>
+      <span class="badge badge-boxes">25 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 25 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Sample Space & Events -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Sample Space & Events</span>
+        <span class="card-tag">Foundations</span>
+      </div>
+      <p class="def-text">The <strong>sample space</strong> $\Omega$ is the set of all possible atomic outcomes of a random experiment. An <strong>event</strong> $A \subseteq \Omega$ is a measurable subset of outcomes. The event space forms a $\sigma$-algebra closed under complementation and countable unions.</p>
+      <div class="formula-box">
+        $$A \subseteq \Omega, \quad A \cup A^c = \Omega, \quad A \cap A^c = \emptyset, \quad P(\emptyset) = 0$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="8" width="250" height="58" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+          <text x="32" y="24" fill="#64748b" font-size="11" font-weight="bold">Ω</text>
+          <ellipse cx="105" cy="40" rx="45" ry="22" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="85" y="44" fill="#1d4ed8" font-size="11" font-weight="bold">Event A</text>
+          <ellipse cx="165" cy="40" rx="45" ry="22" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="185" y="44" fill="#047857" font-size="11" font-weight="bold">Event B</text>
+          <path d="M 125 25 Q 135 40 125 55 Q 145 40 125 25" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+          <text x="135" y="43" fill="#b45309" font-size="8.5" font-weight="bold" text-anchor="middle">A∩B</text>
+        </svg>
+        <div class="diagram-caption">Sample Space Ω & Intersecting Events</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Event algebra in Python sets</span>
+omega = {<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>, <span class="num">5</span>, <span class="num">6</span>}  <span class="cm"># Fair 6-sided die</span>
+event_even = {<span class="num">2</span>, <span class="num">4</span>, <span class="num">6</span>}
+event_gt4 = {<span class="num">5</span>, <span class="num">6</span>}
+intersection = event_even & event_gt4  <span class="cm"># {6}</span>
+prob = <span class="fn">len</span>(intersection) / <span class="fn">len</span>(omega)  <span class="cm"># 1/6 = 0.1667</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Continuous Spaces:</strong> In continuous spaces ($\Omega = \mathbb{R}$), individual singletons have probability zero $P(\{x\}) = 0$, yet the outcome is not impossible! Events must be defined on non-zero Lebesgue intervals.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Kolmogorov Probability Axioms -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Kolmogorov Probability Axioms</span>
+        <span class="card-tag">Axiomatic System</span>
+      </div>
+      <p class="def-text">Modern probability is grounded in <strong>Kolmogorov's three axioms</strong> defined over a measurable probability space $(\Omega, \mathcal{F}, P)$. All theorems, derivations, and statistical tests are mathematically deduced from these three invariants.</p>
+      <div class="formula-box">
+        $$1.\; P(A) \ge 0 \quad 2.\; P(\Omega) = 1 \quad 3.\; P\Big(\bigcup_{i=1}^\infty A_i\Big) = \sum_{i=1}^\infty P(A_i) \text{ if } A_i \cap A_j = \emptyset$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="25" y="22" width="230" height="22" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+          <rect x="25" y="22" width="140" height="22" rx="4" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+          <circle cx="25" cy="33" r="4" fill="#1e40af"/>
+          <circle cx="255" cy="33" r="4" fill="#1e40af"/>
+          <circle cx="165" cy="33" r="4" fill="#2563eb"/>
+          <text x="25" y="56" fill="#334155" font-size="10" font-weight="bold" text-anchor="middle">0.0 (Impossible)</text>
+          <text x="165" y="56" fill="#1d4ed8" font-size="10" font-weight="bold" text-anchor="middle">P(A) = 0.61</text>
+          <text x="255" y="56" fill="#334155" font-size="10" font-weight="bold" text-anchor="middle">1.0 (Certain Ω)</text>
+        </svg>
+        <div class="diagram-caption">Kolmogorov Probability Measure Scale [0, 1]</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="cm"># Validating probability measure simplex</span>
+probs = np.<span class="fn">array</span>([<span class="num">0.2</span>, <span class="num">0.5</span>, <span class="num">0.3</span>])
+<span class="kw">assert</span> np.<span class="fn">all</span>(probs >= <span class="num">0</span>), <span class="str">"Axiom 1: Non-negativity"</span>
+<span class="kw">assert</span> np.<span class="fn">isclose</span>(probs.<span class="fn">sum</span>(), <span class="num">1.0</span>), <span class="str">"Axiom 2: Normalization"</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Inclusion-Exclusion:</strong> For arbitrary non-disjoint events, $P(A \cup B) = P(A) + P(B) - P(A \cap B)$. Direct addition without subtracting the intersection causes probability double-counting.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Conditional Probability -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Conditional Probability</span>
+        <span class="card-tag">Conditioning</span>
+      </div>
+      <p class="def-text"><strong>Conditional probability</strong> $P(A \mid B)$ quantifies the updated probability of event $A$ occurring given the prior realization that event $B$ has occurred. Mechanically, conditioning shrinks the effective universe from $\Omega$ to the conditioning subspace $B$.</p>
+      <div class="formula-box">
+        $$P(A \mid B) = \frac{P(A \cap B)}{P(B)}, \quad P(B) > 0 \implies P(A \cap B) = P(A \mid B)P(B)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="10" width="240" height="55" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="3,3"/>
+          <text x="32" y="24" fill="#94a3b8" font-size="10">Old Ω</text>
+          <rect x="90" y="15" width="160" height="45" rx="5" fill="#f0fdf4" stroke="#10b981" stroke-width="1.8"/>
+          <text x="210" y="32" fill="#047857" font-size="10" font-weight="bold">New Universe: B</text>
+          <ellipse cx="125" cy="37" rx="25" ry="16" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="125" y="41" fill="#1d4ed8" font-size="9" font-weight="bold" text-anchor="middle">A∩B</text>
+        </svg>
+        <div class="diagram-caption">Universe Contraction under Conditioning on B</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Empirical conditional probability</span>
+n_sims = <span class="num">100_000</span>
+die1 = np.random.<span class="fn">randint</span>(<span class="num">1</span>, <span class="num">7</span>, n_sims)
+die2 = np.random.<span class="fn">randint</span>(<span class="num">1</span>, <span class="num">7</span>, n_sims)
+cond_B = (die1 + die2) >= <span class="num">10</span>        <span class="cm"># Event B</span>
+event_A = (die1 == <span class="num">6</span>)               <span class="cm"># Event A</span>
+p_A_given_B = np.<span class="fn">mean</span>(event_A[cond_B])  <span class="cm"># P(A|B) ≈ 0.50</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Conditioning Asymmetry:</strong> $P(A \mid B) 
+eq P(B \mid A)$ in general! Confusing $P(\text{Symptoms} \mid \text{Disease})$ with $P(\text{Disease} \mid \text{Symptoms})$ is the classic Prosecutor's Fallacy.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Bayes' Theorem -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Bayes' Theorem</span>
+        <span class="card-tag">Inference Engine</span>
+      </div>
+      <p class="def-text"><strong>Bayes' Theorem</strong> provides the exact mathematical mechanism for inverting conditional probabilities, updating prior beliefs $P(\theta)$ into posterior distributions $P(\theta \mid D)$ upon observing empirical evidence $D$. It powers Naive Bayes, MCMC, and Kalman filters.</p>
+      <div class="formula-box">
+        $$P(\theta \mid D) = \frac{P(D \mid \theta) P(\theta)}{P(D)} = \frac{\text{Likelihood} \times \text{Prior}}{\text{Marginal Evidence}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="65" height="38" rx="4" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.5"/>
+          <text x="47" y="34" fill="#6b21a8" font-size="9.5" font-weight="bold" text-anchor="middle">Prior P(θ)</text>
+          <text x="47" y="47" fill="#7c3aed" font-size="8" text-anchor="middle">Initial belief</text>
+          
+          <path d="M 80 37 L 105 37" stroke="#8b5cf6" stroke-width="1.8" marker-end="url(#arrow-purple)"/>
+
+          <rect x="110" y="18" width="70" height="38" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="145" y="34" fill="#1e40af" font-size="9.5" font-weight="bold" text-anchor="middle">P(D|θ) / P(D)</text>
+          <text x="145" y="47" fill="#2563eb" font-size="8" text-anchor="middle">Likelihood Ratio</text>
+          
+          <path d="M 180 37 L 200 37" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="205" y="18" width="65" height="38" rx="4" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+          <text x="237" y="34" fill="#047857" font-size="9.5" font-weight="bold" text-anchor="middle">Post P(θ|D)</text>
+          <text x="237" y="47" fill="#059669" font-size="8" text-anchor="middle">Updated State</text>
+        </svg>
+        <div class="diagram-caption">Bayesian Belief Update Pathway</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Rare disease screening diagnosis</span>
+prior = <span class="num">0.001</span>      <span class="cm"># Prevalence 0.1%</span>
+sensitivity = <span class="num">0.99</span> <span class="cm"># P(Pos|Sick)</span>
+false_alarm = <span class="num">0.05</span> <span class="cm"># P(Pos|Healthy)</span>
+marginal = sensitivity * prior + false_alarm * (<span class="num">1</span> - prior)
+posterior = (sensitivity * prior) / marginal  <span class="cm"># ≈ 0.0194 (only ~2%!)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Base Rate Neglect:</strong> When the prior $P(\theta)$ is minuscule, even an extremely accurate test ($99\%$ sensitivity) yields a posterior dominated by false positives from the vast negative majority.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Law of Total Probability -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Law of Total Probability</span>
+        <span class="card-tag">Decomposition</span>
+      </div>
+      <p class="def-text">If events $\{A_1, A_2, \dots, A_n\}$ form a <strong>partition</strong> of sample space $\Omega$ ($A_i$ mutually disjoint and $\bigcup A_i = \Omega$), the marginal probability of any event $B$ is the weighted sum of its conditional probabilities across all partition slices.</p>
+      <div class="formula-box">
+        $$P(B) = \sum_{i=1}^n P(B \cap A_i) = \sum_{i=1}^n P(B \mid A_i) P(A_i)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="10" width="240" height="55" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <line x1="80" y1="10" x2="80" y2="65" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <line x1="140" y1="10" x2="140" y2="65" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <line x1="200" y1="10" x2="200" y2="65" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="50" y="24" fill="#94a3b8" font-size="9" text-anchor="middle">A₁</text>
+          <text x="110" y="24" fill="#94a3b8" font-size="9" text-anchor="middle">A₂</text>
+          <text x="170" y="24" fill="#94a3b8" font-size="9" text-anchor="middle">A₃</text>
+          <text x="230" y="24" fill="#94a3b8" font-size="9" text-anchor="middle">A₄</text>
+          <ellipse cx="140" cy="42" rx="90" ry="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" fill-opacity="0.7"/>
+          <text x="140" y="46" fill="#1d4ed8" font-size="10.5" font-weight="bold" text-anchor="middle">Event B = Σ (B ∩ Aᵢ)</text>
+        </svg>
+        <div class="diagram-caption">Marginalizing B across Partition {A₁, A₂, A₃, A₄}</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Multi-server traffic error rate marginalization</span>
+server_weights = np.<span class="fn">array</span>([<span class="num">0.50</span>, <span class="num">0.30</span>, <span class="num">0.20</span>])  <span class="cm"># P(A_i)</span>
+error_rates = np.<span class="fn">array</span>([<span class="num">0.01</span>, <span class="num">0.02</span>, <span class="num">0.08</span>])     <span class="cm"># P(Error|A_i)</span>
+total_error_prob = np.<span class="fn">dot</span>(server_weights, error_rates)  <span class="cm"># 0.027 (2.7%)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Continuous Generalization:</strong> For continuous variables, summation becomes integration: $P(B) = \int_{-\infty}^\infty P(B \mid X = x) f_X(x) \, dx$, which forms the denominator of continuous Bayes.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Independence & Conditional Independence -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Independence & Conditional Independence</span>
+        <span class="card-tag">Factorization</span>
+      </div>
+      <p class="def-text">Two events $A, B$ are <strong>statistically independent</strong> ($A \perp B$) if observing $B$ yields zero information about $A$. <strong>Conditional independence</strong> ($A \perp B \mid C$) means $A$ and $B$ decouple given knowledge of latent variable $C$.</p>
+      <div class="formula-box">
+        $$A \perp B \iff P(A \cap B) = P(A)P(B) \quad | \quad A \perp B \mid C \iff P(A, B \mid C) = P(A \mid C)P(B \mid C)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="140" cy="20" r="14" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.5"/>
+          <text x="140" y="24" fill="#6b21a8" font-size="10" font-weight="bold" text-anchor="middle">Z</text>
+          
+          <path d="M 130 32 L 70 54" stroke="#8b5cf6" stroke-width="1.6" marker-end="url(#arrow-purple)"/>
+          <path d="M 150 32 L 210 54" stroke="#8b5cf6" stroke-width="1.6" marker-end="url(#arrow-purple)"/>
+
+          <circle cx="60" cy="58" r="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="60" y="62" fill="#1e40af" font-size="10" font-weight="bold" text-anchor="middle">X</text>
+
+          <circle cx="220" cy="58" r="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="220" y="62" fill="#1e40af" font-size="10" font-weight="bold" text-anchor="middle">Y</text>
+
+          <line x1="80" y1="58" x2="200" y2="58" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3,3"/>
+          <text x="140" y="68" fill="#dc2626" font-size="8.5" font-weight="bold" text-anchor="middle">d-separated given Z</text>
+        </svg>
+        <div class="diagram-caption">Markov Fork: X and Y Conditionally Independent given Z</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Naive Bayes conditional independence assumption</span>
+<span class="cm"># P(x1, x2, ..., xd | y) = ∏ P(xi | y)</span>
+log_prob = np.<span class="fn">log</span>(p_prior_y) + np.<span class="fn">sum</span>([np.<span class="fn">log</span>(p_xi_given_y[i]) <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(d)])</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Uncorrelated $
+eq$ Independent:</strong> $\text{Cov}(X, Y) = 0$ only proves lack of linear relationship. If $X \sim \mathcal{U}(-1, 1)$ and $Y = X^2$, $\text{Cov}(X, Y) = 0$ even though $Y$ is completely deterministic on $X$!</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Random Variables (Discrete vs Continuous) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Random Variables (PMF vs PDF)</span>
+        <span class="card-tag">Variables</span>
+      </div>
+      <p class="def-text">A <strong>random variable</strong> $X: \Omega \to \mathbb{R}$ maps experimental outcomes to real numbers. <strong>Discrete RVs</strong> map to countable values governed by a PMF ($P(X=x) \le 1$). <strong>Continuous RVs</strong> map to uncountable intervals governed by a PDF ($f(x) \ge 0$, area $= 1$).</p>
+      <div class="formula-box">
+        $$\text{Discrete: } \sum_{x \in \mathcal{X}} p(x) = 1 \quad \Big| \quad \text{Continuous: } \int_{-\infty}^\infty f(x) \, dx = 1, \;\; P(a \le X \le b) = \int_a^b f(x) \, dx$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- PMF Discrete Bars -->
+          <line x1="20" y1="60" x2="120" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <rect x="30" y="35" width="10" height="25" fill="#3b82f6"/>
+          <rect x="50" y="20" width="10" height="40" fill="#3b82f6"/>
+          <rect x="70" y="15" width="10" height="45" fill="#3b82f6"/>
+          <rect x="90" y="40" width="10" height="20" fill="#3b82f6"/>
+          <text x="70" y="70" fill="#1e40af" font-size="9" font-weight="bold" text-anchor="middle">PMF: Impulses Σ=1</text>
+          
+          <line x1="140" y1="10" x2="140" y2="65" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2,2"/>
+
+          <!-- PDF Continuous Curve -->
+          <line x1="155" y1="60" x2="265" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <path d="M 160 60 Q 190 60 210 18 Q 230 60 260 60" fill="none" stroke="#10b981" stroke-width="2"/>
+          <path d="M 195 45 Q 210 18 225 45 L 225 60 L 195 60 Z" fill="#d1fae5" opacity="0.8"/>
+          <text x="210" y="70" fill="#047857" font-size="9" font-weight="bold" text-anchor="middle">PDF: Area ∫f(x)dx=1</text>
+        </svg>
+        <div class="diagram-caption">Discrete PMF (Point Mass) vs Continuous PDF (Density Area)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> scipy <span class="kw">import</span> stats
+<span class="cm"># Continuous PDF density evaluation</span>
+density_val = stats.norm.<span class="fn">pdf</span>(x=<span class="num">0.0</span>, loc=<span class="num">0</span>, scale=<span class="num">1</span>)  <span class="cm"># 1/sqrt(2*pi) ≈ 0.3989</span>
+<span class="cm"># Discrete PMF probability mass evaluation</span>
+mass_val = stats.binom.<span class="fn">pmf</span>(k=<span class="num">3</span>, n=<span class="num">10</span>, p=<span class="num">0.5</span>)       <span class="cm"># Exact P(X=3) ≈ 0.1172</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>PDF Height $> 1$:</strong> For a continuous random variable, $f(x)$ represents probability <em>density</em>, not probability. If $X \sim \mathcal{U}(0, 0.1)$, then $f(x) = 10.0$ on $[0, 0.1]$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Cumulative Distribution Function (CDF) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Cumulative Distribution Function (CDF)</span>
+        <span class="card-tag">Cumulative Measure</span>
+      </div>
+      <p class="def-text">The <strong>CDF</strong> $F_X(x) = P(X \le x)$ completely characterizes the probability distribution of any random variable. It is monotonically non-decreasing, right-continuous, with limits $\lim_{x\to -\infty} F(x) = 0$ and $\lim_{x\to \infty} F(x) = 1$.</p>
+      <div class="formula-box">
+        $$F_X(x) = \int_{-\infty}^x f(u) \, du \quad \implies \quad f(x) = \frac{d}{dx} F_X(x), \quad P(a < X \le b) = F(b) - F(a)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="60" x2="250" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="30" y1="15" x2="30" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="25" y1="20" x2="250" y2="20" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2,2"/>
+          <text x="18" y="24" fill="#64748b" font-size="9">1.0</text>
+          <text x="18" y="60" fill="#64748b" font-size="9">0.0</text>
+          <path d="M 35 59 C 90 59 120 55 140 38 C 160 21 190 20 245 20" fill="none" stroke="#2563eb" stroke-width="2.2"/>
+          <circle cx="140" cy="38" r="3.5" fill="#1d4ed8"/>
+          <text x="150" y="44" fill="#1e40af" font-size="9" font-weight="bold">Median: F(x)=0.5</text>
+        </svg>
+        <div class="diagram-caption">Monotonically Non-Decreasing Sigmoidal CDF F(x)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Interval probability via CDF subtraction</span>
+p_interval = stats.norm.<span class="fn">cdf</span>(<span class="num">1.96</span>) - stats.norm.<span class="fn">cdf</span>(-<span class="num">1.96</span>)  <span class="cm"># 0.9500 (95% CI)</span>
+<span class="cm"># Inverse CDF (Percent Point Function / Quantile)</span>
+z_critical = stats.norm.<span class="fn">ppf</span>(<span class="num">0.975</span>)                          <span class="cm"># 1.95996</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Inverse Transform Sampling:</strong> If $U \sim \mathcal{U}(0, 1)$, then $X = F^{-1}(U)$ exactly follows the target distribution $F$. This is the foundation of all pseudo-random simulation generators.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Expected Value & Linearity -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Expected Value & Linearity</span>
+        <span class="card-tag">First Moment</span>
+      </div>
+      <p class="def-text">The <strong>expected value</strong> $\mathbb{E}[X]$ is the probability-weighted center of mass of a distribution. Crucially, expectation is a linear operator: $\mathbb{E}[aX + bY] = a\mathbb{E}[X] + b\mathbb{E}[Y]$ holds <em>unconditionally</em>, even if $X$ and $Y$ are non-linearly dependent.</p>
+      <div class="formula-box">
+        $$\mathbb{E}[X] = \int_{-\infty}^\infty x f(x) \, dx, \quad \mathbb{E}\left[\sum_{i=1}^n c_i X_i\right] = \sum_{i=1}^n c_i \mathbb{E}[X_i] \quad (\text{Any dependence!})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Fulcrum beam -->
+          <line x1="30" y1="42" x2="250" y2="42" stroke="#475569" stroke-width="3"/>
+          <polygon points="140,44 132,60 148,60" fill="#d97706"/>
+          <text x="140" y="70" fill="#b45309" font-size="9" font-weight="bold" text-anchor="middle">Fulcrum μ = E[X]</text>
+          <!-- Mass 1 -->
+          <circle cx="60" cy="30" r="12" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="60" y="34" fill="#1e40af" font-size="9" font-weight="bold" text-anchor="middle">w₁=0.3</text>
+          <!-- Mass 2 -->
+          <circle cx="180" cy="24" r="18" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="180" y="28" fill="#1e40af" font-size="9" font-weight="bold" text-anchor="middle">w₂=0.7</text>
+        </svg>
+        <div class="diagram-caption">Center of Gravity Balance Point of Probability Mass</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># LOTUS: Law of the Unconscious Statistician</span>
+<span class="cm"># E[g(X)] = ∫ g(x) f(x) dx without finding density of g(X)</span>
+x_vals = np.<span class="fn">linspace</span>(-<span class="num">5</span>, <span class="num">5</span>, <span class="num">100_000</span>)
+pdf_vals = stats.norm.<span class="fn">pdf</span>(x_vals, loc=<span class="num">0</span>, scale=<span class="num">1</span>)
+e_x_squared = np.<span class="fn">trapezoid</span>(x_vals**<span class="num">2</span> * pdf_vals, x_vals)  <span class="cm"># E[X²] = 1.0</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Jensen's Inequality:</strong> In general, $\mathbb{E}[g(X)] 
+eq g(\mathbb{E}[X])$! For convex functions $g$ (e.g. $g(x) = x^2, e^x$), Jensen's inequality guarantees $\mathbb{E}[g(X)] \ge g(\mathbb{E}[X])$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Variance & Standard Deviation -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Variance & Standard Deviation</span>
+        <span class="card-tag">Second Moment</span>
+      </div>
+      <p class="def-text"><strong>Variance</strong> measures the expected squared deviation from the mean, quantifying spread and uncertainty. <strong>Standard deviation</strong> $\sigma = \sqrt{\text{Var}(X)}$ restores physical units. Scaling: $\text{Var}(aX + b) = a^2 \text{Var}(X)$.</p>
+      <div class="formula-box">
+        $$\text{Var}(X) = \mathbb{E}[(X - \mu)^2] = \mathbb{E}[X^2] - (\mathbb{E}[X])^2, \quad \text{Var}(X \pm Y) = \text{Var}(X) + \text{Var}(Y) \pm 2\text{Cov}(X,Y)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 20 60 Q 100 60 140 12 Q 180 60 260 60" fill="none" stroke="#8b5cf6" stroke-width="2"/>
+          <line x1="140" y1="12" x2="140" y2="60" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <!-- 1 sigma span -->
+          <line x1="105" y1="40" x2="175" y2="40" stroke="#ef4444" stroke-width="1.8"/>
+          <circle cx="105" cy="40" r="3" fill="#ef4444"/>
+          <circle cx="175" cy="40" r="3" fill="#ef4444"/>
+          <text x="140" y="35" fill="#b91c1c" font-size="9" font-weight="bold" text-anchor="middle">±1σ Dispersion Width</text>
+          <text x="140" y="70" fill="#334155" font-size="9.5" text-anchor="middle">μ</text>
+        </svg>
+        <div class="diagram-caption">Variance Dispersion Spread Around Centroid μ</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Computational formula vs direct definition</span>
+samples = np.random.<span class="fn">normal</span>(loc=<span class="num">10</span>, scale=<span class="num">2</span>, size=<span class="num">100_000</span>)
+var_direct = np.<span class="fn">mean</span>((samples - np.<span class="fn">mean</span>(samples))**<span class="num">2</span>)
+var_short = np.<span class="fn">mean</span>(samples**<span class="num">2</span>) - (np.<span class="fn">mean</span>(samples))**<span class="num">2</span>  <span class="cm"># E[X²] - (E[X])²</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Catastrophic Cancellation:</strong> In floating-point computation, $E[X^2] - (E[X])^2$ suffers catastrophic cancellation when variance is small relative to mean squared ($\mu^2 \gg \sigma^2$). Always use Welford's algorithm for running variance.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Covariance & Correlation -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Covariance & Correlation</span>
+        <span class="card-tag">Joint Moments</span>
+      </div>
+      <p class="def-text"><strong>Covariance</strong> measures joint linear variability. <strong>Pearson correlation</strong> $\rho$ standardizes covariance by marginal standard deviations, producing a scale-invariant metric strictly bounded in $[-1, 1]$ via the Cauchy-Schwarz inequality.</p>
+      <div class="formula-box">
+        $$\text{Cov}(X,Y) = \mathbb{E}[(X-\mu_X)(Y-\mu_Y)], \quad \rho_{X,Y} = \frac{\text{Cov}(X,Y)}{\sigma_X \sigma_Y} \in [-1, 1]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Positive -->
+          <g transform="translate(10, 5)">
+            <rect width="75" height="55" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>
+            <line x1="15" y1="45" x2="60" y2="12" stroke="#3b82f6" stroke-width="2"/>
+            <text x="37" y="50" fill="#1d4ed8" font-size="8" font-weight="bold" text-anchor="middle">ρ = +0.95</text>
+          </g>
+          <!-- Zero -->
+          <g transform="translate(102, 5)">
+            <rect width="75" height="55" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>
+            <circle cx="37" cy="27" r="15" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="2,2"/>
+            <text x="37" y="50" fill="#475569" font-size="8" font-weight="bold" text-anchor="middle">ρ = 0.00</text>
+          </g>
+          <!-- Negative -->
+          <g transform="translate(195, 5)">
+            <rect width="75" height="55" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>
+            <line x1="15" y1="12" x2="60" y2="45" stroke="#ef4444" stroke-width="2"/>
+            <text x="37" y="50" fill="#b91c1c" font-size="8" font-weight="bold" text-anchor="middle">ρ = -0.95</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Linear Correlation Regimes: Positive, Uncorrelated, Negative</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># NumPy Covariance and Correlation Matrices</span>
+x = np.<span class="fn">array</span>([<span class="num">1.0</span>, <span class="num">2.0</span>, <span class="num">3.5</span>, <span class="num">4.8</span>, <span class="num">5.2</span>])
+y = np.<span class="fn">array</span>([<span class="num">2.1</span>, <span class="num">3.8</span>, <span class="num">7.1</span>, <span class="num">9.9</span>, <span class="num">10.5</span>])
+cov_mat = np.<span class="fn">cov</span>(x, y)          <span class="cm"># [[Var(X), Cov(X,Y)], [Cov(Y,X), Var(Y)]]</span>
+corr_coef = np.<span class="fn">corrcoef</span>(x, y)[<span class="num">0</span>, <span class="num">1</span>]  <span class="cm"># 0.9972</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Covariance Matrix:</strong> In high dimensions, $\boldsymbol{\Sigma} = \mathbb{E}[(\mathbf{x}-\boldsymbol{\mu})(\mathbf{x}-\boldsymbol{\mu})^T]$ is always symmetric positive semi-definite (PSD), meaning $\mathbf{v}^T \boldsymbol{\Sigma} \mathbf{v} \ge 0$ for all $\mathbf{v}$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Bernoulli Distribution -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Bernoulli Distribution</span>
+        <span class="card-tag">Discrete Family</span>
+      </div>
+      <p class="def-text">The <strong>Bernoulli distribution</strong> $\text{Bern}(p)$ models a single trial with binary outcome $X \in \{0, 1\}$ (failure vs success). It serves as the fundamental building block for Binomial processes, logistic regression, and binary cross-entropy loss.</p>
+      <div class="formula-box">
+        $$P(X = x) = p^x (1-p)^{1-x}, \quad \mathbb{E}[X] = p, \quad \text{Var}(X) = p(1-p)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="58" x2="250" y2="58" stroke="#94a3b8" stroke-width="1.2"/>
+          <!-- Bar 0 -->
+          <rect x="70" y="32" width="35" height="26" fill="#cbd5e1"/>
+          <text x="87" y="26" fill="#475569" font-size="9" font-weight="bold" text-anchor="middle">1 - p (0.3)</text>
+          <text x="87" y="70" fill="#334155" font-size="10" font-weight="bold" text-anchor="middle">x = 0</text>
+          <!-- Bar 1 -->
+          <rect x="175" y="10" width="35" height="48" fill="#3b82f6"/>
+          <text x="192" y="6" fill="#1d4ed8" font-size="9" font-weight="bold" text-anchor="middle">p (0.7)</text>
+          <text x="192" y="70" fill="#334155" font-size="10" font-weight="bold" text-anchor="middle">x = 1</text>
+        </svg>
+        <div class="diagram-caption">Bernoulli Point Mass PMF for Success Probability p=0.7</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># SciPy Bernoulli instantiation</span>
+p = <span class="num">0.7</span>
+dist = stats.bernoulli(p=p)
+mean, var = dist.<span class="fn">mean</span>(), dist.<span class="fn">var</span>()  <span class="cm"># mean=0.7, var=0.21</span>
+samples = dist.<span class="fn">rvs</span>(size=<span class="num">10_000</span>)      <span class="cm"># Binary 0/1 array</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Maximum Variance at 0.5:</strong> Bernoulli variance $p(1-p)$ achieves its maximum at $p = 0.5$ ($\sigma^2 = 0.25$). Imbalanced datasets ($p = 0.001$) have tiny variance, causing gradient shrinkage in vanilla logistic loss.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Binomial Distribution -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Binomial Distribution</span>
+        <span class="card-tag">Discrete Family</span>
+      </div>
+      <p class="def-text">The <strong>Binomial distribution</strong> $\text{Bin}(n, p)$ models the number of successes in $n$ independent and identically distributed Bernoulli trials with success probability $p$. It governs A/B conversion rates, click-through trials, and quality defect sampling.</p>
+      <div class="formula-box">
+        $$P(X = k) = \binom{n}{k} p^k (1-p)^{n-k}, \quad \mathbb{E}[X] = np, \quad \text{Var}(X) = np(1-p)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="60" x2="260" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <!-- Simulated bars for n=10, p=0.5 -->
+          <rect x="30" y="58" width="12" height="2" fill="#bfdbfe"/>
+          <rect x="48" y="55" width="12" height="5" fill="#93c5fd"/>
+          <rect x="66" y="48" width="12" height="12" fill="#60a5fa"/>
+          <rect x="84" y="36" width="12" height="24" fill="#3b82f6"/>
+          <rect x="102" y="24" width="12" height="36" fill="#2563eb"/>
+          <rect x="120" y="15" width="12" height="45" fill="#1d4ed8"/>
+          <rect x="138" y="24" width="12" height="36" fill="#2563eb"/>
+          <rect x="156" y="36" width="12" height="24" fill="#3b82f6"/>
+          <rect x="174" y="48" width="12" height="12" fill="#60a5fa"/>
+          <rect x="192" y="55" width="12" height="5" fill="#93c5fd"/>
+          <rect x="210" y="58" width="12" height="2" fill="#bfdbfe"/>
+          <text x="126" y="10" fill="#1e40af" font-size="8.5" font-weight="bold" text-anchor="middle">np = 5</text>
+        </svg>
+        <div class="diagram-caption">Binomial Mass Function n=10, p=0.5 Peak at Mode=np</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Exact Binomial test for A/B conversion</span>
+k_successes, n_trials = <span class="num">62</span>, <span class="num">100</span>
+p_val = stats.binomtest(k=k_successes, n=n_trials, p=<span class="num">0.5</span>, alternative=<span class="str">'greater'</span>).pvalue
+<span class="cm"># Exact p-value = 0.01048 (reject null at alpha=0.05)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Normal Approximation:</strong> When $np \ge 10$ and $n(1-p) \ge 10$, $\text{Bin}(n, p) \approx \mathcal{N}(np, np(1-p))$. Use the continuity correction $P(X \le k) \approx \Phi(\frac{k + 0.5 - np}{\sqrt{np(1-p)}})$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Poisson Distribution -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Poisson Distribution</span>
+        <span class="card-tag">Discrete Family</span>
+      </div>
+      <p class="def-text">The <strong>Poisson distribution</strong> $\text{Pois}(\lambda)$ models the count of rare, independent events occurring in a fixed continuum of time or space at constant average rate $\lambda$. Signature hallmark: <strong>equidispersion</strong> ($\text{Mean} = \text{Variance} = \lambda$).</p>
+      <div class="formula-box">
+        $$P(X = k) = \frac{\lambda^k e^{-\lambda}}{k!}, \quad k \in \{0, 1, 2, \dots\}, \quad \mathbb{E}[X] = \lambda, \quad \text{Var}(X) = \lambda$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="58" x2="260" y2="58" stroke="#94a3b8" stroke-width="1.2"/>
+          <!-- λ=2 curve (skewed) -->
+          <path d="M 30 20 L 50 12 L 70 24 L 90 40 L 110 52 L 130 57" fill="none" stroke="#ef4444" stroke-width="2"/>
+          <circle cx="50" cy="12" r="3" fill="#ef4444"/>
+          <text x="65" y="10" fill="#b91c1c" font-size="8" font-weight="bold">λ=2</text>
+          <!-- λ=6 curve (bell-like) -->
+          <path d="M 60 56 L 90 48 L 120 28 L 150 18 L 180 28 L 210 48 L 240 56" fill="none" stroke="#3b82f6" stroke-width="2"/>
+          <circle cx="150" cy="18" r="3" fill="#3b82f6"/>
+          <text x="165" y="14" fill="#1d4ed8" font-size="8" font-weight="bold">λ=6</text>
+        </svg>
+        <div class="diagram-caption">Poisson PMF Shift from Right-Skewed to Symmetric as λ Grows</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Web traffic server requests per second</span>
+lambda_rate = <span class="num">15.0</span>
+prob_over_25 = <span class="num">1.0</span> - stats.poisson.<span class="fn">cdf</span>(k=<span class="num">25</span>, mu=lambda_rate)  <span class="cm"># P(X > 25)</span>
+<span class="cm"># Negative Binomial used when data exhibits overdispersion (Var > Mean)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Overdispersion:</strong> Real-world count data (e.g. website traffic, insurance claims) frequently violates equidispersion due to clustering ($\text{Var}(X) > \mathbb{E}[X]$). Fitting standard Poisson leads to severely deflated p-values. Use Negative Binomial instead.</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: Normal / Gaussian Distribution -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Normal / Gaussian Distribution</span>
+        <span class="card-tag">Continuous Family</span>
+      </div>
+      <p class="def-text">The <strong>Gaussian distribution</strong> $\mathcal{N}(\mu, \sigma^2)$ is the central pillar of probability and machine learning. By the Central Limit Theorem, sums of independent random variables converge to Gaussianity. It maximizes entropy for a specified mean and variance.</p>
+      <div class="formula-box">
+        $$f(x) = \frac{1}{\sigma \sqrt{2\pi}} \exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\right), \quad \text{Empirical Rule: } 68.27\% \pm 1\sigma, \; 95.45\% \pm 2\sigma, \; 99.73\% \pm 3\sigma$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 20 60 Q 90 60 140 10 Q 190 60 260 60" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <!-- Shaded ±1 sigma -->
+          <path d="M 105 40 Q 140 10 175 40 L 175 60 L 105 60 Z" fill="#dbeafe" opacity="0.8"/>
+          <!-- Shaded ±2 sigma -->
+          <line x1="70" y1="55" x2="70" y2="60" stroke="#64748b" stroke-width="1"/>
+          <line x1="210" y1="55" x2="210" y2="60" stroke="#64748b" stroke-width="1"/>
+          <text x="140" y="48" fill="#1d4ed8" font-size="10" font-weight="bold" text-anchor="middle">68.3%</text>
+          <text x="70" y="70" fill="#475569" font-size="8" text-anchor="middle">-2σ</text>
+          <text x="140" y="70" fill="#475569" font-size="8" text-anchor="middle">μ</text>
+          <text x="210" y="70" fill="#475569" font-size="8" text-anchor="middle">+2σ</text>
+        </svg>
+        <div class="diagram-caption">Gaussian Density & 68-95-99.7 Empirical Rule Bands</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Multivariate normal vector sampling</span>
+mean_vec = [<span class="num">0</span>, <span class="num">1</span>]
+cov_mat = [[<span class="num">1.0</span>, <span class="num">0.8</span>], [<span class="num">0.8</span>, <span class="num">2.0</span>]]
+mvn_samples = np.random.<span class="fn">multivariate_normal</span>(mean_vec, cov_mat, size=<span class="num">5000</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Affine Invariance:</strong> Any affine transformation of a Gaussian vector $\mathbf{y} = \mathbf{A}\mathbf{x} + \mathbf{b}$ remains strictly Gaussian: $\mathbf{y} \sim \mathcal{N}(\mathbf{A}\boldsymbol{\mu} + \mathbf{b}, \mathbf{A}\boldsymbol{\Sigma}\mathbf{A}^T)$. This property underpins Linear Dynamical Systems and Kalman Filters.</span>
+      </div>
+    </div>
+
+    <!-- BOX 16: Uniform Distribution -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> Uniform Distribution</span>
+        <span class="card-tag">Continuous Family</span>
+      </div>
+      <p class="def-text">The <strong>continuous uniform distribution</strong> $\mathcal{U}(a, b)$ models complete uncertainty (equiprobability) over a closed finite support $[a, b]$. It represents the maximum entropy distribution when only finite support boundaries are known.</p>
+      <div class="formula-box">
+        $$f(x) = \frac{1}{b - a} \;\; \text{for } x \in [a, b], \quad \mathbb{E}[X] = \frac{a + b}{2}, \quad \text{Var}(X) = \frac{(b - a)^2}{12}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="60" x2="260" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="60" y1="60" x2="60" y2="20" stroke="#3b82f6" stroke-width="1.8"/>
+          <line x1="60" y1="20" x2="220" y2="20" stroke="#3b82f6" stroke-width="2.2"/>
+          <line x1="220" y1="20" x2="220" y2="60" stroke="#3b82f6" stroke-width="1.8"/>
+          <rect x="60" y="20" width="160" height="40" fill="#eff6ff" opacity="0.7"/>
+          <text x="140" y="44" fill="#1e40af" font-size="10.5" font-weight="bold" text-anchor="middle">Height = 1 / (b - a)</text>
+          <text x="60" y="70" fill="#334155" font-size="9.5" font-weight="bold" text-anchor="middle">a</text>
+          <text x="220" y="70" fill="#334155" font-size="9.5" font-weight="bold" text-anchor="middle">b</text>
+        </svg>
+        <div class="diagram-caption">Constant Density Height Over Support [a, b]</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Uniform distribution in SciPy</span>
+<span class="cm"># loc = a, scale = (b - a)</span>
+a, b = <span class="num">2.0</span>, <span class="num">8.0</span>
+unif = stats.uniform(loc=a, scale=(b - a))
+sample_mean = unif.<span class="fn">mean</span>()  <span class="cm"># (2 + 8)/2 = 5.0</span>
+sample_var = unif.<span class="fn">var</span>()    <span class="cm"># (8 - 2)^2 / 12 = 3.0</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>SciPy Parameterization Gotcha:</strong> In `scipy.stats.uniform(loc, scale)`, `scale` is NOT the upper bound $b$! It is the interval width $b - a$. Writing `uniform(2, 8)` creates $\mathcal{U}(2, 10)$, NOT $\mathcal{U}(2, 8)$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 17: Exponential Distribution -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Exponential Distribution</span>
+        <span class="card-tag">Continuous Family</span>
+      </div>
+      <p class="def-text">The <strong>Exponential distribution</strong> $\text{Exp}(\lambda)$ models the inter-arrival time between events in a homogeneous Poisson point process. Its defining theoretical trait is the <strong>memoryless property</strong>: future wait time is independent of past elapsed time.</p>
+      <div class="formula-box">
+        $$f(x) = \lambda e^{-\lambda x}, \; x \ge 0, \quad P(X > s + t \mid X > s) = P(X > t), \quad \mathbb{E}[X] = \frac{1}{\lambda}, \; \text{Var}(X) = \frac{1}{\lambda^2}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="60" x2="250" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="30" y1="10" x2="30" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <path d="M 30 15 Q 60 42 120 54 T 240 59" fill="none" stroke="#10b981" stroke-width="2.2"/>
+          <path d="M 30 15 Q 60 42 120 54 T 240 59 L 240 60 L 30 60 Z" fill="#ecfdf5" opacity="0.6"/>
+          <text x="38" y="16" fill="#047857" font-size="9" font-weight="bold">λ</text>
+          <text x="140" y="38" fill="#065f46" font-size="9.5" font-weight="bold" text-anchor="middle">Memoryless Decay</text>
+        </svg>
+        <div class="diagram-caption">Strictly Decreasing Exponential Rate Curve</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Server request wait time modeling</span>
+<span class="cm"># SciPy uses scale = 1 / lambda</span>
+lambda_val = <span class="num">0.5</span>  <span class="cm"># 0.5 events/sec (avg 2 sec wait)</span>
+wait_dist = stats.expon(scale=<span class="num">1.0</span> / lambda_val)
+prob_wait_under_3s = wait_dist.<span class="fn">cdf</span>(<span class="num">3.0</span>)  <span class="cm"># 1 - exp(-1.5) ≈ 0.7769</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>SciPy Scale vs Rate:</strong> Textbooks write $f(x) = \lambda e^{-\lambda x}$ using rate parameter $\lambda$. SciPy parameterizes exponential distributions using scale $\beta = 1/\lambda$. Passing `expon(scale=5)` implies rate $\lambda = 0.2$!</span>
+      </div>
+    </div>
+
+    <!-- BOX 18: Beta Distribution -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> Beta Distribution</span>
+        <span class="card-tag">Bayesian Prior</span>
+      </div>
+      <p class="def-text">The <strong>Beta distribution</strong> $\text{Beta}(\alpha, \beta)$ defines a continuous density over support $[0, 1]$, making it the canonical model for uncertain probabilities and conversion rates. It is the <strong>conjugate prior</strong> to the Binomial likelihood, enabling closed-form posterior updates.</p>
+      <div class="formula-box">
+        $$f(x; \alpha, \beta) = \frac{x^{\alpha - 1}(1 - x)^{\beta - 1}}{\text{B}(\alpha, \beta)}, \quad \mathbb{E}[X] = \frac{\alpha}{\alpha + \beta}, \quad \text{Posterior: } \text{Beta}(\alpha + k, \beta + n - k)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="60" x2="250" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <!-- U-shape (0.5, 0.5) -->
+          <path d="M 40 18 Q 80 55 140 55 Q 200 55 240 18" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <!-- Bell (5, 5) -->
+          <path d="M 40 58 Q 100 58 140 15 Q 180 58 240 58" fill="none" stroke="#3b82f6" stroke-width="2"/>
+          <!-- Skewed (2, 8) -->
+          <path d="M 40 58 Q 70 12 100 35 Q 140 58 240 58" fill="none" stroke="#10b981" stroke-width="1.8"/>
+          <text x="65" y="24" fill="#047857" font-size="8" font-weight="bold">Beta(2,8)</text>
+          <text x="140" y="12" fill="#1d4ed8" font-size="8" font-weight="bold" text-anchor="middle">Beta(5,5)</text>
+          <text x="215" y="24" fill="#b91c1c" font-size="8" font-weight="bold">Beta(0.5,0.5)</text>
+        </svg>
+        <div class="diagram-caption">Beta Morphologies: U-shape, Symmetric Bell, Asymmetric Skew</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Conjugate Bayesian A/B conversion update</span>
+prior_a, prior_b = <span class="num">1</span>, <span class="num">1</span>             <span class="cm"># Uniform Beta(1,1) prior</span>
+conversions, visitors = <span class="num">14</span>, <span class="num">100</span>     <span class="cm"># Observed trial data</span>
+post_a = prior_a + conversions      <span class="cm"># 15</span>
+post_b = prior_b + (visitors - conversions)  <span class="cm"># 87</span>
+post_mean = post_a / (post_a + post_b)       <span class="cm"># 0.147 (14.7%)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Thompson Sampling:</strong> In multi-armed bandits, Thompson Sampling maintains a Beta posterior for each arm. At every step, sample $\hat{p}_i \sim \text{Beta}(\alpha_i, \beta_i)$ and pull the maximum arm to achieve optimal regret!</span>
+      </div>
+    </div>
+
+    <!-- BOX 19: Dirichlet Distribution -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> Dirichlet Distribution</span>
+        <span class="card-tag">Multivariate Prior</span>
+      </div>
+      <p class="def-text">The <strong>Dirichlet distribution</strong> $\text{Dir}(\boldsymbol{\alpha})$ is the multivariate generalization of the Beta distribution, defined over the unit probability simplex $\Delta^K = \{\mathbf{p} \in \mathbb{R}^K \mid \sum p_k = 1, p_k \ge 0\}$. It is the conjugate prior to Categorical and Multinomial distributions.</p>
+      <div class="formula-box">
+        $$f(\mathbf{p}; \boldsymbol{\alpha}) = \frac{1}{\text{B}(\boldsymbol{\alpha})} \prod_{k=1}^K p_k^{\alpha_k - 1}, \quad \mathbb{E}[p_k] = \frac{\alpha_k}{\sum_{j} \alpha_j}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Ternary Simplex Triangle -->
+          <polygon points="140,12 70,60 210,60" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.8"/>
+          <!-- Contour circles inside -->
+          <ellipse cx="140" cy="45" rx="25" ry="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.2"/>
+          <circle cx="140" cy="45" r="3" fill="#6b21a8"/>
+          <text x="140" y="8" fill="#6b21a8" font-size="8.5" font-weight="bold" text-anchor="middle">Category 1</text>
+          <text x="60" y="66" fill="#6b21a8" font-size="8.5" font-weight="bold" text-anchor="middle">Cat 2</text>
+          <text x="220" y="66" fill="#6b21a8" font-size="8.5" font-weight="bold" text-anchor="middle">Cat 3</text>
+        </svg>
+        <div class="diagram-caption">Ternary Probability Simplex Probability Concentration</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Sampling topic distributions in Latent Dirichlet Allocation (LDA)</span>
+alpha_params = [<span class="num">0.5</span>, <span class="num">0.5</span>, <span class="num">0.5</span>]  <span class="cm"># Sparse topic prior</span>
+topic_samples = np.random.<span class="fn">dirichlet</span>(alpha_params, size=<span class="num">3</span>)
+<span class="kw">assert</span> np.<span class="fn">allclose</span>(topic_samples.<span class="fn">sum</span>(axis=<span class="num">1</span>), <span class="num">1.0</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Concentration Parameter $\alpha$:</strong> When $\alpha_k < 1$, probability mass is pushed into the simplex corners (sparsity: text documents discuss only 1-2 topics). When $\alpha_k > 1$, mass clusters at the center (dense mixing).</span>
+      </div>
+    </div>
+
+    <!-- BOX 20: Gamma Distribution -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">20</span> Gamma Distribution</span>
+        <span class="card-tag">Continuous Family</span>
+      </div>
+      <p class="def-text">The <strong>Gamma distribution</strong> $\text{Gamma}(\alpha, \beta)$ is a two-parameter family of continuous distributions on $[0, \infty)$. It models the waiting time until $\alpha$ independent Poisson events occur. It generalizes both Exponential ($\alpha = 1$) and Chi-Squared ($\alpha = 
+u/2, \beta = 1/2$).</p>
+      <div class="formula-box">
+        $$f(x; \alpha, \beta) = \frac{\beta^\alpha}{\Gamma(\alpha)} x^{\alpha - 1} e^{-\beta x}, \quad \mathbb{E}[X] = \frac{\alpha}{\beta}, \quad \text{Var}(X) = \frac{\alpha}{\beta^2}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="60" x2="250" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="30" y1="10" x2="30" y2="60" stroke="#94a3b8" stroke-width="1.2"/>
+          <path d="M 30 60 Q 60 12 100 24 Q 150 48 240 60" fill="none" stroke="#d97706" stroke-width="2"/>
+          <path d="M 30 60 Q 60 12 100 24 Q 150 48 240 60 Z" fill="#fef3c7" opacity="0.6"/>
+          <text x="80" y="20" fill="#b45309" font-size="9" font-weight="bold">Mode = (α - 1)/β</text>
+        </svg>
+        <div class="diagram-caption">Unimodal Right-Skewed Gamma Density Profile</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Waiting time for k=5 customer arrivals (rate lambda=2/min)</span>
+k_arrivals, rate = <span class="num">5</span>, <span class="num">2.0</span>
+gamma_dist = stats.gamma(a=k_arrivals, scale=<span class="num">1.0</span> / rate)
+mean_wait = gamma_dist.<span class="fn">mean</span>()  <span class="cm"># 5 / 2 = 2.5 minutes</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Conjugate Precision Prior:</strong> In Bayesian Gaussian modeling, the Gamma distribution is the conjugate prior for the inverse variance (precision $\tau = 1/\sigma^2$).</span>
+      </div>
+    </div>
+
+    <!-- BOX 21: Maximum Likelihood Estimation (MLE) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">21</span> Maximum Likelihood Estimation (MLE)</span>
+        <span class="card-tag">Parameter Estimation</span>
+      </div>
+      <p class="def-text"><strong>MLE</strong> finds the parameter vector $\hat{\theta}_{\text{MLE}}$ that maximizes the joint probability (likelihood) of observing the training dataset. In practice, we maximize the monotonic log-likelihood $\ell(\theta)$, converting probability products into numerically stable sums.</p>
+      <div class="formula-box">
+        $$\hat{\theta}_{\text{MLE}} = \arg\max_\theta \sum_{i=1}^N \log p(x_i \mid \theta) \quad \implies \quad 
+abla_\theta \ell(\hat{\theta}) = \mathbf{0}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 30 55 Q 140 5 250 55" fill="none" stroke="#2563eb" stroke-width="2.2"/>
+          <line x1="140" y1="18" x2="140" y2="60" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <circle cx="140" cy="18" r="4" fill="#1d4ed8"/>
+          <line x1="110" y1="18" x2="170" y2="18" stroke="#1d4ed8" stroke-width="1.8"/>
+          <text x="140" y="10" fill="#1e40af" font-size="9" font-weight="bold" text-anchor="middle">Peak: ∇ℓ(θ) = 0</text>
+          <text x="140" y="70" fill="#b91c1c" font-size="9.5" font-weight="bold" text-anchor="middle">θ̂_MLE</text>
+        </svg>
+        <div class="diagram-caption">Concave Log-Likelihood Curvature Maximization</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Analytical MLE for Gaussian parameters</span>
+data = np.<span class="fn">array</span>([<span class="num">2.1</span>, <span class="num">3.9</span>, <span class="num">4.2</span>, <span class="num">5.1</span>, <span class="num">6.8</span>])
+mu_mle = np.<span class="fn">mean</span>(data)                          <span class="cm"># 1/N * sum(x)</span>
+sigma2_mle = np.<span class="fn">mean</span>((data - mu_mle)**<span class="num">2</span>)        <span class="cm"># 1/N * sum((x-mu)^2) biased!</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Variance Bias:</strong> The MLE for Gaussian variance divides by $N$, not $N-1$: $\mathbb{E}[\hat{\sigma}^2_{\text{MLE}}] = \frac{N-1}{N}\sigma^2$. It underestimates true population variance in small samples.</span>
+      </div>
+    </div>
+
+    <!-- BOX 22: Maximum A Posteriori (MAP) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">22</span> Maximum A Posteriori (MAP)</span>
+        <span class="card-tag">Regularized Inference</span>
+      </div>
+      <p class="def-text"><strong>MAP estimation</strong> augments MLE by introducing a prior distribution $p(\theta)$ over parameters. It finds the mode of the posterior distribution. In machine learning, MAP estimation is mathematically equivalent to <strong>loss regularization</strong>.</p>
+      <div class="formula-box">
+        $$\hat{\theta}_{\text{MAP}} = \arg\max_\theta \big[ \log p(D \mid \theta) + \log p(\theta) \big] \iff \min_\theta \big[ \text{Loss}(\theta) + \lambda \Omega(\theta) \big]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Likelihood peak -->
+          <path d="M 60 55 Q 170 12 250 55" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="210" y="24" fill="#64748b" font-size="8">Likelihood</text>
+          <!-- Prior peak -->
+          <path d="M 30 55 Q 80 15 170 55" fill="none" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="65" y="24" fill="#7c3aed" font-size="8">Prior</text>
+          <!-- MAP Posterior Peak -->
+          <path d="M 45 55 Q 135 5 220 55" fill="none" stroke="#10b981" stroke-width="2.2"/>
+          <circle cx="135" cy="18" r="3.5" fill="#047857"/>
+          <text x="135" y="12" fill="#047857" font-size="8.5" font-weight="bold" text-anchor="middle">Posterior Mode (MAP)</text>
+        </svg>
+        <div class="diagram-caption">MAP Shift: Prior Pulls Likelihood Peak Inward</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Ridge Regression is MAP with Gaussian Prior θ ~ N(0, σ_0^2)</span>
+<span class="cm"># log p(θ) = -1/(2 σ_0^2) ||θ||_2^2 = -λ ||θ||_2^2</span>
+<span class="cm"># Lasso is MAP with Laplace Prior θ ~ Laplace(0, b) -> L1 norm</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Prior Shrinkage:</strong> As sample size $N \to \infty$, the likelihood term dominates the prior ($\mathcal{O}(N)$ vs $\mathcal{O}(1)$), causing $\hat{\theta}_{\text{MAP}} \to \hat{\theta}_{\text{MLE}}$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 23: Central Limit Theorem (CLT) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">23</span> Central Limit Theorem (CLT)</span>
+        <span class="card-tag">Limit Theorems</span>
+      </div>
+      <p class="def-text">Let $X_1, \dots, X_n$ be independent, identically distributed random variables from <em>any</em> arbitrary distribution with finite mean $\mu$ and variance $\sigma^2$. As sample size $n \to \infty$, the standardized sample mean converges in distribution to standard normal.</p>
+      <div class="formula-box">
+        $$\sqrt{n}\left(\bar{X}_n - \mu\right) \xrightarrow{d} \mathcal{N}(0, \sigma^2) \iff \bar{X}_n \sim \mathcal{N}\left(\mu, \frac{\sigma^2}{n}\right) \text{ as } n \to \infty$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Step 1: Uniform dice -->
+          <g transform="translate(10, 5)">
+            <rect x="5" y="20" width="60" height="35" fill="#f1f5f9" stroke="#94a3b8"/>
+            <text x="35" y="68" fill="#475569" font-size="8" text-anchor="middle">n=1 (Flat)</text>
+          </g>
+          <path d="M 80 37 L 105 37" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <!-- Step 2: Triangular -->
+          <g transform="translate(105, 5)">
+            <polygon points="10,55 40,20 70,55" fill="#dbeafe" stroke="#3b82f6"/>
+            <text x="40" y="68" fill="#1d4ed8" font-size="8" text-anchor="middle">n=2 (Triangle)</text>
+          </g>
+          <path d="M 180 37 L 205 37" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <!-- Step 3: Gaussian -->
+          <g transform="translate(200, 5)">
+            <path d="M 5 55 Q 35 15 65 55" fill="#d1fae5" stroke="#10b981" stroke-width="2"/>
+            <text x="35" y="68" fill="#047857" font-size="8" font-weight="bold" text-anchor="middle">n=30 (Gaussian)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Emergence of Gaussian Bell Curve from Sum of Uniforms</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Empirical CLT verification on heavily skewed Exponential data</span>
+exp_samples = np.random.<span class="fn">exponential</span>(scale=<span class="num">2.0</span>, size=(<span class="num">10_000</span>, <span class="num">50</span>))
+sample_means = exp_samples.<span class="fn">mean</span>(axis=<span class="num">1</span>)  <span class="cm"># n=50 sample means</span>
+<span class="cm"># sample_means is normally distributed: N(2.0, 4.0/50 = 0.08)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Finite Variance Requirement:</strong> CLT strictly requires finite variance ($\sigma^2 < \infty$). Heavy-tailed distributions like Cauchy or Pareto with $\alpha \le 2$ DO NOT obey the classical CLT; sums converge to Stable Paretian distributions.</span>
+      </div>
+    </div>
+
+    <!-- BOX 24: Law of Large Numbers (LLN) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">24</span> Law of Large Numbers (LLN)</span>
+        <span class="card-tag">Limit Theorems</span>
+      </div>
+      <p class="def-text">The <strong>Law of Large Numbers</strong> guarantees that the empirical sample mean $\bar{X}_n$ converges to the true population expectation $\mu$ as sample size $n \to \infty$. Weak LLN establishes convergence in probability; Strong LLN establishes almost sure convergence.</p>
+      <div class="formula-box">
+        $$\text{Weak LLN: } \lim_{n\to\infty} P(|\bar{X}_n - \mu| \ge \epsilon) = 0 \quad \Big| \quad \text{Strong LLN: } P\left(\lim_{n\to\infty} \bar{X}_n = \mu\right) = 1$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="38" x2="260" y2="38" stroke="#10b981" stroke-width="1.8" stroke-dasharray="3,3"/>
+          <text x="265" y="41" fill="#047857" font-size="9" font-weight="bold">μ</text>
+          <!-- Converging trajectory -->
+          <path d="M 25 15 L 45 60 L 70 20 L 95 50 L 125 30 L 160 42 L 200 36 L 250 38" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+          <text x="50" y="15" fill="#1d4ed8" font-size="8">Early fluctuations</text>
+          <text x="200" y="28" fill="#1d4ed8" font-size="8">Convergence</text>
+        </svg>
+        <div class="diagram-caption">Sample Average Trajectory Flattening to Expectation μ</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Monte Carlo π estimation via Law of Large Numbers</span>
+n_pts = <span class="num">1_000_000</span>
+x = np.random.<span class="fn">uniform</span>(-<span class="num">1</span>, <span class="num">1</span>, n_pts)
+y = np.random.<span class="fn">uniform</span>(-<span class="num">1</span>, <span class="num">1</span>, n_pts)
+in_circle = (x**<span class="num">2</span> + y**<span class="num">2</span>) <= <span class="num">1.0</span>
+pi_estimate = <span class="num">4.0</span> * np.<span class="fn">mean</span>(in_circle)  <span class="cm"># -> 3.14159...</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gambler's Fallacy:</strong> LLN does NOT compensate for past anomalies with opposite streaks. If a fair coin lands Heads 10 times in a row, the 11th toss is still exactly $P(H) = 0.5$. Convergence occurs by dilution, not compensation!</span>
+      </div>
+    </div>
+
+    <!-- BOX 25: SciPy Stats Architecture -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">25</span> SciPy Stats Workflow Architecture</span>
+        <span class="card-tag">Production API</span>
+      </div>
+      <p class="def-text"><code>scipy.stats</code> provides a unified, object-oriented probability engine. All continuous distributions inherit from <code>rv_continuous</code> and discrete from <code>rv_discrete</code>, sharing consistent functional methods for density, cumulative mass, and random sampling.</p>
+      <div class="formula-box">
+        $$\text{Core Methods: } \texttt{.pdf() / .pmf()}, \;\; \texttt{.cdf()}, \;\; \texttt{.ppf()}, \;\; \texttt{.rvs()}, \;\; \texttt{.fit()}, \;\; \texttt{.interval()}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="70" height="38" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="50" y="32" fill="#1e40af" font-size="9" font-weight="bold" text-anchor="middle">Input: x, q, p</text>
+          <text x="50" y="46" fill="#2563eb" font-size="8" text-anchor="middle">Values/Probs</text>
+
+          <path d="M 85 37 L 115 37" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="120" y="10" width="80" height="54" rx="5" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+          <text x="160" y="24" fill="#0f172a" font-size="8.5" font-weight="bold" text-anchor="middle">rv_frozen</text>
+          <text x="160" y="38" fill="#475569" font-size="8" text-anchor="middle">pdf / cdf / ppf</text>
+          <text x="160" y="52" fill="#475569" font-size="8" text-anchor="middle">rvs / fit</text>
+
+          <path d="M 200 37 L 225 37" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+
+          <rect x="230" y="18" width="45" height="38" rx="4" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+          <text x="252" y="34" fill="#047857" font-size="9" font-weight="bold" text-anchor="middle">Result</text>
+          <text x="252" y="47" fill="#059669" font-size="7.5" text-anchor="middle">P or X</text>
+        </svg>
+        <div class="diagram-caption">Unified SciPy Object-Oriented Distribution Engine</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Frozen distribution pattern for high performance</span>
+dist = stats.norm(loc=<span class="num">50.0</span>, scale=<span class="num">5.0</span>)  <span class="cm"># Pre-calculates parameters</span>
+ci_95 = dist.<span class="fn">interval</span>(<span class="num">0.95</span>)             <span class="cm"># (40.20, 59.80)</span>
+mle_fit_params = stats.norm.<span class="fn">fit</span>(data)    <span class="cm"># Returns (mu_hat, sigma_hat)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Freezing Parameters:</strong> Instantiating `dist = stats.norm(loc=mu, scale=sigma)` freezes the parameters into a reusable object, avoiding repetitive shape parameter validation overhead across tight vectorized loops.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

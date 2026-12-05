@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-17: Data Preparation &amp; Preprocessing Reference Architecture</title>
+  
+  <!-- KaTeX for math formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #d97706;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #b45309;
+      --code-bg: #f4f4f5;
+      --tag-bg: #fef3c7;
+      --tag-color: #92400e;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #b45309, #d97706, #0891b2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #f59e0b;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #fef3c7;
+      color: #b45309;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #fde68a;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #b45309;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #1e293b !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 { -webkit-text-fill-color: #000 !important; color: #000 !important; }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #1e293b !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #b45309 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-17: Data Preparation &amp; Preprocessing Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 3: Data &amp; Features • Missing Data (MCAR/MAR/MNAR) • Outlier Detection • Scalers • Encodings • Scikit-Learn Leak-Free Pipelines</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 3: Data &amp; Features</span>
+      <span class="badge badge-code">Ref: CS-17</span>
+      <span class="badge badge-boxes">23 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+    <!-- Box 01 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Data Sources & Storage Formats</span>
+        <span class="card-tag">Storage Architecture</span>
+      </div>
+      <p class="def-text">Production ML systems ingest heterogeneous data formats across row-oriented (CSV, JSON, RDBMS) and columnar (Apache Parquet, ORC, Feather/Arrow) layouts. Columnar formats provide <strong>predicate pushdown</strong>, dictionary encoding, and snappy compression, cutting disk I/O and deserialization overhead by 10x over text files.</p>
+      <div class="formula-box">
+        $$\text{Compression Ratio} = \frac{\text{Size}_{\text{CSV}}}{\text{Size}_{\text{Parquet}}} \approx 4\times - 10\times; \quad \text{I/O Speedup} = \mathcal{O}\left(\frac{K_{\text{queried}}}{K_{\text{total}}}\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="10" width="115" height="55" rx="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="67" y="24" fill="#1e293b" font-size="10" font-weight="bold" text-anchor="middle">Row-Oriented (CSV)</text>
+  <rect x="18" y="30" width="99" height="12" rx="2" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="67" y="39" fill="#1e40af" font-size="8" text-anchor="middle">Row 1: [ID, Age, Income]</text>
+  <rect x="18" y="46" width="99" height="12" rx="2" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="67" y="55" fill="#1e40af" font-size="8" text-anchor="middle">Row 2: [ID, Age, Income]</text>
+  <rect x="155" y="10" width="115" height="55" rx="5" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="212" y="24" fill="#1e293b" font-size="10" font-weight="bold" text-anchor="middle">Columnar (Parquet)</text>
+  <rect x="163" y="30" width="31" height="30" rx="2" fill="#d1fae5" stroke="#6ee7b7"/>
+  <text x="178" y="47" fill="#065f46" font-size="8" text-anchor="middle">Col: ID</text>
+  <rect x="197" y="30" width="31" height="30" rx="2" fill="#d1fae5" stroke="#6ee7b7"/>
+  <text x="212" y="47" fill="#065f46" font-size="8" text-anchor="middle">Col: Age</text>
+  <rect x="231" y="30" width="31" height="30" rx="2" fill="#d1fae5" stroke="#6ee7b7"/>
+  <text x="246" y="47" fill="#065f46" font-size="8" text-anchor="middle">Income</text>
+</svg>
+        <div class="diagram-caption">Row-Oriented Sequential Scan vs Columnar Contiguous Vector Projection</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">import</span> pyarrow.parquet <span class="kw">as</span> pq
+<span class="cm"># Load only required columns via predicate pushdown</span>
+table = pq.<span class="fn">read_table</span>(<span class="str">'transactions.parquet'</span>, columns=[<span class="str">'user_id'</span>, <span class="str">'amount'</span>])
+df = table.<span class="fn">to_pandas</span>()</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Production Gotcha:</strong> Never use CSV for multi-gigabyte datasets in training pipelines. Parquet preserves exact dtypes (preventing int-to-float precision corruption) and loads 8-15x faster.</span></div>
+    </div>
+
+    <!-- Box 02 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Data Quality Dimensions</span>
+        <span class="card-tag">Audit Framework</span>
+      </div>
+      <p class="def-text">Data quality is evaluated across six rigorous operational dimensions: <strong>Completeness</strong> (missingness rates), <strong>Uniqueness</strong> (deduplication keys), <strong>Validity</strong> (schema and range constraints), <strong>Consistency</strong> (cross-table referential integrity), <strong>Timeliness</strong> (data latency), and <strong>Accuracy</strong> (ground truth alignment).</p>
+      <div class="formula-box">
+        $$\text{Completeness} = 1 - \frac{\sum \mathbb{I}(x_i = \text{null})}{N}; \quad \text{Uniqueness} = \frac{|\text{Unique Keys}|}{|\text{Total Rows}|}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <polygon points="140,8 195,22 195,58 140,72 85,58 85,22" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="140" y="24" fill="#92400e" font-size="8" font-weight="bold" text-anchor="middle">Validity</text>
+  <text x="180" y="36" fill="#92400e" font-size="8" font-weight="bold" text-anchor="middle">Complete</text>
+  <text x="180" y="52" fill="#92400e" font-size="8" font-weight="bold" text-anchor="middle">Unique</text>
+  <text x="140" y="64" fill="#92400e" font-size="8" font-weight="bold" text-anchor="middle">Timely</text>
+  <text x="100" y="52" fill="#92400e" font-size="8" font-weight="bold" text-anchor="middle">Consistent</text>
+  <text x="100" y="36" fill="#92400e" font-size="8" font-weight="bold" text-anchor="middle">Accurate</text>
+  <circle cx="140" cy="40" r="12" fill="#ffffff" stroke="#b45309" stroke-width="1.2"/>
+  <text x="140" y="43" fill="#b45309" font-size="8" font-weight="bold" text-anchor="middle">SLA</text>
+</svg>
+        <div class="diagram-caption">The 6 Core Dimensions of Enterprise Data Quality Assurance</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">import</span> pydantic <span class="kw">as</span> pyd
+<span class="kw">class</span> <span class="type">RecordSchema</span>(pyd.BaseModel):
+    user_id: <span class="type">int</span>
+    age: pyd.conint(ge=<span class="num">18</span>, le=<span class="num">110</span>) <span class="cm"># Validity check</span>
+    email: pyd.EmailStr            <span class="cm"># Format integrity</span></code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Best Practice:</strong> Enforce schema validation (e.g., Great Expectations, Pandera, Pydantic) at the raw ingestion boundary before downstream feature engineering begins.</span></div>
+    </div>
+
+    <!-- Box 03 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Missing Data Mechanisms</span>
+        <span class="card-tag">Rubin's Taxonomy</span>
+      </div>
+      <p class="def-text">Donald Rubin classified missingness into three distinct statistical mechanisms: <strong>MCAR</strong> (Missing Completely at Random, independent of observed and unobserved data), <strong>MAR</strong> (Missing at Random, missingness depends on observed features), and <strong>MNAR</strong> (Missing Not at Random, missingness depends on the unobserved missing value itself).</p>
+      <div class="formula-box">
+        $$\text{MCAR: } P(M|Y_{obs}, Y_{mis}) = P(M); \quad \text{MAR: } P(M|Y_{obs}, Y_{mis}) = P(M|Y_{obs})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="15" width="75" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="47" y="32" fill="#1e40af" font-size="9" font-weight="bold" text-anchor="middle">MCAR</text>
+  <text x="47" y="46" fill="#64748b" font-size="7.5" text-anchor="middle">Dropped Sensor</text>
+  <rect x="102" y="15" width="75" height="45" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <text x="139" y="32" fill="#92400e" font-size="9" font-weight="bold" text-anchor="middle">MAR</text>
+  <text x="139" y="46" fill="#64748b" font-size="7.5" text-anchor="middle">Income unrep. by Age</text>
+  <rect x="195" y="15" width="75" height="45" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+  <text x="232" y="32" fill="#b91c1c" font-size="9" font-weight="bold" text-anchor="middle">MNAR</text>
+  <text x="232" y="46" fill="#64748b" font-size="7.5" text-anchor="middle">High earners skip</text>
+</svg>
+        <div class="diagram-caption">Rubin Missingness Taxonomy: Independence vs Observed vs Unobserved Causality</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> scipy.stats <span class="kw">import</span> ttest_ind
+<span class="cm"># Test for MAR: does age differ when income is missing?</span>
+age_missing = df[df[<span class="str">'income'</span>].isna()][<span class="str">'age'</span>]
+age_present = df[df[<span class="str">'income'</span>].notna()][<span class="str">'age'</span>]
+t_stat, p_val = <span class="fn">ttest_ind</span>(age_missing, age_present) <span class="cm"># p &lt; 0.05 =&gt; MAR</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Critical Bias Alert:</strong> Dropping missing rows under MAR or MNAR biases your sample distribution, leading to skewed model parameters. Mean imputation under MNAR destroys variance.</span></div>
+    </div>
+
+    <!-- Box 04 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Missing Data — Dropping Strategies</span>
+        <span class="card-tag">Pruning Techniques</span>
+      </div>
+      <p class="def-text">Dropping nulls can be executed via <strong>Listwise Deletion</strong> (complete-case analysis: drops any row with nulls), <strong>Pairwise Deletion</strong> (drops nulls per bivariate calculation), or <strong>Column Pruning</strong> (dropping features where missingness exceeds an operational threshold, typically $30\% - 60\%$).</p>
+      <div class="formula-box">
+        $$\text{Keep Column if } \frac{\sum_{i=1}^N \mathbb{I}(x_{ij} 
+eq \text{null})}{N} \ge \tau_{\text{thresh}}$$ 
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="10" width="110" height="55" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+  <rect x="20" y="15" width="100" height="10" fill="#dcfce7" stroke="#86efac"/>
+  <rect x="20" y="28" width="100" height="10" fill="#fee2e2" stroke="#fca5a5"/>
+  <line x1="18" y1="33" x2="122" y2="33" stroke="#ef4444" stroke-width="1.5"/>
+  <rect x="20" y="41" width="100" height="10" fill="#dcfce7" stroke="#86efac"/>
+  <text x="70" y="60" fill="#475569" font-size="8" font-weight="bold" text-anchor="middle">Listwise Row Drop</text>
+  <rect x="155" y="10" width="110" height="55" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+  <rect x="160" y="15" width="28" height="40" fill="#dcfce7" stroke="#86efac"/>
+  <rect x="195" y="15" width="28" height="40" fill="#fee2e2" stroke="#fca5a5"/>
+  <line x1="209" y1="13" x2="209" y2="57" stroke="#ef4444" stroke-width="1.5"/>
+  <rect x="230" y="15" width="28" height="40" fill="#dcfce7" stroke="#86efac"/>
+  <text x="210" y="63" fill="#475569" font-size="8" font-weight="bold" text-anchor="middle">Column Threshold Drop</text>
+</svg>
+        <div class="diagram-caption">Complete Case Row Deletion vs Column Missingness Threshold Pruning</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="cm"># Drop columns with &gt;40% missingness; drop rows with &gt;2 missing features</span>
+df_clean = df.<span class="fn">dropna</span>(axis=<span class="num">1</span>, thresh=<span class="fn">int</span>(<span class="num">0.6</span> * <span class="fn">len</span>(df)))
+df_clean = df_clean.<span class="fn">dropna</span>(axis=<span class="num">0</span>, thresh=df_clean.shape[<span class="num">1</span>] - <span class="num">2</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Sample Reduction Danger:</strong> In high-dimensional datasets ($D &gt; 50$), listwise deletion can discard over $90\%$ of rows even if individual feature missingness is under $5\%$.</span></div>
+    </div>
+
+    <!-- Box 05 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Missing Data — Imputation Algorithms</span>
+        <span class="card-tag">Statistical Imputation</span>
+      </div>
+      <p class="def-text">Imputation replaces missing entries using univariate statistics (mean, median, mode) or multivariate algorithms. <strong>KNNImputer</strong> computes Euclidean distance across observed coordinates to average neighbors. <strong>IterativeImputer (MICE)</strong> models each feature as a function of all other features in round-robin regression loops.</p>
+      <div class="formula-box">
+        $$\hat{x}_{ij} = \sum_{k \in \mathcal{N}_K(i)} w_k x_{kj}, \quad w_k = \frac{1/d(x_i, x_k)}{\sum 1/d(x_i, x_k)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="50" cy="40" r="16" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="50" y="44" fill="#b91c1c" font-size="9" font-weight="bold" text-anchor="middle">NaN</text>
+  <circle cx="110" cy="20" r="10" fill="#eff6ff" stroke="#3b82f6"/>
+  <circle cx="120" cy="55" r="10" fill="#eff6ff" stroke="#3b82f6"/>
+  <circle cx="95" cy="45" r="10" fill="#eff6ff" stroke="#3b82f6"/>
+  <path d="M 66 38 L 85 43" stroke="#64748b" stroke-dasharray="2,2"/>
+  <path d="M 64 30 L 100 23" stroke="#64748b" stroke-dasharray="2,2"/>
+  <path d="M 64 48 L 110 54" stroke="#64748b" stroke-dasharray="2,2"/>
+  <text x="140" y="43" fill="#64748b" font-size="12" font-weight="bold">→</text>
+  <rect x="175" y="20" width="90" height="38" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="220" y="36" fill="#065f46" font-size="8.5" font-weight="bold" text-anchor="middle">Weighted Average</text>
+  <text x="220" y="49" fill="#047857" font-size="8" text-anchor="middle">KNN Imputed Value</text>
+</svg>
+        <div class="diagram-caption">KNN Imputer: Spatial Coordinate Distance Weighting Across Observed Features</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.impute <span class="kw">import</span> KNNImputer
+imputer = <span class="fn">KNNImputer</span>(n_neighbors=<span class="num">5</span>, weights=<span class="str">'distance'</span>)
+X_imputed = imputer.<span class="fn">fit_transform</span>(X_train)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Computational Complexity:</strong> KNNImputer scales as $\mathcal{O}(N^2 \cdot D)$. For large-scale data ($N &gt; 100k$), use HistGradientBoosting native missing support or SimpleImputer.</span></div>
+    </div>
+
+    <!-- Box 06 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Missing Data — Missingness Indicators</span>
+        <span class="card-tag">Signal Preservation</span>
+      </div>
+      <p class="def-text">When data is MNAR, the fact that a value is missing is itself a powerful predictive signal. <strong>MissingIndicator</strong> generates auxiliary binary columns ($m_{ij} \in \{0, 1\}$) indicating whether the original entry was null, allowing downstream estimators to exploit the missingness pattern alongside imputed values.</p>
+      <div class="formula-box">
+        $$m_{ij} = \begin{cases} 1 & \text{if } x_{ij} = \text{null} \\ 0 & \text{otherwise} \end{cases}; \quad \mathbf{x}_{i, \text{aug}} = [\hat{x}_{ij} \;\|\; m_{ij}]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="85" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="57" y="28" fill="#1e40af" font-size="8.5" font-weight="bold" text-anchor="middle">Income Col</text>
+  <text x="57" y="41" fill="#475569" font-size="8" text-anchor="middle">Row 1: $75,000</text>
+  <text x="57" y="52" fill="#ef4444" font-size="8" font-weight="bold" text-anchor="middle">Row 2: NaN</text>
+  <path d="M 105 37 L 130 37" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="135" y="15" width="65" height="45" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="167" y="28" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">Imputed</text>
+  <text x="167" y="41" fill="#334155" font-size="8" text-anchor="middle">$75,000</text>
+  <text x="167" y="52" fill="#059669" font-size="8" text-anchor="middle">$62,000*</text>
+  <rect x="205" y="15" width="65" height="45" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <text x="237" y="28" fill="#92400e" font-size="8" font-weight="bold" text-anchor="middle">is_missing</text>
+  <text x="237" y="41" fill="#334155" font-size="8" text-anchor="middle">0</text>
+  <text x="237" y="52" fill="#b45309" font-size="8" font-weight="bold" text-anchor="middle">1</text>
+</svg>
+        <div class="diagram-caption">Feature Matrix Expansion: Imputed Value Vector + Binary Missingness Indicator</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.impute <span class="kw">import</span> SimpleImputer
+<span class="cm"># Automatically appends indicator binary columns for every null feature</span>
+imputer = <span class="fn">SimpleImputer</span>(strategy=<span class="str">'median'</span>, add_indicator=<span class="kw">True</span>)
+X_trans = imputer.<span class="fn">fit_transform</span>(X_train)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Tree-Model Synergy:</strong> In credit scoring and medical triage, missing entries correlate heavily with default or high risk. Adding indicator flags gives linear models and neural nets the missingness context that tree models learn naturally.</span></div>
+    </div>
+
+    <!-- Box 07 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Outlier Detection: IQR & Isolation Forest</span>
+        <span class="card-tag">Anomaly Identification</span>
+      </div>
+      <p class="def-text">Univariate outliers are identified via Tukey fences ($[Q_1 - 1.5\times\text{IQR},\, Q_3 + 1.5\times\text{IQR}]$) or Z-scores ($|z| &gt; 3$). Multivariate outliers use <strong>Isolation Forest</strong>, which isolates anomalies via random recursive binary feature partitions; anomalies require significantly shorter tree path lengths $h(x)$.</p>
+      <div class="formula-box">
+        $$\text{IQR} = Q_3 - Q_1; \quad s(x, n) = 2^{-\frac{\mathbb{E}(h(x))}{c(n)}}, \quad c(n) = 2\ln(n-1) + 0.577 - \frac{2(n-1)}{n}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <line x1="20" y1="38" x2="260" y2="38" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="70" y="23" width="120" height="30" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <line x1="125" y1="23" x2="125" y2="53" stroke="#1d4ed8" stroke-width="2"/>
+  <line x1="35" y1="30" x2="35" y2="46" stroke="#3b82f6" stroke-width="1.5"/>
+  <line x1="35" y1="38" x2="70" y2="38" stroke="#3b82f6" stroke-width="1.5"/>
+  <line x1="225" y1="30" x2="225" y2="46" stroke="#3b82f6" stroke-width="1.5"/>
+  <line x1="190" y1="38" x2="225" y2="38" stroke="#3b82f6" stroke-width="1.5"/>
+  <circle cx="248" cy="38" r="4" fill="#ef4444"/>
+  <circle cx="258" cy="38" r="4" fill="#ef4444"/>
+  <text x="250" y="20" fill="#b91c1c" font-size="8" font-weight="bold" text-anchor="middle">Outliers</text>
+  <text x="125" y="63" fill="#1e40af" font-size="8" text-anchor="middle">Median</text>
+  <text x="70" y="63" fill="#64748b" font-size="7.5" text-anchor="middle">Q1</text>
+  <text x="190" y="63" fill="#64748b" font-size="7.5" text-anchor="middle">Q3</text>
+</svg>
+        <div class="diagram-caption">Tukey 1.5x IQR Fences and Extreme Outlier Rejection Thresholds</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.ensemble <span class="kw">import</span> IsolationForest
+iso = <span class="fn">IsolationForest</span>(contamination=<span class="num">0.02</span>, random_state=<span class="num">42</span>)
+outlier_mask = iso.<span class="fn">fit_predict</span>(X) == -<span class="num">1</span> <span class="cm"># -1 indicates anomaly</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Z-Score Trap:</strong> Do not use Z-scores ($|z| &gt; 3$) on skewed non-Gaussian distributions. The mean and variance themselves are corrupted by the outliers. Use IQR or Median Absolute Deviation (MAD).</span></div>
+    </div>
+
+    <!-- Box 08 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Outlier Remediation Strategies</span>
+        <span class="card-tag">Mitigation Patterns</span>
+      </div>
+      <p class="def-text">Handling detected anomalies involves four fundamental strategies: <strong>Trimming</strong> (hard row deletion), <strong>Capping/Winsorization</strong> (re-clamping extreme values to specified quantile thresholds), <strong>Mathematical Transformation</strong> (log/power compression), or using <strong>Robust Estimators</strong> (Huber Loss, RANSAC).</p>
+      <div class="formula-box">
+        $$\mathcal{L}_{\delta}(r) = \begin{cases} \frac{1}{2} r^2 & \text{for } |r| \le \delta \\ \delta(|r| - \frac{1}{2}\delta) & \text{otherwise} \end{cases}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 20 60 Q 60 55 100 20 T 140 60" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="60" y="35" fill="#b91c1c" font-size="8" font-weight="bold">Raw Extremes</text>
+  <path d="M 150 37 L 175 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M 185 60 Q 210 55 230 30 L 260 30 L 260 60" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <line x1="230" y1="15" x2="230" y2="65" stroke="#059669" stroke-dasharray="2,2"/>
+  <text x="235" y="24" fill="#065f46" font-size="8" font-weight="bold">Capped Cap</text>
+</svg>
+        <div class="diagram-caption">Continuous Outlier Tail Capping (Winsorization) vs Unbounded Variance Explosion</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="cm"># Vectorized clipping to robust percentile boundaries</span>
+lower, upper = np.<span class="fn">percentile</span>(X_train, [<span class="num">1</span>, <span class="num">99</span>])
+X_clipped = np.<span class="fn">clip</span>(X_train, lower, upper)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>When to Keep Outliers:</strong> In fraud detection, cyber security, and rare disease diagnosis, outliers are the target events! Never trim or cap features without validating target association.</span></div>
+    </div>
+
+    <!-- Box 09 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Winsorization & Truncation</span>
+        <span class="card-tag">Tail Compression</span>
+      </div>
+      <p class="def-text">Winsorization replaces values beyond defined percentiles ($p_{low}, p_{high}$) with the percentile boundaries themselves. Unlike truncation (which shrinks sample size $N$), Winsorization preserves total degrees of freedom while limiting the leverage of extreme leverage points in regression.</p>
+      <div class="formula-box">
+        $$x_{\text{win}} = \min(\max(x, Q(p_{\text{low}})), Q(p_{\text{high}}))$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 15 55 C 60 55, 90 10, 140 10 C 190 10, 220 55, 265 55" fill="none" stroke="#64748b" stroke-width="1.5"/>
+  <line x1="45" y1="15" x2="45" y2="60" stroke="#d97706" stroke-width="1.5" stroke-dasharray="2,2"/>
+  <line x1="235" y1="15" x2="235" y2="60" stroke="#d97706" stroke-width="1.5" stroke-dasharray="2,2"/>
+  <text x="45" y="68" fill="#b45309" font-size="8" font-weight="bold" text-anchor="middle">5th Pct</text>
+  <text x="235" y="68" fill="#b45309" font-size="8" font-weight="bold" text-anchor="middle">95th Pct</text>
+  <rect x="15" y="48" width="30" height="8" rx="2" fill="#fde68a" stroke="#d97706"/>
+  <rect x="235" y="48" width="30" height="8" rx="2" fill="#fde68a" stroke="#d97706"/>
+</svg>
+        <div class="diagram-caption">Two-Tailed Winsorization: Squashing Tail Masses into Discrete Percentile Clamps</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> scipy.stats <span class="kw">import</span> mstats
+<span class="cm"># Winsorize bottom 5% and top 5% of distribution</span>
+winsorized_data = mstats.<span class="fn">winsorize</span>(df[<span class="str">'val'</span>], limits=[<span class="num">0.05</span>, <span class="num">0.05</span>])</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Test Leakage Trap:</strong> Compute the winsorization limits $Q(p_{\text{low}})$ and $Q(p_{\text{high}})$ strictly on the training fold. Applying full-dataset limits to test sets leaks distribution scale.</span></div>
+    </div>
+
+    <!-- Box 10 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Skewness & Power Transforms</span>
+        <span class="card-tag">Variance Stabilization</span>
+      </div>
+      <p class="def-text">Heavy right-skewed features violate normality assumptions and compress dynamic range. <strong>Log Transformation</strong> ($\log(1+x)$) stabilizes exponential growth. <strong>Box-Cox</strong> optimizes parameter $\lambda$ for strictly positive values, while <strong>Yeo-Johnson</strong> supports positive, negative, and zero values.</p>
+      <div class="formula-box">
+        $$\psi_{\text{YJ}}(\lambda, x) = \begin{cases} ((x+1)^\lambda - 1)/\lambda & \text{if } \lambda 
+eq 0, x \ge 0 \\ \ln(x+1) & \text{if } \lambda = 0, x \ge 0 \end{cases}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 20 60 C 25 15, 50 15, 120 60" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="60" y="25" fill="#b91c1c" font-size="8" font-weight="bold">Right-Skewed</text>
+  <path d="M 130 38 L 155 38" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M 165 60 C 185 60, 195 18, 215 18 C 235 18, 245 60, 265 60" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="215" y="30" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">Gaussian Shape</text>
+</svg>
+        <div class="diagram-caption">Yeo-Johnson / Box-Cox Power Transformation to Symmetric Gaussian Distribution</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> PowerTransformer
+pt = <span class="fn">PowerTransformer</span>(method=<span class="str">'yeo-johnson'</span>, standardize=<span class="kw">True</span>)
+X_trans = pt.<span class="fn">fit_transform</span>(X_train)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Target Transformation:</strong> If predicting continuous long-tail targets (e.g., house prices, customer LTV), wrap your estimator in `TransformedTargetRegressor(regressor, func=np.log1p, inverse_func=np.expm1)`.</span></div>
+    </div>
+
+    <!-- Box 11 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Scaling — Min-Max Normalization</span>
+        <span class="card-tag">Range Bounding</span>
+      </div>
+      <p class="def-text">Min-Max scaling linearly projects continuous variables into a fixed interval (usually $[0, 1]$ or $[-1, 1]$). It is essential for algorithms sensitive to bounded input boundaries (e.g., neural networks with sigmoid/tanh activations, computer vision RGB tensors, and K-Nearest Neighbors).</p>
+      <div class="formula-box">
+        $$x' = \frac{x - x_{\min}}{x_{\max} - x_{\min}} \cdot (\text{max}_{\text{target}} - \text{min}_{\text{target}}) + \text{min}_{\text{target}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="20" width="100" height="25" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="70" y="36" fill="#1e40af" font-size="8.5" text-anchor="middle">Raw: [-150, +4500]</text>
+  <path d="M 130 32 L 155 32" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="165" y="20" width="95" height="25" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="212" y="36" fill="#065f46" font-size="8.5" font-weight="bold" text-anchor="middle">Scaled: [0.0, 1.0]</text>
+</svg>
+        <div class="diagram-caption">Linear Projection from Unbounded Range into Standardized [0, 1] Bounds</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> MinMaxScaler
+scaler = <span class="fn">MinMaxScaler</span>(feature_range=(<span class="num">0</span>, <span class="num">1</span>))
+X_scaled = scaler.<span class="fn">fit_transform</span>(X_train)
+X_test_scaled = scaler.<span class="fn">transform</span>(X_test) <span class="cm"># Transform only!</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Outlier Fragility:</strong> If an unseen test record exceeds $x_{\max}$, Min-Max outputs values $&gt; 1.0$, violating activation bounds. Furthermore, a single extreme outlier compresses all remaining data into a microscopic band.</span></div>
+    </div>
+
+    <!-- Box 12 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Scaling — Standardization (Z-Score)</span>
+        <span class="card-tag">Variance Normalization</span>
+      </div>
+      <p class="def-text">Standardization centers feature coordinates to mean $\mu = 0$ and scales variance to $\sigma = 1$. It preserves the original shape of the distribution and presence of outliers. It is universally required for regularized linear models (Ridge/Lasso), SVMs, Logistic Regression, and PCA.</p>
+      <div class="formula-box">
+        $$z = \frac{x - \mu}{\sigma}; \quad \mu = \frac{1}{N}\sum x_i, \quad \sigma = \sqrt{\frac{1}{N}\sum (x_i - \mu)^2}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 20 58 C 40 58, 50 25, 70 25 C 90 25, 100 58, 120 58" fill="none" stroke="#64748b" stroke-width="1.5"/>
+  <text x="70" y="20" fill="#64748b" font-size="8" text-anchor="middle">Raw (μ=520, σ=85)</text>
+  <path d="M 130 38 L 155 38" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M 165 58 C 185 58, 195 18, 215 18 C 235 18, 245 58, 265 58" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <line x1="215" y1="18" x2="215" y2="58" stroke="#1d4ed8" stroke-dasharray="2,2"/>
+  <text x="215" y="68" fill="#1e40af" font-size="8" font-weight="bold" text-anchor="middle">μ=0, σ=1</text>
+</svg>
+        <div class="diagram-caption">Zero-Centering and Unit-Variance Standardization Normalization</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> StandardScaler
+scaler = <span class="fn">StandardScaler</span>()
+X_train_std = scaler.<span class="fn">fit_transform</span>(X_train)
+X_test_std = scaler.<span class="fn">transform</span>(X_test)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Gradient Descent Stability:</strong> Unscaled features cause elliptical loss contours where gradients oscillate violently. Standardization creates isotropic spherical contours, allowing 10x faster convergence.</span></div>
+    </div>
+
+    <!-- Box 13 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Scaling — RobustScaler</span>
+        <span class="card-tag">Outlier Invariance</span>
+      </div>
+      <p class="def-text">StandardScaler computes sample mean and standard deviation, which are heavily distorted by extreme values. <strong>RobustScaler</strong> uses median and Interquartile Range (IQR = $Q_3 - Q_1$), guaranteeing that the scale estimation remains invariant to anomalies and long heavy tails.</p>
+      <div class="formula-box">
+        $$x_{\text{robust}} = \frac{x - \text{median}(x)}{\text{IQR}(x)} = \frac{x - Q_2(x)}{Q_3(x) - Q_1(x)}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="115" height="48" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+  <text x="72" y="30" fill="#b91c1c" font-size="8.5" font-weight="bold" text-anchor="middle">StandardScaler</text>
+  <text x="72" y="44" fill="#475569" font-size="7.5" text-anchor="middle">Outlier pulls mean: μ skewed</text>
+  <text x="72" y="55" fill="#475569" font-size="7.5" text-anchor="middle">σ explodes, normal data squashed</text>
+  <rect x="150" y="15" width="115" height="48" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="207" y="30" fill="#065f46" font-size="8.5" font-weight="bold" text-anchor="middle">RobustScaler</text>
+  <text x="207" y="44" fill="#475569" font-size="7.5" text-anchor="middle">Median invariant to outliers</text>
+  <text x="207" y="55" fill="#475569" font-size="7.5" text-anchor="middle">IQR captures true core spread</text>
+</svg>
+        <div class="diagram-caption">StandardScaler Variance Explosion vs RobustScaler Median/IQR Invariance</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> RobustScaler
+scaler = <span class="fn">RobustScaler</span>(with_centering=<span class="kw">True</span>, with_scaling=<span class="kw">True</span>)
+X_train_rob = scaler.<span class="fn">fit_transform</span>(X_train)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Default Choice for Noisy Data:</strong> In financial tick data, web logs, and ad CTR data where extreme spikes are authentic, always reach for RobustScaler over StandardScaler.</span></div>
+    </div>
+
+    <!-- Box 14 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Scaling — MaxAbsScaler & Normalizer</span>
+        <span class="card-tag">Sparse & Sample-Level Scaling</span>
+      </div>
+      <p class="def-text"><strong>MaxAbsScaler</strong> scales each feature by its maximum absolute value ($[-1, 1]$), never centering data ($x - \mu$), which preserves sparsity in large `scipy.sparse` matrices. In contrast, <strong>Normalizer</strong> rescales each *sample row* independently to unit norm ($L_1, L_2$, or $\max$), common in NLP embeddings.</p>
+      <div class="formula-box">
+        $$\text{MaxAbs: } x' = \frac{x}{\max |x|}; \quad \text{Normalizer } (L_2): \mathbf{x}' = \frac{\mathbf{x}}{\|\mathbf{x}\|_2} = \frac{\mathbf{x}}{\sqrt{\sum x_i^2}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="115" height="48" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="72" y="28" fill="#1e40af" font-size="8.5" font-weight="bold" text-anchor="middle">MaxAbsScaler (Column)</text>
+  <text x="72" y="42" fill="#475569" font-size="7.5" text-anchor="middle">Divides by max(|x|)</text>
+  <text x="72" y="54" fill="#1e40af" font-size="7.5" font-weight="bold" text-anchor="middle">Preserves 0s in Sparse CSR</text>
+  <rect x="150" y="15" width="115" height="48" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+  <text x="207" y="28" fill="#92400e" font-size="8.5" font-weight="bold" text-anchor="middle">Normalizer (Row-wise)</text>
+  <text x="207" y="42" fill="#475569" font-size="7.5" text-anchor="middle">Projects sample to unit sphere</text>
+  <text x="207" y="54" fill="#92400e" font-size="7.5" font-weight="bold" text-anchor="middle">Cosine similarity prep</text>
+</svg>
+        <div class="diagram-caption">Column-wise Sparse Matrix Scaling vs Row-wise Vector Norm Sphere Projection</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> MaxAbsScaler, Normalizer
+X_sparse_scaled = <span class="fn">MaxAbsScaler</span>().<span class="fn">fit_transform</span>(X_sparse) <span class="cm"># Remains CSR</span>
+X_unit_norm = <span class="fn">Normalizer</span>(norm=<span class="str">'l2'</span>).<span class="fn">fit_transform</span>(X_dense)</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Dense Memory Blowup:</strong> Calling `StandardScaler()` on a sparse TF-IDF matrix centers zeros, converting the entire sparse matrix into a massive dense array and triggering Out-Of-Memory (OOM) crashes.</span></div>
+    </div>
+
+    <!-- Box 15 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Categorical Encoding — One-Hot Encoding</span>
+        <span class="card-tag">Nominal Variables</span>
+      </div>
+      <p class="def-text">One-Hot Encoding expands categorical feature $C$ with $K$ unique levels into $K$ binary indicator features. For linear models, one column must be dropped (`drop='first'`) to eliminate multicollinearity (the <strong>dummy variable trap</strong>), whereas tree algorithms prefer full rank $K$ representations.</p>
+      <div class="formula-box">
+        $$x_{ik} = \mathbb{I}(c_i = k); \quad \sum_{k=1}^K x_{ik} = 1 \implies \text{Linear Dependency if intercept present}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="70" height="48" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+  <text x="50" y="28" fill="#1e293b" font-size="8.5" font-weight="bold" text-anchor="middle">Color</text>
+  <text x="50" y="42" fill="#ef4444" font-size="7.5" text-anchor="middle">Red</text>
+  <text x="50" y="55" fill="#3b82f6" font-size="7.5" text-anchor="middle">Blue</text>
+  <path d="M 95 38 L 120 38" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="125" y="15" width="140" height="48" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="145" y="28" fill="#1e40af" font-size="8" font-weight="bold">Is_Red</text>
+  <text x="185" y="28" fill="#1e40af" font-size="8" font-weight="bold">Is_Blue</text>
+  <text x="230" y="28" fill="#1e40af" font-size="8" font-weight="bold">Is_Grn</text>
+  <text x="155" y="42" fill="#334155" font-size="8">1</text><text x="195" y="42" fill="#334155" font-size="8">0</text><text x="240" y="42" fill="#334155" font-size="8">0</text>
+  <text x="155" y="55" fill="#334155" font-size="8">0</text><text x="195" y="55" fill="#334155" font-size="8">1</text><text x="240" y="55" fill="#334155" font-size="8">0</text>
+</svg>
+        <div class="diagram-caption">Low-Cardinality Categorical Feature Expanded into Binary Indicator Columns</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> OneHotEncoder
+ohe = <span class="fn">OneHotEncoder</span>(drop=<span class="str">'first'</span>, handle_unknown=<span class="str">'ignore'</span>, sparse_output=<span class="kw">False</span>)
+X_ohe = ohe.<span class="fn">fit_transform</span>(df[[<span class="str">'device'</span>, <span class="str">'browser'</span>]])</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>High Cardinality Curse:</strong> Never one-hot encode features with $K &gt; 100$ (e.g. zip codes, user IDs). It explodes feature dimensionality, degrades cache locality, and causes decision trees to become severely imbalanced.</span></div>
+    </div>
+
+    <!-- Box 16 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> Categorical Encoding — Ordinal & Integer</span>
+        <span class="card-tag">Ordered Classes</span>
+      </div>
+      <p class="def-text">Ordinal encoding maps discrete categories with intrinsic semantic hierarchy (e.g., Education: HighSchool &lt; Bachelors &lt; Masters &lt; PhD) to ordered integers ($0, 1, 2, 3$). Preserving monotonicity enables linear models and tree splits to leverage natural relational directionality.</p>
+      <div class="formula-box">
+        $$\text{Tier} = \{\text{Bronze}: 0, \; \text{Silver}: 1, \; \text{Gold}: 2, \; \text{Platinum}: 3\}; \quad y = f(w \cdot x_{\text{ord}})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="22" width="50" height="30" rx="3" fill="#fef3c7" stroke="#d97706"/>
+  <text x="45" y="40" fill="#92400e" font-size="8.5" font-weight="bold" text-anchor="middle">Low → 0</text>
+  <path d="M 75 37 L 95 37" stroke="#d97706" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+  <rect x="100" y="22" width="50" height="30" rx="3" fill="#fef3c7" stroke="#d97706"/>
+  <text x="125" y="40" fill="#92400e" font-size="8.5" font-weight="bold" text-anchor="middle">Med → 1</text>
+  <path d="M 155 37 L 175 37" stroke="#d97706" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+  <rect x="180" y="22" width="50" height="30" rx="3" fill="#fef3c7" stroke="#d97706"/>
+  <text x="205" y="40" fill="#92400e" font-size="8.5" font-weight="bold" text-anchor="middle">High → 2</text>
+</svg>
+        <div class="diagram-caption">Monotonic Integer Assignment Preserving Strict Domain Hierarchy</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> OrdinalEncoder
+tier_order = [[<span class="str">'Bronze'</span>, <span class="str">'Silver'</span>, <span class="str">'Gold'</span>, <span class="str">'Platinum'</span>]]
+encoder = <span class="fn">OrdinalEncoder</span>(categories=tier_order)
+df[<span class="str">'tier_encoded'</span>] = encoder.<span class="fn">fit_transform</span>(df[[<span class="str">'tier'</span>]])</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Nominal Distance Trap:</strong> Never use OrdinalEncoder on nominal non-ordered categories (e.g., Country: US=0, Germany=1, Japan=2). Linear models will assume Japan is "twice" Germany, corrupting regression weights.</span></div>
+    </div>
+
+    <!-- Box 17 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Categorical Encoding — Target Encoding</span>
+        <span class="card-tag">High-Cardinality Solutions</span>
+      </div>
+      <p class="def-text">Target (mean) encoding replaces categorical level $k$ with the expected value of target $y$ for that level. To prevent severe overfitting and target leakage on rare categories, <strong>Empirical Bayes Smoothing</strong> shrinks level averages toward the global target prior mean $\bar{y}$.</p>
+      <div class="formula-box">
+        $$\hat{S}_k = \lambda(n_k) \cdot \bar{y}_k + (1 - \lambda(n_k)) \cdot \bar{y}_{\text{global}}, \quad \lambda(n_k) = \frac{1}{1 + e^{-(n_k - m)/s}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="80" height="48" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="55" y="28" fill="#1e40af" font-size="8.5" font-weight="bold" text-anchor="middle">ZIP: 94102</text>
+  <text x="55" y="42" fill="#475569" font-size="7.5" text-anchor="middle">Count: n=1,200</text>
+  <text x="55" y="54" fill="#1e40af" font-size="7.5" text-anchor="middle">Local Mean: 0.82</text>
+  <path d="M 105 38 L 130 38" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="140" y="15" width="125" height="48" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="202" y="28" fill="#065f46" font-size="8.5" font-weight="bold" text-anchor="middle">Smoothed Target Score</text>
+  <text x="202" y="43" fill="#334155" font-size="8" text-anchor="middle">0.82*(0.99) + 0.15*(0.01)</text>
+  <text x="202" y="55" fill="#059669" font-size="8.5" font-weight="bold" text-anchor="middle">S = 0.813</text>
+</svg>
+        <div class="diagram-caption">M-Estimate Empirical Bayes Smoothing Weighting Local vs Global Prior Mean</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> TargetEncoder
+<span class="cm"># Built-in cross-fitting prevents target leakage</span>
+te = <span class="fn">TargetEncoder</span>(smooth=<span class="str">'auto'</span>, cv=<span class="num">5</span>)
+X_encoded = te.<span class="fn">fit_transform</span>(X_train[[<span class="str">'zip_code'</span>]], y_train)</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Catastrophic Target Leakage:</strong> Never calculate simple target averages across the entire dataset! Always calculate target encoding out-of-fold (OOF) within cross-validation, or use Scikit-Learn 1.3+ `TargetEncoder`.</span></div>
+    </div>
+
+    <!-- Box 18 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> Categorical Encoding — Feature Hashing</span>
+        <span class="card-tag">The Hashing Trick</span>
+      </div>
+      <p class="def-text">The <strong>Hashing Trick</strong> maps arbitrary high-cardinality string tokens into a fixed-size integer array using MurmurHash3 ($h(k) \pmod B$). It requires zero vocabulary lookup table in memory, supports unbounded streaming vocabularies, and bounds vector memory at cost of occasional hash collisions.</p>
+      <div class="formula-box">
+        $$j = h(s) \pmod B; \quad \mathbf{x}[j] += \xi(s), \quad \xi(s) \in \{-1, +1\}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="15" width="75" height="48" rx="4" fill="#f8fafc" stroke="#64748b"/>
+  <text x="47" y="28" fill="#1e293b" font-size="8" font-weight="bold" text-anchor="middle">Tokens</text>
+  <text x="47" y="42" fill="#475569" font-size="7.5" text-anchor="middle">"python"</text>
+  <text x="47" y="54" fill="#475569" font-size="7.5" text-anchor="middle">"ml_models"</text>
+  <path d="M 90 38 L 115 38" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="102" y="32" fill="#2563eb" font-size="7" font-weight="bold">h(x)%4</text>
+  <rect x="125" y="15" width="140" height="48" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+  <rect x="135" y="28" width="22" height="22" fill="#dbeafe" stroke="#93c5fd"/><text x="146" y="42" fill="#1e40af" font-size="8" text-anchor="middle">0</text>
+  <rect x="165" y="28" width="22" height="22" fill="#dbeafe" stroke="#93c5fd"/><text x="176" y="42" fill="#1e40af" font-size="8" text-anchor="middle">1</text>
+  <rect x="195" y="28" width="22" height="22" fill="#fee2e2" stroke="#ef4444"/><text x="206" y="42" fill="#b91c1c" font-size="8" font-weight="bold" text-anchor="middle">2*</text>
+  <rect x="225" y="28" width="22" height="22" fill="#dbeafe" stroke="#93c5fd"/><text x="236" y="42" fill="#1e40af" font-size="8" text-anchor="middle">3</text>
+</svg>
+        <div class="diagram-caption">Fixed Bucket Hash Projection: Bounded Space with Signed Collision Compensation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.feature_extraction <span class="kw">import</span> FeatureHasher
+hasher = <span class="fn">FeatureHasher</span>(n_features=<span class="num">2</span>**<span class="num">16</span>, input_type=<span class="str">'string'</span>)
+X_hashed = hasher.<span class="fn">transform</span>(df[<span class="str">'search_query'</span>].<span class="fn">apply</span>(<span class="kw">lambda</span> s: s.<span class="fn">split</span>()))</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Production Scale:</strong> In ad click-through prediction (e.g. Criteo dataset with millions of user/ad IDs), FeatureHasher is the industry standard to guarantee fixed RAM utilization.</span></div>
+    </div>
+
+    <!-- Box 19 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> Categorical Encoding — Binary & Base-N</span>
+        <span class="card-tag">Dimensionality Optimization</span>
+      </div>
+      <p class="def-text">Binary encoding converts categorical integers into binary digits, creating $\lceil \log_2 K \rceil$ columns instead of $K$ columns. It occupies the optimal trade-off between the excessive sparsity of One-Hot Encoding and the unnatural ordinal assumptions of Integer Encoding.</p>
+      <div class="formula-box">
+        $$K = 1000 \text{ levels} \implies \text{OHE}: 1000 \text{ cols}; \quad \text{Binary}: \lceil \log_2 1000 \rceil = 10 \text{ cols}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="70" height="48" rx="4" fill="#f8fafc" stroke="#64748b"/>
+  <text x="50" y="30" fill="#1e293b" font-size="8" font-weight="bold" text-anchor="middle">Level 5</text>
+  <text x="50" y="44" fill="#64748b" font-size="7.5" text-anchor="middle">(Ordinal = 5)</text>
+  <path d="M 95 38 L 120 38" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="130" y="15" width="135" height="48" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="197" y="28" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">Binary Bits (00000101)</text>
+  <rect x="145" y="35" width="22" height="20" fill="#d1fae5" stroke="#6ee7b7"/><text x="156" y="49" fill="#065f46" font-size="9" text-anchor="middle">1</text>
+  <rect x="175" y="35" width="22" height="20" fill="#d1fae5" stroke="#6ee7b7"/><text x="186" y="49" fill="#065f46" font-size="9" text-anchor="middle">0</text>
+  <rect x="205" y="35" width="22" height="20" fill="#d1fae5" stroke="#6ee7b7"/><text x="216" y="49" fill="#065f46" font-size="9" text-anchor="middle">1</text>
+</svg>
+        <div class="diagram-caption">Base-2 Binary Bit Vector Representation: Logarithmic Dimensionality Compression</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">import</span> category_encoders <span class="kw">as</span> ce
+encoder = ce.<span class="fn">BinaryEncoder</span>(cols=[<span class="str">'city_id'</span>])
+df_encoded = encoder.<span class="fn">fit_transform</span>(df)</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Memory Conservation:</strong> For a dataset with 5,000 distinct product categories, Binary Encoding requires only 13 features, preventing model bloat while avoiding hash collisions.</span></div>
+    </div>
+
+    <!-- Box 20 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">20</span> Data Splitting Strategies</span>
+        <span class="card-tag">Evaluation Hygiene</span>
+      </div>
+      <p class="def-text">Splitting strategy must mirror production deployment reality. <strong>Random Splitting</strong> is only valid for IID data. <strong>Stratified Splits</strong> preserve minority class proportions in classification. <strong>GroupKFold</strong> ensures distinct entity groups (e.g. patient IDs) never cross folds. <strong>TimeSeriesSplit</strong> uses forward-chaining rolling windows.</p>
+      <div class="formula-box">
+        $$\text{Stratified: } \frac{N_{y=1, \text{train}}}{N_{\text{train}}} = \frac{N_{y=1, \text{test}}}{N_{\text{test}}}; \quad \text{Temporal: } t_{\text{train}} &lt; t_{\text{val}} &lt; t_{\text{test}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="12" width="250" height="15" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="100" y="23" fill="#1e40af" font-size="7.5" font-weight="bold">Fold 1 Train [t0 - t3]</text>
+  <rect x="205" y="12" width="60" height="15" rx="2" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="235" y="23" fill="#065f46" font-size="7.5" font-weight="bold">Test [t4]</text>
+  <rect x="15" y="32" width="250" height="15" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="120" y="43" fill="#1e40af" font-size="7.5" font-weight="bold">Fold 2 Train [t0 - t4]</text>
+  <rect x="225" y="32" width="40" height="15" rx="2" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="245" y="43" fill="#065f46" font-size="7.5" font-weight="bold">Test [t5]</text>
+</svg>
+        <div class="diagram-caption">TimeSeriesSplit Rolling Forward-Chaining: Expanding Historical Window</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> StratifiedKFold, TimeSeriesSplit
+skf = <span class="fn">StratifiedKFold</span>(n_splits=<span class="num">5</span>, shuffle=<span class="kw">True</span>, random_state=<span class="num">42</span>)
+tscv = <span class="fn">TimeSeriesSplit</span>(n_splits=<span class="num">5</span>, max_train_size=<span class="kw">None</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Lookahead Leakage:</strong> Shuffling time series data with standard `train_test_split()` leaks future market dynamics into the training fold, yielding artificially flawless test metrics that collapse in live trading.</span></div>
+    </div>
+
+    <!-- Box 21 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">21</span> Data Leakage Prevention</span>
+        <span class="card-tag">Pipeline Security</span>
+      </div>
+      <p class="def-text">Data leakage occurs when information outside the training dataset influences model training. Types include <strong>Target Leakage</strong> (features populated after or alongside target occurrence) and <strong>Train-Test Contamination</strong> (fitting imputers, scalers, or encoders on the full dataset before splitting).</p>
+      <div class="formula-box">
+        $$\text{Leakage Violation: } \hat{\mu} = f(\mathcal{D}_{\text{train}} \cup \mathcal{D}_{\text{test}}); \quad \text{Rigorous: } \hat{\mu} = f(\mathcal{D}_{\text{train}})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="15" y="15" width="110" height="48" rx="4" fill="#fee2e2" stroke="#ef4444" stroke-width="1.2"/>
+  <text x="70" y="28" fill="#b91c1c" font-size="8.5" font-weight="bold" text-anchor="middle">Toxic Leakage Path</text>
+  <text x="70" y="42" fill="#475569" font-size="7.5" text-anchor="middle">Scaler.fit(Full_Data)</text>
+  <text x="70" y="54" fill="#b91c1c" font-size="7.5" font-weight="bold" text-anchor="middle">Test stats contaminate train</text>
+  <rect x="155" y="15" width="110" height="48" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="210" y="28" fill="#065f46" font-size="8.5" font-weight="bold" text-anchor="middle">Safe Isolated Pipeline</text>
+  <text x="210" y="42" fill="#475569" font-size="7.5" text-anchor="middle">Scaler.fit(X_train)</text>
+  <text x="210" y="54" fill="#065f46" font-size="7.5" font-weight="bold" text-anchor="middle">Scaler.transform(X_test)</text>
+</svg>
+        <div class="diagram-caption">Toxic Full-Dataset Fit Contamination vs Strict Train-Fold Parameter Isolation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="cm"># The Golden Rule of Preprocessing:</span>
+scaler.<span class="fn">fit</span>(X_train)                  <span class="cm"># Compute mu &amp; sigma on train only</span>
+X_train_s = scaler.<span class="fn">transform</span>(X_train)
+X_test_s  = scaler.<span class="fn">transform</span>(X_test) <span class="cm"># Apply train statistics to test!</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>CV Leakage Trap:</strong> Running SMOTE oversampling or PCA dimensionality reduction before cross-validation folds leaks validation response vectors into training folds! Always encapsulate preprocessing inside Scikit-Learn `Pipeline`.</span></div>
+    </div>
+
+    <!-- Box 22 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">22</span> Scikit-Learn Pipelines & ColumnTransformer</span>
+        <span class="card-tag">Architecture Orchestration</span>
+      </div>
+      <p class="def-text">Production ML systems bundle heterogeneous data transformations using <strong>ColumnTransformer</strong> and <strong>Pipeline</strong>. Numerical columns receive imputation + robust scaling; categorical columns receive missing indicators + one-hot encoding. Pipeline guarantees zero cross-fold leakage during grid search.</p>
+      <div class="formula-box">
+        $$\mathcal{T}_{\text{full}}(\mathbf{X}) = \mathcal{T}_{\text{num}}(\mathbf{X}_{\text{num}}) \;\oplus\; \mathcal{T}_{\text{cat}}(\mathbf{X}_{\text{cat}})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="22" width="60" height="32" rx="3" fill="#f8fafc" stroke="#64748b"/>
+  <text x="40" y="41" fill="#1e293b" font-size="8" font-weight="bold" text-anchor="middle">Raw Data</text>
+  <path d="M 72 30 L 95 20" stroke="#3b82f6" stroke-width="1.5"/>
+  <path d="M 72 45 L 95 55" stroke="#d97706" stroke-width="1.5"/>
+  <rect x="100" y="8" width="95" height="24" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="147" y="23" fill="#1e40af" font-size="7.5" text-anchor="middle">Num: Median + RobustScale</text>
+  <rect x="100" y="43" width="95" height="24" rx="3" fill="#fef3c7" stroke="#d97706"/>
+  <text x="147" y="58" fill="#92400e" font-size="7.5" text-anchor="middle">Cat: MostFreq + OneHot</text>
+  <path d="M 200 20 L 220 32" stroke="#3b82f6" stroke-width="1.5"/>
+  <path d="M 200 55 L 220 44" stroke="#d97706" stroke-width="1.5"/>
+  <rect x="225" y="24" width="48" height="28" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="249" y="41" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">Model</text>
+</svg>
+        <div class="diagram-caption">End-to-End ColumnTransformer Heterogeneous Branch Assembly DAG</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">from</span> sklearn.compose <span class="kw">import</span> ColumnTransformer
+<span class="kw">from</span> sklearn.pipeline <span class="kw">import</span> Pipeline
+
+num_pipe = <span class="fn">Pipeline</span>([(<span class="str">'imp'</span>, SimpleImputer(strategy=<span class="str">'median'</span>)), (<span class="str">'scl'</span>, RobustScaler())])
+cat_pipe = <span class="fn">Pipeline</span>([(<span class="str">'ohe'</span>, OneHotEncoder(handle_unknown=<span class="str">'ignore'</span>))])
+preprocessor = <span class="fn">ColumnTransformer</span>([(<span class="str">'num'</span>, num_pipe, num_cols), (<span class="str">'cat'</span>, cat_pipe, cat_cols)])
+full_model = <span class="fn">Pipeline</span>([(<span class="str">'prep'</span>, preprocessor), (<span class="str">'clf'</span>, LogisticRegression())])</code></pre>
+      </div>
+      <div class="callout callout-tip"><span>💡 <strong>Hyperparameter Tuning:</strong> With Pipeline, you can jointly tune preprocessing hyperparameters (e.g. <code>prep__num__imp__strategy: ["mean", "median"]</code>) and model regularization via <code>GridSearchCV</code>.</span></div>
+    </div>
+
+    <!-- Box 23 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">23</span> Production Preprocessing Architecture</span>
+        <span class="card-tag">Serving Best Practices</span>
+      </div>
+      <p class="def-text">Production preprocessing requires deterministic serialization, schema enforcement, and handling unseen inference drift. Use `joblib` for binary pipeline freezing, enforce categorical resilience with `handle_unknown='ignore'`, and monitor feature drift (PSI / KS-test) against training baseline statistics.</p>
+      <div class="formula-box">
+        $$\text{PSI} = \sum_{b=1}^B \left( P_{\text{prod}}(b) - P_{\text{train}}(b) \right) \times \ln\left( \frac{P_{\text{prod}}(b)}{P_{\text{train}}(b)} \right) &gt; 0.25 \implies \text{Severe Drift}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="15" width="55" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="37" y="32" fill="#1e40af" font-size="8" font-weight="bold" text-anchor="middle">Client JSON</text>
+  <text x="37" y="45" fill="#64748b" font-size="7" text-anchor="middle">Rest Payload</text>
+  <path d="M 68 37 L 85 37" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="88" y="15" width="60" height="45" rx="4" fill="#fef3c7" stroke="#d97706"/>
+  <text x="118" y="32" fill="#92400e" font-size="8" font-weight="bold" text-anchor="middle">Pydantic</text>
+  <text x="118" y="45" fill="#92400e" font-size="7" text-anchor="middle">Schema Gate</text>
+  <path d="M 151 37 L 168 37" stroke="#d97706" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+  <rect x="171" y="15" width="95" height="45" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="218" y="32" fill="#065f46" font-size="8" font-weight="bold" text-anchor="middle">joblib.load(pipeline)</text>
+  <text x="218" y="45" fill="#047857" font-size="7" text-anchor="middle">Atomic Transform+Infer</text>
+</svg>
+        <div class="diagram-caption">Production Serving Architecture: Validation Gate $\to$ Serialized Pipeline $\to$ Inference</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code><span class="kw">import</span> joblib
+<span class="cm"># Save complete fit pipeline containing all scalers and encoders</span>
+joblib.<span class="fn">dump</span>(full_model, <span class="str">'production_pipeline_v1.joblib'</span>)
+
+<span class="cm"># In production API worker:</span>
+pipeline = joblib.<span class="fn">load</span>(<span class="str">'production_pipeline_v1.joblib'</span>)
+predictions = pipeline.<span class="fn">predict</span>(new_raw_df)</code></pre>
+      </div>
+      <div class="callout callout-gotcha"><span>⚠️ <strong>Training-Serving Skew:</strong> Writing preprocessing logic in SQL/Spark for training and rewriting it in Python/Go for real-time serving inevitably causes subtle drift bugs. Serialize the identical pipeline object!</span></div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

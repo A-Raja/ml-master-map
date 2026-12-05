@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-22: Logistic Regression Reference Architecture</title>
+  <!-- KaTeX for crisp mathematical formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Base Surface Tokens - 100% Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #059669;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #047857;
+      --code-bg: #f8fafc;
+      --tag-bg: #ecfdf5;
+      --tag-color: #065f46;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #059669, #0d9488, #2563eb);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #059669;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #6ee7b7;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #ecfdf5;
+      color: #059669;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #a7f3d0;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #065f46;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #334155;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #059669; color: #fff; border-color: #059669; }
+
+    /* Syntax Highlighting */
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #94a3b8; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7c3aed; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #991b1b;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #065f46;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000000 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #059669 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#059669" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-22: Logistic Regression Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 4: Classical Machine Learning • Sigmoid Activation • Log-Odds &amp; Odds Ratios • Binary Cross-Entropy • Multi-Class (OvR &amp; Softmax) • Calibration</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 4: Classical ML</span>
+      <span class="badge badge-code">Ref: CS-22</span>
+      <span class="badge badge-boxes">12 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- 12 Content Cards Grid -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Sigmoid Function -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> The Sigmoid Activation Function</span>
+        <span class="card-tag">Mathematical Mapping</span>
+      </div>
+      <p class="def-text">
+        The <strong>standard logistic sigmoid function</strong> \(\sigma(z) = \frac{1}{1 + e^{-z}}\) monotonically squashes the unbounded real line \((-\infty, +\infty)\) into the open unit probability interval \((0, 1)\). It satisfies rotational point symmetry \(\sigma(-z) = 1 - \sigma(z)\). Its first-order derivative is remarkably computationally efficient: \(\frac{d\sigma}{dz} = \sigma(z)(1 - \sigma(z))\), which peaks at \(\sigma'(0) = 0.25\) and vanishes as \(|z| \to \infty\).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Axes -->
+          <line x1="20" y1="62" x2="260" y2="62" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="140" y1="10" x2="140" y2="65" stroke="#cbd5e1" stroke-width="1.2"/>
+          <!-- Asymptote markers -->
+          <line x1="20" y1="16" x2="260" y2="16" stroke="#94a3b8" stroke-dasharray="2 2"/>
+          <text x="262" y="19" font-size="7.5" fill="#64748b">1.0</text>
+          <text x="262" y="65" font-size="7.5" fill="#64748b">0.0</text>
+          <!-- Sigmoid S-curve -->
+          <path d="M 25 61 Q 110 61 140 39 T 255 17" fill="none" stroke="#059669" stroke-width="2.2"/>
+          <!-- Inflection Point -->
+          <circle cx="140" cy="39" r="3.5" fill="#d97706"/>
+          <text x="145" y="34" font-size="8" font-weight="bold" fill="#b45309">Inflection: \((0, 0.5)\)</text>
+          <text x="50" y="52" font-size="7.5" fill="#64748b">\(z \to -\infty, \sigma(z) \to 0\)</text>
+          <text x="200" y="28" font-size="7.5" fill="#64748b">\(z \to +\infty, \sigma(z) \to 1\)</text>
+        </svg>
+        <div class="diagram-caption">Monotonic Probability Squashing &amp; Asymptotes</div>
+      </div>
+      <div class="formula-box">
+        $$\sigma(z) = \frac{1}{1 + e^{-z}} = \frac{e^z}{1 + e^z}, \quad \frac{d\sigma(z)}{dz} = \sigma(z)\big(1 - \sigma(z)\big)$$
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">stable_sigmoid</span>(z):
+    <span class="cm"># Prevent exponential overflow when z is a large negative float</span>
+    <span class="kw">return</span> np.where(z &gt;= <span class="num">0</span>, <span class="num">1.0</span> / (<span class="num">1.0</span> + np.exp(-z)), np.exp(z) / (<span class="num">1.0</span> + np.exp(z)))</code></pre>
+      </div>
+    </div>
+
+    <!-- BOX 02: Logit / Log-odds -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Logit Function &amp; Log-Odds</span>
+        <span class="card-tag">Linear Link Model</span>
+      </div>
+      <p class="def-text">
+        The <strong>logit function</strong> is the mathematical inverse of the sigmoid: \(\text{logit}(p) = \ln\left(\frac{p}{1-p}\right)\). While the output probability \(p \in (0, 1)\) is non-linear with respect to features \(\mathbf{x}\), the model is fundamentally <strong>linear in the log-odds space</strong>: \(\ln\left(\frac{P(y=1|\mathbf{x})}{1 - P(y=1|\mathbf{x})}\right) = \mathbf{w}^T\mathbf{x} + b\). The odds ratio \(\frac{p}{1-p}\) measures the probability of an event occurring relative to it not occurring.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Mapping flow -->
+          <rect x="15" y="18" width="75" height="40" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="52" y="34" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Input Space</text>
+          <text x="52" y="48" font-size="8" fill="#64748b" text-anchor="middle">\(\mathbf{w}^T\mathbf{x} + b \in \mathbb{R}\)</text>
+
+          <path d="M 90 38 L 115 38" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="117" y="18" width="70" height="40" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="152" y="34" font-size="8.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">Odds Space</text>
+          <text x="152" y="48" font-size="8" fill="#64748b" text-anchor="middle">\(\frac{p}{1-p} \in (0, \infty)\)</text>
+
+          <path d="M 187 38 L 212 38" stroke="#8b5cf6" stroke-width="1.8" marker-end="url(#arrow-purple)"/>
+
+          <rect x="214" y="18" width="55" height="40" rx="3" fill="#ecfdf5" stroke="#059669" stroke-width="1.2"/>
+          <text x="241" y="34" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Probability</text>
+          <text x="241" y="48" font-size="8" fill="#047857" text-anchor="middle">\(p \in (0, 1)\)</text>
+        </svg>
+        <div class="diagram-caption">Domain Expansion &amp; Probability Mapping Topology</div>
+      </div>
+      <div class="formula-box">
+        $$\text{logit}(p) = \ln\left(\frac{p}{1 - p}\right) = w_0 + w_1 x_1 + \dots + w_D x_D = \mathbf{w}^T \mathbf{x}$$
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Conversion between Decision Score, Odds, and Probability</span>
+log_odds = model.decision_function(X_sample)
+odds = np.exp(log_odds)
+probs = odds / (<span class="num">1.0</span> + odds)  <span class="cm"># Identical to model.predict_proba</span></code></pre>
+      </div>
+    </div>
+
+    <!-- BOX 03: Odds Ratio & Parameter Interpretation -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Odds Ratio (\(\text{OR}\)) Interpretation</span>
+        <span class="card-tag">Inference &amp; Biostatistics</span>
+      </div>
+      <p class="def-text">
+        Exponentiating a model coefficient gives the <strong>Odds Ratio</strong>: \(\text{OR}_j = e^{w_j}\). It represents the multiplicative change in outcome odds for a 1-unit increase in predictor \(x_j\), holding all other covariates constant:
+        <br>• \(\text{OR}_j > 1 \implies\) Odds increase by \((e^{w_j} - 1) \times 100\%\).
+        <br>• \(\text{OR}_j = 1 \implies\) Predictor has zero statistical association with outcome.
+        <br>• \(\text{OR}_j < 1 \implies\) Odds decrease by \((1 - e^{w_j}) \times 100\%\).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Null reference vertical line OR = 1.0 -->
+          <line x1="120" y1="10" x2="120" y2="65" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <text x="120" y="8" font-size="7.5" fill="#64748b" text-anchor="middle">OR = 1.0 (No Effect)</text>
+          <!-- Feature 1: Elevated risk -->
+          <line x1="160" y1="24" x2="230" y2="24" stroke="#ef4444" stroke-width="1.5"/>
+          <circle cx="195" cy="24" r="3" fill="#ef4444"/>
+          <text x="35" y="27" font-size="8" font-weight="bold" fill="#1e293b">Feature A (Age)</text>
+          <text x="240" y="27" font-size="7.5" fill="#b91c1c">OR: 1.65 (CI: 1.4-1.9)</text>
+          <!-- Feature 2: Protective -->
+          <line x1="50" y1="48" x2="105" y2="48" stroke="#059669" stroke-width="1.5"/>
+          <circle cx="78" cy="48" r="3" fill="#059669"/>
+          <text x="35" y="51" font-size="8" font-weight="bold" fill="#1e293b">Feature B (Exercise)</text>
+          <text x="18" y="63" font-size="7.5" fill="#047857">OR: 0.62 (Protective)</text>
+        </svg>
+        <div class="diagram-caption">Odds Ratio Forest Plot with 95% Confidence Bounds</div>
+      </div>
+      <div class="formula-box">
+        $$\text{OR}_j = \frac{\text{Odds}(x_j + 1)}{\text{Odds}(x_j)} = \frac{e^{w_0 + w_j(x_j+1) + \dots}}{e^{w_0 + w_j x_j + \dots}} = e^{w_j}$$
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Interpretation Trap:</strong> Odds Ratios do NOT equate to Relative Risk (\(\text{RR}\)). When base prevalence is high (\(> 10\%\)), the Odds Ratio substantially exaggerates relative risk!</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Decision Boundary Mechanics -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Decision Boundary Mechanics</span>
+        <span class="card-tag">Hyperplane Geometry</span>
+      </div>
+      <p class="def-text">
+        Under default decision threshold \(\tau = 0.5\), the classifier predicts class 1 if \(P(y=1|\mathbf{x}) \ge 0.5 \iff \sigma(\mathbf{w}^T\mathbf{x} + b) \ge 0.5\). Because \(\sigma(0) = 0.5\), the decision boundary is precisely the linear hyperplane: \(\mathbf{w}^T\mathbf{x} + b = 0\). In 2D feature space, this represents a line: \(x_2 = -\frac{w_1}{w_2}x_1 - \frac{b}{w_2}\). Modifying \(\tau\) shifts the boundary parallel to its normal vector \(\mathbf{w}\).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- 2D Separating Line -->
+          <line x1="30" y1="65" x2="250" y2="15" stroke="#059669" stroke-width="2"/>
+          <text x="220" y="32" font-size="8" font-weight="bold" fill="#047857">\(\mathbf{w}^T\mathbf{x} + b = 0\)</text>
+          <!-- Normal vector arrow -->
+          <line x1="140" y1="40" x2="160" y2="15" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <text x="165" y="16" font-size="7.5" font-weight="bold" fill="#047857">Normal \(\mathbf{w}\)</text>
+          <!-- Class 1 points (positive side) -->
+          <circle cx="180" cy="18" r="3" fill="#2563eb"/><circle cx="210" cy="12" r="3" fill="#2563eb"/><circle cx="150" cy="22" r="3" fill="#2563eb"/>
+          <text x="190" y="10" font-size="7.5" fill="#1e40af" font-weight="bold">Class 1 (\(P \ge 0.5\))</text>
+          <!-- Class 0 points (negative side) -->
+          <circle cx="70" cy="55" r="3" fill="#ef4444"/><circle cx="95" cy="62" r="3" fill="#ef4444"/><circle cx="50" cy="45" r="3" fill="#ef4444"/>
+          <text x="60" y="70" font-size="7.5" fill="#b91c1c" font-weight="bold">Class 0 (\(P &lt; 0.5\))</text>
+        </svg>
+        <div class="diagram-caption">Linear Separating Hyperplane in 2D Feature Space</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Threshold Tuning for Asymmetric Business Costs</span>
+custom_threshold = <span class="num">0.30</span>  <span class="cm"># Prioritize High Recall for Fraud</span>
+probs = model.predict_proba(X_test)[:, <span class="num">1</span>]
+y_pred_custom = (probs &gt;= custom_threshold).astype(int)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Operational Tip:</strong> Threshold tuning does not retrain or alter model parameters; it simply shifts the operating point along the fixed ROC/PR curve.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Loss — Binary Cross-Entropy (Log-Loss) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Binary Cross-Entropy (Log-Loss)</span>
+        <span class="card-tag">Convex Optimization</span>
+      </div>
+      <p class="def-text">
+        Under Bernoulli likelihood \(P(y|x) = \hat{p}^y (1-\hat{p})^{1-y}\), taking the negative log-likelihood yields <strong>Binary Cross-Entropy (Log-Loss)</strong>: \(J(\mathbf{w}) = -\frac{1}{N} \sum_{i=1}^N \left[ y_i \ln \hat{p}_i + (1-y_i) \ln(1-\hat{p}_i) \right]\). Crucially, pairing cross-entropy with the sigmoid activation eliminates the non-convex local minima created by Mean Squared Error, guaranteeing a strictly convex loss surface with a unique global minimum.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Loss curve y=1: -log(p) -->
+          <path d="M 25 15 Q 60 40 250 62" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <text x="50" y="24" font-size="8" font-weight="bold" fill="#1e40af">When \(y = 1\): \(-\ln(\hat{p})\)</text>
+          <!-- Loss curve y=0: -log(1-p) -->
+          <path d="M 25 62 Q 215 40 250 15" fill="none" stroke="#ef4444" stroke-width="2"/>
+          <text x="180" y="24" font-size="8" font-weight="bold" fill="#b91c1c">When \(y = 0\): \(-\ln(1-\hat{p})\)</text>
+          <!-- Axis -->
+          <line x1="20" y1="65" x2="260" y2="65" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="25" y="73" font-size="7" fill="#64748b">\(\hat{p} = 0.0\)</text>
+          <text x="240" y="73" font-size="7" fill="#64748b">\(\hat{p} = 1.0\)</text>
+        </svg>
+        <div class="diagram-caption">Asymptotic Infinite Penalty for Confident Errors</div>
+      </div>
+      <div class="formula-box">
+        $$J(\mathbf{w}) = -\frac{1}{N} \sum_{i=1}^N \left[ y_i \ln(\hat{p}_i) + (1-y_i) \ln(1-\hat{p}_i) \right] \quad \text{where } \hat{p}_i = \sigma(\mathbf{w}^T \mathbf{x}_i)$$
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Floating-Point Hazard:</strong> If \(\hat{p} = 0\) when \(y=1\), \(\ln(0) \to -\infty\), producing fatal `NaN` errors. Production code must clip probabilities: `np.clip(p, 1e-15, 1 - 1e-15)`.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Optimization — MLE & Solvers -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Maximum Likelihood &amp; Solvers</span>
+        <span class="card-tag">Numerical Optimization</span>
+      </div>
+      <p class="def-text">
+        Unlike OLS regression, setting \(
+abla_{\mathbf{w}} J(\mathbf{w}) = \mathbf{0}\) yields a system of transcendental equations with <strong>no closed-form analytical solution</strong>. Parameters must be approximated iteratively via gradient methods. The gradient takes an intuitive residual form: \(
+abla_{\mathbf{w}} J = \frac{1}{N}\mathbf{X}^T(\hat{\mathbf{p}} - \mathbf{y})\). The second derivative Hessian matrix is \(\mathbf{H} = \frac{1}{N}\mathbf{X}^T \mathbf{S} \mathbf{X}\), where \(\mathbf{S} = \text{diag}(\hat{p}_i(1-\hat{p}_i))\).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Loss surface contours -->
+          <ellipse cx="140" cy="40" rx="100" ry="25" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>
+          <ellipse cx="140" cy="40" rx="60" ry="15" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>
+          <circle cx="140" cy="40" r="3" fill="#059669"/>
+          <text x="140" y="34" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Optimal \(\mathbf{w}^*\)</text>
+          <!-- Gradient descent stepping path -->
+          <path d="M 50 18 L 85 30 L 115 36 L 138 40" fill="none" stroke="#ef4444" stroke-width="1.8" marker-end="url(#arrow-red)"/>
+          <text x="75" y="16" font-size="7.5" fill="#b91c1c" font-weight="bold">Newton-Raphson Step</text>
+        </svg>
+        <div class="diagram-caption">Newton-Raphson Curvature Iteration on Convex Contours</div>
+      </div>
+      <div class="formula-box">
+        $$\mathbf{w}^{(t+1)} = \mathbf{w}^{(t)} - \mathbf{H}^{-1} 
+abla_{\mathbf{w}} J = \mathbf{w}^{(t)} - (\mathbf{X}^T \mathbf{S} \mathbf{X})^{-1} \mathbf{X}^T (\hat{\mathbf{p}} - \mathbf{y})$$
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Scikit-learn Solver Selection Architecture</span>
+<span class="cm"># 'lbfgs': Quasi-Newton, standard default for small/medium N</span>
+<span class="cm"># 'saga': Stochastic Average Gradient, fast for large N and sparse L1</span>
+<span class="cm"># 'liblinear': Coordinate descent, ideal for high-dimensional small datasets</span>
+model = LogisticRegression(solver=<span class="str">'lbfgs'</span>, max_iter=<span class="num">1000</span>)</code></pre>
+      </div>
+    </div>
+
+    <!-- BOX 07: Multi-class: One-vs-Rest (OvR) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Multi-class: One-vs-Rest (OvR)</span>
+        <span class="card-tag">Multi-Class Decomposition</span>
+      </div>
+      <p class="def-text">
+        <strong>One-vs-Rest (OvR)</strong>, or One-vs-All, deconstructs a \(K\)-class classification problem into \(K\) independent binary logistic models. For class \(k\), positive labels represent instances of class \(k\) while negative labels consolidate all remaining \(K-1\) classes. At inference time, the model evaluates all \(K\) classifiers and assigns the label with the highest decision value: \(\hat{y} = \arg\max_{k \in \{1,\dots,K\}} f_k(\mathbf{x})\).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Class A vs Rest -->
+          <circle cx="50" cy="25" r="14" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="50" y="28" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Class A</text>
+          <text x="50" y="52" font-size="7.5" fill="#64748b" text-anchor="middle">vs (B + C)</text>
+
+          <line x1="85" y1="38" x2="105" y2="38" stroke="#cbd5e1" stroke-width="1.2"/>
+
+          <!-- Class B vs Rest -->
+          <circle cx="140" cy="25" r="14" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="140" y="28" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Class B</text>
+          <text x="140" y="52" font-size="7.5" fill="#64748b" text-anchor="middle">vs (A + C)</text>
+
+          <line x1="175" y1="38" x2="195" y2="38" stroke="#cbd5e1" stroke-width="1.2"/>
+
+          <!-- Class C vs Rest -->
+          <circle cx="230" cy="25" r="14" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.5"/>
+          <text x="230" y="28" font-size="8.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">Class C</text>
+          <text x="230" y="52" font-size="7.5" fill="#64748b" text-anchor="middle">vs (A + B)</text>
+        </svg>
+        <div class="diagram-caption">K Independent Binary Boundary Decompositions</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> LogisticRegression
+
+ovr_clf = LogisticRegression(multi_class=<span class="str">'ovr'</span>, solver=<span class="str">'liblinear'</span>)
+ovr_clf.fit(X_train, y_train)
+<span class="cm"># ovr_clf.coef_ has shape (n_classes, n_features)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Uncalibrated Probabilities:</strong> Independent OvR binary outputs do not naturally sum to 1.0; dividing by \(\sum \hat{p}_k\) is a mathematical heuristic that distorts Bayesian calibration.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Multi-class: Softmax / Multinomial Regression -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Softmax / Multinomial Regression</span>
+        <span class="card-tag">Joint Optimization</span>
+      </div>
+      <p class="def-text">
+        <strong>Multinomial Logistic Regression</strong> (Softmax) models multi-class probabilities simultaneously through a shared categorical distribution. Each class \(k\) possesses its own weight vector \(\mathbf{w}_k\). Raw linear logits \(z_k = \mathbf{w}_k^T\mathbf{x}\) are converted into a calibrated probability distribution via the <strong>Softmax function</strong>: \(P(y=k|\mathbf{x}) = \frac{e^{z_k}}{\sum_{j=1}^K e^{z_j}}\). It natively optimizes categorical cross-entropy across all classes jointly.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Logits -->
+          <rect x="15" y="12" width="65" height="15" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="47" y="23" font-size="7.5" fill="#1e40af" text-anchor="middle">Logit \(z_1 = \mathbf{w}_1^T\mathbf{x}\)</text>
+          <rect x="15" y="30" width="65" height="15" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="47" y="41" font-size="7.5" fill="#1e40af" text-anchor="middle">Logit \(z_2 = \mathbf{w}_2^T\mathbf{x}\)</text>
+          <rect x="15" y="48" width="65" height="15" rx="2" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="47" y="59" font-size="7.5" fill="#1e40af" text-anchor="middle">Logit \(z_3 = \mathbf{w}_3^T\mathbf{x}\)</text>
+
+          <path d="M 85 38 L 110 38" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+
+          <!-- Softmax engine -->
+          <rect x="112" y="18" width="70" height="40" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="147" y="34" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Softmax</text>
+          <text x="147" y="47" font-size="7" fill="#047857" text-anchor="middle">\(\frac{e^{z_k}}{\sum e^{z_j}}\)</text>
+
+          <path d="M 185 38 L 210 38" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+
+          <!-- Probabilities -->
+          <rect x="212" y="18" width="55" height="40" rx="3" fill="#faf5ff" stroke="#8b5cf6"/>
+          <text x="239" y="33" font-size="8" font-weight="bold" fill="#6b21a8" text-anchor="middle">\(\sum p_k = 1.0\)</text>
+          <text x="239" y="46" font-size="7" fill="#7c3aed" text-anchor="middle">Calibrated</text>
+        </svg>
+        <div class="diagram-caption">Softmax Logit-to-Probability Normalization Architecture</div>
+      </div>
+      <div class="formula-box">
+        $$P(y = k | \mathbf{x}) = \frac{e^{\mathbf{w}_k^T \mathbf{x} + b_k}}{\sum_{j=1}^K e^{\mathbf{w}_j^T \mathbf{x} + b_j}}, \quad \mathcal{L} = -\sum_{k=1}^K y_k \ln\big(P(y = k | \mathbf{x})\big)$$
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">stable_softmax</span>(z):
+    shift_z = z - np.max(z, axis=-<span class="num">1</span>, keepdims=<span class="kw">True</span>)  <span class="cm"># Prevent exp overflow</span>
+    exps = np.exp(shift_z)
+    <span class="kw">return</span> exps / np.sum(exps, axis=-<span class="num">1</span>, keepdims=<span class="kw">True</span>)</code></pre>
+      </div>
+    </div>
+
+    <!-- BOX 09: Regularization (C = 1 / lambda) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Regularization Parameter (\(C = 1/\lambda\))</span>
+        <span class="card-tag">Structural Risk</span>
+      </div>
+      <p class="def-text">
+        Scikit-learn parameterizes logistic regularization via \(C\), the <strong>inverse of regularization strength</strong>: \(\min_{\mathbf{w}} C \cdot \mathcal{L}_{\text{BCE}}(\mathbf{w}) + \frac{1}{2}\|\mathbf{w}\|_2^2\). 
+        <br>• <strong>Small \(C\) (\(C \ll 1\))</strong>: High regularization (\(\lambda \to \infty\)); heavy shrinkage; flattens weights; prevents overfitting on noise.
+        <br>• <strong>Large \(C\) (\(C \gg 1\))</strong>: Minimal regularization (\(\lambda \to 0\)); model fits sample training labels aggressively; vulnerable to separation divergence.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Low C -->
+          <rect x="15" y="10" width="75" height="55" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="52" y="24" font-size="8.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Small \(C = 0.01\)</text>
+          <text x="52" y="38" font-size="7.5" fill="#475569" text-anchor="middle">Heavy Penalty</text>
+          <text x="52" y="52" font-size="7.5" fill="#2563eb" text-anchor="middle">\(\|\mathbf{w}\| \to 0\) (Smooth)</text>
+
+          <path d="M 95 38 L 115 38" stroke="#cbd5e1" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+
+          <!-- Medium C -->
+          <rect x="120" y="10" width="75" height="55" rx="3" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="157" y="24" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Balanced \(C = 1.0\)</text>
+          <text x="157" y="38" font-size="7.5" fill="#047857" text-anchor="middle">Standard Baseline</text>
+          <text x="157" y="52" font-size="7.5" fill="#065f46" text-anchor="middle">Optimal Generalization</text>
+
+          <path d="M 200 38 L 220 38" stroke="#cbd5e1" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+
+          <!-- High C -->
+          <rect x="225" y="10" width="50" height="55" rx="3" fill="#fee2e2" stroke="#ef4444"/>
+          <text x="250" y="24" font-size="8" font-weight="bold" fill="#b91c1c" text-anchor="middle">\(C = 100\)</text>
+          <text x="250" y="42" font-size="7" fill="#475569" text-anchor="middle">No Penalty</text>
+          <text x="250" y="54" font-size="7" fill="#ef4444" text-anchor="middle">Overfit</text>
+        </svg>
+        <div class="diagram-caption">Inverse Regularization Capacity Transition</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> LogisticRegressionCV
+
+clf = LogisticRegressionCV(Cs=np.logspace(-<span class="num">3</span>, <span class="num">2</span>, <span class="num">6</span>), cv=<span class="num">5</span>, penalty=<span class="str">'l2'</span>)
+clf.fit(X_train_scaled, y_train)
+print(f<span class="str">"Best inverse penalty C: {clf.C_[0]}"</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Inverted Intuition:</strong> Do not confuse \(C\) with \(\alpha\) or \(\lambda\). Setting `C=1000` is effectively unregularized OLS-style logistic regression!</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Assumptions & Failure Modes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Assumptions &amp; Failure Modes</span>
+        <span class="card-tag">Model Diagnostics</span>
+      </div>
+      <p class="def-text">
+        Key modeling assumptions include: (1) <strong>Linearity of log-odds</strong> (verified using Box-Tidwell transform test \(x \ln x\)), (2) <strong>Independence</strong> of observations, and (3) Absence of severe multicollinearity. The most lethal classical failure mode is <strong>Complete Separation</strong>: when a hyperplane cleanly separates all positive and negative samples, unregularized maximum likelihood causes coefficients to diverge to \(\pm \infty\) in an attempt to output probabilities of exactly 0 and 1.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Separation line -->
+          <line x1="140" y1="10" x2="140" y2="65" stroke="#ef4444" stroke-width="2" stroke-dasharray="3 3"/>
+          <text x="140" y="8" font-size="7" fill="#b91c1c" font-weight="bold" text-anchor="middle">Separating Line</text>
+          <!-- Perfect Zero Cluster -->
+          <circle cx="50" cy="30" r="3" fill="#ef4444"/><circle cx="70" cy="45" r="3" fill="#ef4444"/><circle cx="95" cy="25" r="3" fill="#ef4444"/>
+          <text x="70" y="60" font-size="7.5" fill="#b91c1c">Class 0</text>
+          <!-- Perfect One Cluster -->
+          <circle cx="185" cy="30" r="3" fill="#2563eb"/><circle cx="210" cy="45" r="3" fill="#2563eb"/><circle cx="235" cy="25" r="3" fill="#2563eb"/>
+          <text x="210" y="60" font-size="7.5" fill="#1e40af">Class 1</text>
+          <!-- Divergence warning -->
+          <text x="140" y="73" font-size="7.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">Complete Separation: \(\|\mathbf{w}\| \to \infty\)</text>
+        </svg>
+        <div class="diagram-caption">Quasi-Complete Separation Weight Explosion Trap</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Remedy for Separation:</strong> Always keep \(L_2\) regularization active (e.g. `C=1.0`), which adds a quadratic penalty that bounds weight magnitudes and guarantees convergence.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Evaluation Metrics (ROC-AUC vs PR-AUC) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Discrimination: ROC-AUC vs PR-AUC</span>
+        <span class="card-tag">Performance Geometry</span>
+      </div>
+      <p class="def-text">
+        Model discrimination is evaluated across all decision thresholds:
+        <br>• <strong>ROC Curve</strong>: True Positive Rate (\(\frac{\text{TP}}{\text{TP}+\text{FN}}\)) vs False Positive Rate (\(\frac{\text{FP}}{\text{FP}+\text{TN}}\)). Measures ranking capacity. Baseline is diagonal (\(\text{AUC} = 0.5\)). Unaffected by class prevalence.
+        <br>• <strong>PR Curve</strong>: Precision (\(\frac{\text{TP}}{\text{TP}+\text{FP}}\)) vs Recall. Baseline is the positive class ratio \(\frac{P}{P+N}\). Mandatory for severe class imbalance (e.g. fraud, anomaly detection).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- ROC Panel -->
+          <rect x="15" y="8" width="118" height="58" rx="2" fill="#ffffff" stroke="#cbd5e1"/>
+          <line x1="20" y1="60" x2="128" y2="14" stroke="#94a3b8" stroke-dasharray="2 2"/>
+          <path d="M 20 60 Q 30 18 128 14" fill="none" stroke="#059669" stroke-width="1.8"/>
+          <text x="74" y="24" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">ROC (AUC = 0.91)</text>
+          <text x="25" y="40" font-size="6.5" fill="#64748b">TPR vs FPR</text>
+
+          <!-- PR Panel -->
+          <rect x="147" y="8" width="118" height="58" rx="2" fill="#ffffff" stroke="#cbd5e1"/>
+          <line x1="152" y1="56" x2="260" y2="56" stroke="#94a3b8" stroke-dasharray="2 2"/>
+          <path d="M 152 16 Q 220 20 260 56" fill="none" stroke="#2563eb" stroke-width="1.8"/>
+          <text x="206" y="24" font-size="7.5" font-weight="bold" fill="#1e40af" text-anchor="middle">PR Curve (AUC = 0.84)</text>
+          <text x="225" y="52" font-size="6.5" fill="#94a3b8">Baseline = 5%</text>
+        </svg>
+        <div class="diagram-caption">ROC vs Precision-Recall Metric Dynamics</div>
+      </div>
+      <div class="formula-box">
+        $$\text{ROC-AUC} = \mathbb{P}(\hat{p}_{\text{pos}} &gt; \hat{p}_{\text{neg}}), \quad \text{PR-AUC} = \int_0^1 \text{Precision}(R) \, dR$$
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> roc_auc_score, average_precision_score
+
+roc_auc = roc_auc_score(y_test, y_probs)
+pr_auc = average_precision_score(y_test, y_probs)  <span class="cm"># Critical for imbalanced data</span></code></pre>
+      </div>
+    </div>
+
+    <!-- BOX 12: Production Pipeline & Probability Calibration -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Production Pipeline &amp; Calibration</span>
+        <span class="card-tag">Production Serving</span>
+      </div>
+      <p class="def-text">
+        In automated decision engines (credit underwriting, medical risk scoring), predicted outputs must represent true empirical frequencies. <strong>Probability Calibration</strong> evaluates whether among samples assigned \(\hat{p} = 0.80\), exactly 80% are positive. While unregularized logistic regression is asymptotically calibrated, applying heavy \(L_1/L_2\) regularization compresses probabilities toward 0.5. Calibrating with `CalibratedClassifierCV` via isotonic regression or Platt scaling restores statistical reliability.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Calibration Reliability Diagram -->
+          <line x1="45" y1="62" x2="235" y2="12" stroke="#94a3b8" stroke-dasharray="3 2"/>
+          <text x="140" y="24" font-size="7.5" fill="#64748b" text-anchor="middle">Perfect Calibration (45° Line)</text>
+          <!-- Empirical Calibrated Points -->
+          <circle cx="80" cy="52" r="3" fill="#059669"/><line x1="80" y1="52" x2="115" y2="43" stroke="#059669" stroke-width="1.5"/>
+          <circle cx="115" cy="43" r="3" fill="#059669"/><line x1="115" y1="43" x2="160" y2="31" stroke="#059669" stroke-width="1.5"/>
+          <circle cx="160" cy="31" r="3" fill="#059669"/><line x1="160" y1="31" x2="205" y2="20" stroke="#059669" stroke-width="1.5"/>
+          <circle cx="205" cy="20" r="3" fill="#059669"/>
+          <!-- Labels -->
+          <text x="140" y="70" font-size="7.5" fill="#334155" text-anchor="middle">Mean Predicted Probability</text>
+        </svg>
+        <div class="diagram-caption">Reliability Diagram (Predicted vs Empirical Fraction)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.calibration <span class="kw">import</span> CalibratedClassifierCV, calibration_curve
+<span class="kw">from</span> sklearn.pipeline <span class="kw">import</span> make_pipeline
+<span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> StandardScaler
+
+base_pipe = make_pipeline(StandardScaler(), LogisticRegression(C=<span class="num">0.1</span>))
+calibrated_model = CalibratedClassifierCV(base_pipe, cv=<span class="num">5</span>, method=<span class="str">'sigmoid'</span>)
+calibrated_model.fit(X_train, y_train)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Brier Score:</strong> Quantify calibration error with `brier_score_loss(y_true, y_prob)`. It measures the mean squared difference between predicted probabilities and binary outcomes.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Clipboard JS Script -->
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#059669';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

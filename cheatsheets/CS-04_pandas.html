@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-04: Pandas Reference Architecture Cheat Sheet</title>
+  
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #4338ca;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #3730a3;
+      --code-bg: #f4f4f5;
+      --tag-bg: #e0e7ff;
+      --tag-color: #3730a3;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #2563eb;
+      --accent-purple: #7c3aed;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #1d4ed8, #4338ca, #7c3aed);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #a5b4fc;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #e0e7ff;
+      color: #3730a3;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #c7d2fe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #3730a3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #4338ca !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#4338ca" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+    </defs>
+  </svg>
+
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-04: Pandas Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 1: Programming & CS Foundations • Series & DataFrames • Indexing • GroupBy • Reshaping • High-Performance ETL</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 1: CS Foundations</span>
+      <span class="badge badge-code">Ref: CS-04</span>
+      <span class="badge badge-boxes">35 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <div class="grid-container">
+    <!-- BOX 01: Series Architecture & Labeled Arrays -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Series Architecture & Labeled Arrays</span>
+        <span class="card-tag">1D Structure</span>
+      </div>
+      <p class="def-text">A <strong>Series</strong> is a 1D labeled array capable of holding any data type. It combines an underlying NumPy/PyArrow data array with an explicit <code>Index</code> object that maps alphanumeric or chronological labels to integer position offsets for $O(1)$ dictionary-like lookups.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(20, 15)">
+            <rect x="0" y="0" width="45" height="42" fill="#eff6ff" stroke="#3b82f6"/><text x="22" y="15" font-size="8" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Index</text><text x="22" y="27" font-size="7.5" text-anchor="middle">'a', 'b'</text><text x="22" y="38" font-size="7.5" text-anchor="middle">'c'</text>
+          </g>
+          <path d="M 75 36 L 105 36" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <g transform="translate(115, 15)">
+            <rect x="0" y="0" width="75" height="42" fill="#f0fdf4" stroke="#10b981"/><text x="37" y="15" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">Values Buffer</text><text x="37" y="27" font-size="7.5" text-anchor="middle">[10.5, 20.0]</text><text x="37" y="38" font-size="7.5" text-anchor="middle">[35.2]</text>
+          </g>
+          <g transform="translate(205, 20)">
+            <rect x="0" y="0" width="60" height="32" rx="3" fill="#faf5ff" stroke="#8b5cf6"/><text x="30" y="15" font-size="8" font-weight="bold" text-anchor="middle">dtype</text><text x="30" y="26" font-size="7.5" fill="#64748b" text-anchor="middle">float64</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Series Composition: Decoupled Index Label Mapping to Value Buffer</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> pandas <span class="kw">as</span> pd
+
+s = pd.<span class="fn">Series</span>([<span class="num">10.5</span>, <span class="num">20.0</span>, <span class="num">35.2</span>], index=[<span class="str">'a'</span>, <span class="str">'b'</span>, <span class="str">'c'</span>], name=<span class="str">'price'</span>)
+<span class="fn">print</span>(s.index)   <span class="cm"># Index(['a', 'b', 'c'], dtype='object')</span>
+<span class="fn">print</span>(s.values)  <span class="cm"># array([10.5, 20. , 35.2])</span>
+<span class="fn">print</span>(s[<span class="str">'b'</span>])     <span class="cm"># 20.0 (O(1) label lookup)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Automatic Label Alignment:</strong> Arithmetic operations between two Series align automatically on matching index keys. Non-matching labels receive <code>NaN</code> values rather than throwing shape mismatch errors.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: DataFrame Creation & BlockManager -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> DataFrame Creation & BlockManager</span>
+        <span class="card-tag">2D Topology</span>
+      </div>
+      <p class="def-text">A <strong>DataFrame</strong> is a 2D tabular data structure with labeled axes (rows and columns). Internally, Pandas groups columns sharing identical physical types into homogeneous 2D memory blocks managed by the <code>BlockManager</code> (or ArrayManager in modern versions).</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="12" width="70" height="16" fill="#e0e7ff" stroke="#4338ca"/><text x="50" y="23" font-size="8" font-weight="bold" text-anchor="middle">Columns: ['A', 'B']</text>
+          <g transform="translate(15, 30)">
+            <rect x="0" y="0" width="30" height="34" fill="#eff6ff" stroke="#3b82f6"/><text x="15" y="21" font-size="8" text-anchor="middle">Index</text>
+            <rect x="32" y="0" width="38" height="34" fill="#f0fdf4" stroke="#10b981"/><text x="51" y="16" font-size="7.5" text-anchor="middle">FloatBlock</text><text x="51" y="27" font-size="6.5" fill="#64748b" text-anchor="middle">(N, 2)</text>
+          </g>
+          <path d="M 100 38 L 135 38" stroke="#4338ca" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <g transform="translate(145, 16)">
+            <rect x="0" y="0" width="120" height="46" rx="3" fill="#f8fafc" stroke="#cbd5e1"/><text x="60" y="17" font-size="8.5" font-weight="bold" text-anchor="middle">BlockManager Core</text><text x="60" y="29" font-size="7.5" fill="#64748b" text-anchor="middle">FloatBlock (2 cols)</text><text x="60" y="40" font-size="7.5" fill="#64748b" text-anchor="middle">IntBlock (1 col)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">DataFrame Architecture: Column Index + Row Index + Memory Blocks</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>data = {
+    <span class="str">'symbol'</span>: [<span class="str">'AAPL'</span>, <span class="str">'MSFT'</span>, <span class="str">'NVDA'</span>],
+    <span class="str">'price'</span>: [<span class="num">180.5</span>, <span class="num">415.2</span>, <span class="num">920.0</span>],
+    <span class="str">'volume'</span>: [<span class="num">1200</span>, <span class="num">850</span>, <span class="num">3400</span>]
+}
+df = pd.<span class="fn">DataFrame</span>(data)
+df_copy = df.<span class="fn">copy</span>(deep=<span class="kw">True</span>)  <span class="cm"># Complete data isolation</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Deep Copy vs Shallow Copy:</strong> <code>df.copy(deep=False)</code> copies only the index and column references; modifications to underlying numeric data mutate the original DataFrame.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Reading Data (I/O Ingestion) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Reading Data (I/O Ingestion)</span>
+        <span class="card-tag">Data Ingestion</span>
+      </div>
+      <p class="def-text">Pandas provides native ingestion connectors for structured formats. While <code>read_csv()</code> parses row-based plain text, <code>read_parquet()</code> leverages columnar Apache Arrow storage with dictionary encoding and metadata predicate pushdown for up to 20x faster IO.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="16" width="55" height="42" rx="3" fill="#fef2f2" stroke="#ef4444"/><text x="42" y="32" font-size="8" font-weight="bold" text-anchor="middle">CSV (Text)</text><text x="42" y="44" font-size="7" fill="#64748b" text-anchor="middle">Row Parsing</text>
+          <path d="M 78 37 L 108 37" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="115" y="16" width="60" height="42" rx="3" fill="#eff6ff" stroke="#3b82f6"/><text x="145" y="32" font-size="8.5" font-weight="bold" text-anchor="middle">DataFrame</text><text x="145" y="44" font-size="7" fill="#64748b" text-anchor="middle">In-Memory</text>
+          <path d="M 215 37 L 185 37" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+          <rect x="220" y="16" width="50" height="42" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="245" y="32" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">Parquet</text><text x="245" y="44" font-size="7" fill="#059669" text-anchor="middle">Arrow Fast</text>
+        </svg>
+        <div class="diagram-caption">Storage Architectures: Row Text Tokenization vs Binary Columnar Scanning</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># High performance parquet with predicate projection</span>
+df_pq = pd.<span class="fn">read_parquet</span>(<span class="str">'ticks.parquet'</span>, columns=[<span class="str">'symbol'</span>, <span class="str">'price'</span>])
+
+<span class="cm"># CSV with explicit dtypes to reduce memory usage</span>
+df_csv = pd.<span class="fn">read_csv</span>(<span class="str">'ticks.csv'</span>, usecols=[<span class="str">'symbol'</span>, <span class="str">'price'</span>],
+                     dtype={<span class="str">'symbol'</span>: <span class="str">'category'</span>, <span class="str">'price'</span>: <span class="str">'float32'</span>})</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Arrow Engine:</strong> Pass <code>engine='pyarrow'</code> in <code>pd.read_csv()</code> to leverage multi-threaded SIMD C++ parsing, delivering up to a 5x ingestion speedup over the C engine.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Writing & Serializing Data -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Writing & Serializing Data</span>
+        <span class="card-tag">Serialization</span>
+      </div>
+      <p class="def-text">Export functions serialize DataFrames to persistent storage. Writing to Parquet (<code>to_parquet</code>) with Snappy compression minimizes storage footprint and preserves strict column dtypes, eliminating the parsing ambiguities inherent in CSV exports.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="20" width="65" height="34" rx="3" fill="#eff6ff" stroke="#3b82f6"/><text x="47" y="35" font-size="8.5" font-weight="bold" text-anchor="middle">DataFrame</text><text x="47" y="47" font-size="7" fill="#64748b" text-anchor="middle">Table Buffer</text>
+          <path d="M 88 37 L 128 25" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/><text x="105" y="22" font-size="7" fill="#10b981">to_parquet</text>
+          <rect x="135" y="12" width="70" height="24" fill="#f0fdf4" stroke="#10b981"/><text x="170" y="27" font-size="7.5" font-weight="bold" fill="#059669" text-anchor="middle">.parquet (Snappy)</text>
+          <path d="M 88 37 L 128 50" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow)"/><text x="105" y="58" font-size="7" fill="#64748b">to_csv</text>
+          <rect x="135" y="42" width="70" height="24" fill="#f8fafc" stroke="#cbd5e1"/><text x="170" y="57" font-size="7.5" text-anchor="middle">.csv (Plain Text)</text>
+        </svg>
+        <div class="diagram-caption">Persistent Serialization Pipelines to Columnar and Flat File Formats</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># High efficiency columnar serialization</span>
+df.<span class="fn">to_parquet</span>(<span class="str">'dataset.parquet'</span>, compression=<span class="str">'snappy'</span>, index=<span class="kw">False</span>)
+
+<span class="cm"># Standard CSV export without dumping default range index</span>
+df.<span class="fn">to_csv</span>(<span class="str">'output.csv'</span>, index=<span class="kw">False</span>, float_format=<span class="str">'%.4f'</span>)
+
+<span class="cm"># SQL Database commit with transaction chunking</span>
+df.<span class="fn">to_sql</span>(<span class="str">'trades'</span>, con=engine, if_exists=<span class="str">'append'</span>, chunksize=<span class="num">10000</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Accidental Index Column Bloat:</strong> Always set <code>index=False</code> in <code>to_csv()</code> unless the index contains meaningful semantic keys; otherwise, subsequent reads accumulate useless <code>Unnamed: 0</code> columns.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Dataset Inspection & Memory Profiling -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Dataset Inspection & Memory Profiling</span>
+        <span class="card-tag">Introspection</span>
+      </div>
+      <p class="def-text">Quick structural inspection routines (<code>head</code>, <code>info</code>, <code>describe</code>) reveal dataset dimensionality, column types, null densities, and exact byte counts. <code>df.memory_usage(deep=True)</code> traverses string heap pointers for true memory allocation audits.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="16" width="60" height="42" rx="3" fill="#f8fafc" stroke="#3b82f6"/><text x="45" y="30" font-size="8" font-weight="bold" text-anchor="middle">info()</text><text x="45" y="42" font-size="7" fill="#64748b" text-anchor="middle">Nulls & Dtypes</text>
+          <path d="M 83 37 L 108 37" stroke="#4338ca" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="115" y="16" width="65" height="42" rx="3" fill="#f8fafc" stroke="#8b5cf6"/><text x="147" y="30" font-size="8" font-weight="bold" text-anchor="middle">describe()</text><text x="147" y="42" font-size="7" fill="#64748b" text-anchor="middle">Quantiles & μ</text>
+          <path d="M 188 37 L 213 37" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="220" y="16" width="50" height="42" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="245" y="30" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">RAM</text><text x="245" y="42" font-size="7" fill="#059669" text-anchor="middle">deep=True</text>
+        </svg>
+        <div class="diagram-caption">Diagnostic Auditing: Shape, Statistical Moments and Deep Memory Consumption</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="fn">print</span>(df.shape)              <span class="cm"># (N_rows, N_cols)</span>
+df.<span class="fn">info</span>(memory_usage=<span class="str">'deep'</span>)   <span class="cm"># Reports exact object heap size</span>
+stats = df.<span class="fn">describe</span>(percentiles=[<span class="num">0.05</span>, <span class="num">0.5</span>, <span class="num">0.95</span>])
+mem = df.<span class="fn">memory_usage</span>(deep=<span class="kw">True</span>) / <span class="num">1024</span>**<span class="num">2</span>  <span class="cm"># MB per column</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Object Dtype False Memory:</strong> By default, <code>df.info()</code> reports only the size of pointers for <code>object</code> columns. Always pass <code>memory_usage='deep'</code> to measure true underlying string heap memory.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Selection via Index Bracket ([]) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Selection via Index Bracket ([])</span>
+        <span class="card-tag">Square Bracket</span>
+      </div>
+      <p class="def-text">The standard square bracket operator <code>df[...]</code> behaves polymorphically: passing a string or list of strings selects columns, while passing a slice or boolean mask filters rows. For disambiguated coordinate access, production pipelines prioritize <code>.loc</code> and <code>.iloc</code>.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 18)">
+            <rect x="0" y="0" width="70" height="34" rx="3" fill="#e0e7ff" stroke="#4338ca"/><text x="35" y="17" font-size="8" font-weight="bold" text-anchor="middle">df[['A', 'B']]</text><text x="35" y="28" font-size="7" fill="#64748b" text-anchor="middle">Column Slice</text>
+          </g>
+          <path d="M 95 35 L 125 35" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <g transform="translate(135, 18)">
+            <rect x="0" y="0" width="60" height="34" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="30" y="17" font-size="8" font-weight="bold" text-anchor="middle">df[0:5]</text><text x="30" y="28" font-size="7" fill="#64748b" text-anchor="middle">Row Slice</text>
+          </g>
+          <g transform="translate(205, 18)">
+            <rect x="0" y="0" width="65" height="34" rx="3" fill="#faf5ff" stroke="#8b5cf6"/><text x="32" y="17" font-size="8" font-weight="bold" text-anchor="middle">df[mask]</text><text x="32" y="28" font-size="7" fill="#64748b" text-anchor="middle">Bool Filter</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Dual Operational Modes of Square Bracket Indexing</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>col_series = df[<span class="str">'price'</span>]             <span class="cm"># Extracts Series</span>
+col_sub_df = df[[<span class="str">'symbol'</span>, <span class="str">'price'</span>]]  <span class="cm"># Extracts 2-column DataFrame</span>
+row_slice  = df[<span class="num">0</span>:<span class="num">10</span>]                 <span class="cm"># Rows 0-9 (Python slice)</span>
+filtered   = df[df[<span class="str">'volume'</span>] > <span class="num">1000</span>]  <span class="cm"># Mask row extraction</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Key Ambiguity:</strong> If a DataFrame has integer column names, <code>df[0]</code> selects column 0, NOT row 0. Always use <code>.iloc[0]</code> for integer row access.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Label-Based Selection (.loc) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Label-Based Selection (.loc)</span>
+        <span class="card-tag">Label Indexing</span>
+      </div>
+      <p class="def-text"><code>df.loc[row_indexer, col_indexer]</code> executes strict label-based indexing. Both row and column coordinates are addressed using index labels. Crucially, label slices in <code>.loc</code> are <strong>inclusive of both endpoints</strong> (<code>[start, stop]</code>).</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(25, 12)">
+            <rect x="0" y="0" width="65" height="46" fill="#eff6ff" stroke="#3b82f6"/><text x="32" y="16" font-size="8" font-weight="bold" text-anchor="middle">Labels</text><text x="32" y="28" font-size="7.5" fill="#1d4ed8" text-anchor="middle">'2026-01'</text><text x="32" y="40" font-size="7.5" fill="#1d4ed8" text-anchor="middle">'2026-02'</text>
+          </g>
+          <path d="M 100 35 L 140 35" stroke="#4338ca" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="120" y="28" font-size="7.5" fill="#4338ca" text-anchor="middle">.loc</text>
+          <g transform="translate(155, 12)">
+            <rect x="0" y="0" width="100" height="46" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="50" y="20" font-size="8.5" font-weight="bold" fill="#059669" text-anchor="middle">Inclusive Endpoints</text><text x="50" y="34" font-size="7.5" fill="#64748b" text-anchor="middle">'2026-01' : '2026-02'</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Label Coordinate Resolution: Closed Interval [Start, Stop] Inclusion</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>df.set_index(<span class="str">'date'</span>, inplace=<span class="kw">True</span>)
+
+<span class="cm"># Both '2026-01-01' AND '2026-01-05' are INCLUDED in result</span>
+window = df.<span class="fn">loc</span>[<span class="str">'2026-01-01'</span>:<span class="str">'2026-01-05'</span>, [<span class="str">'price'</span>, <span class="str">'volume'</span>]]
+
+<span class="cm"># Boolean masking with simultaneous column projection</span>
+high_trades = df.<span class="fn">loc</span>[df[<span class="str">'price'</span>] > <span class="num">200</span>, <span class="str">'volume'</span>]</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>SettingWithCopyWarning Source:</strong> Chained indexing like <code>df[mask]['col'] = val</code> triggers warnings and may silently fail to modify <code>df</code>. Always write <code>df.loc[mask, 'col'] = val</code> for direct atomic assignment.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Integer Position Selection (.iloc) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Integer Position Selection (.iloc)</span>
+        <span class="card-tag">Position Indexing</span>
+      </div>
+      <p class="def-text"><code>df.iloc[row_idx, col_idx]</code> accesses data by pure 0-based integer position, mimicking NumPy 2D array indexing. Following Python conventions, integer slices in <code>.iloc</code> are <strong>half-open</strong> (<code>[start, stop)</code>, excluding the stop index).</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(25, 14)">
+            <rect x="0" y="0" width="55" height="42" fill="#eff6ff" stroke="#3b82f6"/><text x="27" y="16" font-size="8" font-weight="bold" text-anchor="middle">Offsets</text><text x="27" y="27" font-size="7" fill="#64748b" text-anchor="middle">0, 1, 2, 3</text><text x="27" y="37" font-size="7" fill="#64748b" text-anchor="middle">row indices</text>
+          </g>
+          <path d="M 90 35 L 130 35" stroke="#4338ca" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="110" y="28" font-size="7.5" fill="#4338ca" text-anchor="middle">.iloc[0:2]</text>
+          <g transform="translate(145, 14)">
+            <rect x="0" y="0" width="110" height="42" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="55" y="18" font-size="8.5" font-weight="bold" fill="#059669" text-anchor="middle">Half-Open Interval</text><text x="55" y="32" font-size="7.5" fill="#64748b" text-anchor="middle">Extracts offset 0 and 1 only</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Integer Position Offsets: Half-Open Interval [Start, Stop) Exclusion</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># First 5 rows, first 3 columns</span>
+subset = df.<span class="fn">iloc</span>[<span class="num">0</span>:<span class="num">5</span>, <span class="num">0</span>:<span class="num">3</span>]
+
+<span class="cm"># Last row as Series</span>
+latest = df.<span class="fn">iloc</span>[-<span class="num">1</span>]
+
+<span class="cm"># Every 2nd row, all columns</span>
+downsampled = df.<span class="fn">iloc</span>[::2, :]</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Rule of Thumb:</strong> Use <code>.loc</code> when accessing by business identifiers (timestamps, ticker symbols, user IDs); use <code>.iloc</code> for positional cross-validation splits and rank-based sampling.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Boolean Filtering & Query Engine -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Boolean Filtering & Query Engine</span>
+        <span class="card-tag">Predicate Slicing</span>
+      </div>
+      <p class="def-text">Row filtering evaluates vectorized predicate conditions combined with bitwise operators: <code>&</code> (AND), <code>|</code> (OR), and <code>~</code> (NOT). The <code>df.query()</code> API compiles expression strings using the <code>numexpr</code> C-backend for memory-efficient evaluation.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="70" height="34" rx="3" fill="#eff6ff" stroke="#3b82f6"/><text x="50" y="32" font-size="8" text-anchor="middle">cond_A & cond_B</text><text x="50" y="44" font-size="7" fill="#64748b" text-anchor="middle">Bitwise Vector</text>
+          <path d="M 95 35 L 125 35" stroke="#4338ca" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="135" y="18" width="55" height="34" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="162" y="32" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">True Mask</text><text x="162" y="44" font-size="7" fill="#64748b" text-anchor="middle">Matched Rows</text>
+          <path d="M 200 35 L 225 35" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="230" y="18" width="40" height="34" rx="3" fill="#faf5ff" stroke="#8b5cf6"/><text x="250" y="32" font-size="8" font-weight="bold" text-anchor="middle">Query</text><text x="250" y="44" font-size="6.5" fill="#7c3aed" text-anchor="middle">numexpr</text>
+        </svg>
+        <div class="diagram-caption">Multi-Condition Boolean Pipeline and numexpr Query Evaluation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Boolean indexing with strict parentheses</span>
+mask = (df[<span class="str">'price'</span>] > <span class="num">100</span>) & (df[<span class="str">'volume'</span>] < <span class="num">5000</span>) & ~df[<span class="str">'flag'</span>]
+filtered = df[mask]
+
+<span class="cm"># Memory-efficient query using string expressions and external variables (@)</span>
+min_vol = <span class="num">1000</span>
+res = df.<span class="fn">query</span>(<span class="str">'price > 100 and volume > @min_vol and symbol in ["AAPL", "GOOG"]'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Numexpr Acceleration:</strong> For DataFrames with $> 100,000$ rows, <code>df.query()</code> evaluates without allocating intermediate boolean memory arrays, avoiding CPU cache thrashing.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Adding, Assigning & Dropping Columns -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Adding, Assigning & Dropping Columns</span>
+        <span class="card-tag">Schema Mutation</span>
+      </div>
+      <p class="def-text">Adding columns via direct assignment <code>df['new'] = val</code> mutates the DataFrame in place. Functional method <code>df.assign()</code> returns a fresh DataFrame copy, facilitating readable fluent method chaining. <code>df.drop()</code> removes designated labels.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="60" height="36" rx="3" fill="#eff6ff" stroke="#3b82f6"/><text x="45" y="33" font-size="8" text-anchor="middle">DataFrame</text><text x="45" y="45" font-size="7" fill="#64748b" text-anchor="middle">3 Columns</text>
+          <path d="M 85 36 L 120 36" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="102" y="28" font-size="7" fill="#10b981">assign()</text>
+          <rect x="130" y="18" width="65" height="36" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="162" y="33" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">+ New Col</text><text x="162" y="45" font-size="7" fill="#64748b" text-anchor="middle">Chained Copy</text>
+          <path d="M 205 36 L 230 36" stroke="#ef4444" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <text x="217" y="28" font-size="7" fill="#ef4444">drop()</text>
+          <rect x="235" y="18" width="35" height="36" rx="3" fill="#fef2f2" stroke="#ef4444"/><text x="252" y="37" font-size="7.5" fill="#b91c1c" text-anchor="middle">- Col</text>
+        </svg>
+        <div class="diagram-caption">Schema Transformation: Functional Assignment vs In-Place Dropping</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Functional method chaining via assign</span>
+df_clean = (df
+    .<span class="fn">assign</span>(dollar_vol = <span class="kw">lambda</span> d: d[<span class="str">'price'</span>] * d[<span class="str">'volume'</span>],
+            log_price  = <span class="kw">lambda</span> d: np.<span class="fn">log</span>(d[<span class="str">'price'</span>]))
+    .<span class="fn">drop</span>(columns=[<span class="str">'temp_col'</span>], errors=<span class="str">'ignore'</span>))
+
+<span class="cm"># Pop column out as a Series while removing from df</span>
+target = df.<span class="fn">pop</span>(<span class="str">'target_col'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Lambda Referencing in .assign():</strong> Using <code>lambda d: ...</code> inside <code>.assign()</code> references the intermediate state of the DataFrame as it flows through the transformation chain, allowing newly created columns to be reused immediately.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Renaming & Index Reassignment -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Renaming & Index Reassignment</span>
+        <span class="card-tag">Label Remapping</span>
+      </div>
+      <p class="def-text"><code>df.rename()</code> updates column headers or index labels using mapping dictionaries or string manipulation callables. <code>set_axis()</code> reassigns the entire axis atomically, while <code>reset_index()</code> and <code>set_index()</code> transition columns to/from index keys.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="20" width="70" height="32" rx="3" fill="#eff6ff" stroke="#3b82f6"/><text x="50" y="34" font-size="8" text-anchor="middle">{'old_name'}</text><text x="50" y="44" font-size="6.5" fill="#64748b" text-anchor="middle">Source Key</text>
+          <path d="M 95 36 L 140 36" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="117" y="28" font-size="7.5" fill="#4338ca" text-anchor="middle">rename()</text>
+          <rect x="150" y="20" width="70" height="32" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="185" y="34" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">{'new_name'}</text><text x="185" y="44" font-size="6.5" fill="#64748b" text-anchor="middle">Target Key</text>
+        </svg>
+        <div class="diagram-caption">Dictionary Translation Mapping on Axis Index Labels</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>df.<span class="fn">rename</span>(columns={<span class="str">'adj_close'</span>: <span class="str">'close'</span>, <span class="str">'vol'</span>: <span class="str">'volume'</span>}, inplace=<span class="kw">True</span>)
+df.<span class="fn">rename</span>(columns=<span class="fn">str</span>.lower, inplace=<span class="kw">True</span>)  <span class="cm"># Lowercase all headers</span>
+
+<span class="cm"># Swap index and column status</span>
+df = df.<span class="fn">set_index</span>(<span class="str">'timestamp'</span>)
+df = df.<span class="fn">reset_index</span>(drop=<span class="kw">False</span>)  <span class="cm"># Pulls timestamp back into regular column</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Silent Rename No-Ops:</strong> <code>df.rename(columns={...})</code> does not raise an error if a dictionary key is missing from columns; it silently ignores missing keys. Validate column existence first if strict schemas are required.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Missing Data & Imputation -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Missing Data & Imputation</span>
+        <span class="card-tag">Null Handling</span>
+      </div>
+      <p class="def-text">Pandas tracks missing values via <code>NaN</code> (float sentinel) and <code>pd.NA</code> (nullable type indicator). Detection is handled with <code>isna()</code>/<code>notna()</code>. Imputation strategies include sentinel fills (<code>fillna</code>), directional fills (<code>ffill</code>, <code>bfill</code>), and mathematical <code>interpolate()</code>.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 18)">
+            <rect x="0" y="0" width="22" height="34" fill="#f0fdf4" stroke="#10b981"/><text x="11" y="21" font-size="8">10</text>
+            <rect x="22" y="0" width="22" height="34" fill="#fef2f2" stroke="#ef4444"/><text x="33" y="21" font-size="7.5" fill="#b91c1c">NaN</text>
+            <rect x="44" y="0" width="22" height="34" fill="#f0fdf4" stroke="#10b981"/><text x="55" y="21" font-size="8">30</text>
+          </g>
+          <path d="M 90 35 L 130 35" stroke="#4338ca" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="110" y="27" font-size="7.5" fill="#4338ca" text-anchor="middle">interpolate()</text>
+          <g transform="translate(145, 18)">
+            <rect x="0" y="0" width="22" height="34" fill="#f0fdf4" stroke="#10b981"/><text x="11" y="21" font-size="8">10</text>
+            <rect x="22" y="0" width="22" height="34" fill="#eff6ff" stroke="#3b82f6"/><text x="33" y="21" font-size="8" font-weight="bold" fill="#1d4ed8">20</text>
+            <rect x="44" y="0" width="22" height="34" fill="#f0fdf4" stroke="#10b981"/><text x="55" y="21" font-size="8">30</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Continuous Linear Interpolation through Missing Observation Sentinels</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Null detection & counting</span>
+null_counts = df.<span class="fn">isna</span>().<span class="fn">sum</span>()
+
+<span class="cm"># Drop rows missing critical identifiers</span>
+df_dropped = df.<span class="fn">dropna</span>(subset=[<span class="str">'user_id'</span>, <span class="str">'price'</span>], how=<span class="str">'any'</span>)
+
+<span class="cm"># Time-series forward fill with max limit</span>
+df_filled = df.<span class="fn">ffill</span>(limit=<span class="num">3</span>)
+
+<span class="cm"># Polynomial interpolation along indexed dates</span>
+df[<span class="str">'temp'</span>] = df[<span class="str">'temp'</span>].<span class="fn">interpolate</span>(method=<span class="str">'time'</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Lookahead Leakage Danger:</strong> Using <code>bfill()</code> or future-point <code>interpolate()</code> on financial or predictive time-series leaks future target information into historical training splits.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Deduplication & Duplicate Filtering -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Deduplication & Duplicate Filtering</span>
+        <span class="card-tag">Record Cleaning</span>
+      </div>
+      <p class="def-text"><code>df.duplicated()</code> returns a boolean mask flagging duplicate rows based on all or subset column combinations. <code>df.drop_duplicates()</code> eliminates redundancy, offering controls via <code>keep='first'</code>, <code>keep='last'</code>, or <code>keep=False</code>.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 12)">
+            <rect x="0" y="0" width="60" height="14" fill="#eff6ff" stroke="#3b82f6"/><text x="30" y="10" font-size="7">Row 0 (A, 1)</text>
+            <rect x="0" y="16" width="60" height="14" fill="#fef2f2" stroke="#ef4444"/><text x="30" y="26" font-size="7">Row 1 (A, 1)</text>
+            <rect x="0" y="32" width="60" height="14" fill="#eff6ff" stroke="#3b82f6"/><text x="30" y="42" font-size="7">Row 2 (B, 2)</text>
+          </g>
+          <path d="M 85 35 L 125 35" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="105" y="27" font-size="7" fill="#ef4444">drop_dupes</text>
+          <g transform="translate(140, 18)">
+            <rect x="0" y="0" width="65" height="16" fill="#f0fdf4" stroke="#10b981"/><text x="32" y="11" font-size="7.5">Row 0 (A, 1)</text>
+            <rect x="0" y="20" width="65" height="16" fill="#f0fdf4" stroke="#10b981"/><text x="32" y="31" font-size="7.5">Row 2 (B, 2)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Duplicate Key Detection and Redundant Tuple Elimination</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Flag duplicates without dropping</span>
+mask = df.<span class="fn">duplicated</span>(subset=[<span class="str">'account_id'</span>, <span class="str">'date'</span>], keep=<span class="str">'first'</span>)
+
+<span class="cm"># Keep most recent record in append logs</span>
+clean_df = df.<span class="fn">drop_duplicates</span>(subset=[<span class="str">'account_id'</span>], keep=<span class="str">'last'</span>)
+
+<span class="cm"># Drop ALL occurrences of duplicated records (isolate unique only)</span>
+strictly_unique = df.<span class="fn">drop_duplicates</span>(subset=[<span class="str">'tx_id'</span>], keep=<span class="kw">False</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Sort Before Deduplicating:</strong> If using <code>keep='first'</code> or <code>keep='last'</code>, explicitly run <code>df.sort_values('timestamp')</code> first to guarantee determinism.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Data Type Casting & Type Coercion -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Data Type Casting & Type Coercion</span>
+        <span class="card-tag">Type Systems</span>
+      </div>
+      <p class="def-text">Improper dtypes inflate memory and trigger type errors. Pandas provides explicit downcasting via <code>astype()</code>, fault-tolerant numeric parsing via <code>pd.to_numeric(errors='coerce')</code>, and nullable integer/boolean extension dtypes (e.g. <code>Int64</code>).</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="65" height="36" fill="#fef2f2" stroke="#ef4444"/><text x="47" y="32" font-size="8" text-anchor="middle">['10', 'bad']</text><text x="47" y="44" font-size="7" fill="#64748b" text-anchor="middle">object dtype</text>
+          <path d="M 90 36 L 125 36" stroke="#4338ca" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="107" y="28" font-size="6.5" fill="#4338ca" text-anchor="middle">coerce</text>
+          <rect x="135" y="18" width="65" height="36" fill="#f0fdf4" stroke="#10b981"/><text x="167" y="32" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">[10.0, NaN]</text><text x="167" y="44" font-size="7" fill="#64748b" text-anchor="middle">float64 dtype</text>
+        </svg>
+        <div class="diagram-caption">Fault-Tolerant Coercion: Bad Strings Converted to NaN Sentinels</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Coerce malformed string currency values to NaN</span>
+df[<span class="str">'price'</span>] = pd.<span class="fn">to_numeric</span>(df[<span class="str">'price'</span>], errors=<span class="str">'coerce'</span>)
+
+<span class="cm"># Convert to nullable 32-bit integer</span>
+df[<span class="str">'count'</span>] = df[<span class="str">'count'</span>].<span class="fn">astype</span>(<span class="str">'Int32'</span>)
+
+<span class="cm"># Fast memory reduction via downcasting</span>
+df[<span class="str">'score'</span>] = pd.<span class="fn">to_numeric</span>(df[<span class="str">'score'</span>], downcast=<span class="str">'float'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Extension Dtypes:</strong> Capitalized dtypes like <code>Int64</code> and <code>boolean</code> natively support <code>pd.NA</code> without forcing columns to cast to float64 just to represent missing values.</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: Sorting Values & Indexes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Sorting Values & Indexes</span>
+        <span class="card-tag">Ordering</span>
+      </div>
+      <p class="def-text"><code>sort_values()</code> orders rows by one or more column expressions, providing controls for ascending/descending order and null positioning (<code>na_position='last'</code>). <code>sort_index()</code> restores index ordering for fast binary search slicing.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 14)">
+            <rect x="0" y="0" width="65" height="14" fill="#eff6ff" stroke="#3b82f6"/><text x="32" y="10" font-size="7">('Tech', 100)</text>
+            <rect x="0" y="16" width="65" height="14" fill="#eff6ff" stroke="#3b82f6"/><text x="32" y="26" font-size="7">('Bio', 500)</text>
+            <rect x="0" y="32" width="65" height="14" fill="#eff6ff" stroke="#3b82f6"/><text x="32" y="42" font-size="7">('Tech', 400)</text>
+          </g>
+          <path d="M 90 35 L 130 35" stroke="#4338ca" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="110" y="27" font-size="6.5" fill="#4338ca" text-anchor="middle">sort_values</text>
+          <g transform="translate(145, 14)">
+            <rect x="0" y="0" width="65" height="14" fill="#f0fdf4" stroke="#10b981"/><text x="32" y="10" font-size="7">('Bio', 500)</text>
+            <rect x="0" y="16" width="65" height="14" fill="#f0fdf4" stroke="#10b981"/><text x="32" y="26" font-size="7">('Tech', 400)</text>
+            <rect x="0" y="32" width="65" height="14" fill="#f0fdf4" stroke="#10b981"/><text x="32" y="42" font-size="7">('Tech', 100)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Hierarchical Multi-Column Lexicographical Sorting</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Multi-tier sort with mixed asc/desc logic</span>
+df_sorted = df.<span class="fn">sort_values</span>(
+    by=[<span class="str">'sector'</span>, <span class="str">'market_cap'</span>],
+    ascending=[<span class="kw">True</span>, <span class="kw">False</span>],
+    na_position=<span class="str">'last'</span>
+)
+
+<span class="cm"># Efficient Top-5 extraction without full sort</span>
+top5 = df.<span class="fn">nlargest</span>(<span class="num">5</span>, columns=<span class="str">'volume'</span>)
+bot3 = df.<span class="fn">nsmallest</span>(<span class="num">3</span>, columns=<span class="str">'price'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>nlargest vs sort_values:</strong> <code>df.nlargest(K)</code> uses a heap-based selection algorithm running in $O(N \log K)$ time, vastly outperforming full $O(N \log N)$ sorting when $K \ll N$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 16: GroupBy (Split-Apply-Combine) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> GroupBy (Split-Apply-Combine)</span>
+        <span class="card-tag">Aggregation Engine</span>
+      </div>
+      <p class="def-text">The <strong>Split-Apply-Combine</strong> paradigm partitions a DataFrame into groups based on key values, applies a transformation, reduction, or filter to each isolated subset, and recombines the results into an output DataFrame.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="15" width="45" height="42" fill="#eff6ff" stroke="#3b82f6"/><text x="32" y="38" font-size="8" text-anchor="middle">Split</text>
+          <path d="M 60 25 L 90 18" stroke="#4338ca" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <path d="M 60 47 L 90 54" stroke="#4338ca" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="95" y="10" width="50" height="20" fill="#faf5ff" stroke="#8b5cf6"/><text x="120" y="23" font-size="7.5" text-anchor="middle">Apply (G1)</text>
+          <rect x="95" y="44" width="50" height="20" fill="#faf5ff" stroke="#8b5cf6"/><text x="120" y="57" font-size="7.5" text-anchor="middle">Apply (G2)</text>
+          <path d="M 150 20 L 180 32" stroke="#10b981" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <path d="M 150 54 L 180 42" stroke="#10b981" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="185" y="24" width="80" height="28" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="225" y="41" font-size="8.5" font-weight="bold" fill="#059669" text-anchor="middle">Recombine</text>
+        </svg>
+        <div class="diagram-caption">Split-Apply-Combine Execution Topology</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>grouped = df.<span class="fn">groupby</span>(<span class="str">'sector'</span>, observed=<span class="kw">True</span>)
+
+<span class="cm"># Group reduction</span>
+summary = grouped[<span class="str">'price'</span>].<span class="fn">mean</span>()
+
+<span class="cm"># Transform: broadcast group mean back to match original row length</span>
+df[<span class="str">'sector_mean'</span>] = grouped[<span class="str">'price'</span>].<span class="fn">transform</span>(<span class="str">'mean'</span>)
+
+<span class="cm"># Filter: keep only groups with at least 5 records</span>
+df_filtered = grouped.<span class="fn">filter</span>(<span class="kw">lambda</span> g: <span class="fn">len</span>(g) >= <span class="num">5</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Transform vs Agg:</strong> <code>.agg()</code> collapses each group into a single summary row, shrinking output length. <code>.transform()</code> returns an output with the exact same row count as the original DataFrame.</span>
+      </div>
+    </div>
+
+    <!-- BOX 17: Multi-Metric Named Aggregations -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Multi-Metric Named Aggregations</span>
+        <span class="card-tag">Summary Reductions</span>
+      </div>
+      <p class="def-text"><code>GroupBy.agg()</code> supports dictionary mappings and Pandas <strong>Named Aggregations</strong> (<code>agg(out_col=('src_col', 'func'))</code>). This generates clean flat column headers while computing diverse metrics across distinct features in a single pass.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="16" width="60" height="42" fill="#eff6ff" stroke="#3b82f6"/><text x="45" y="32" font-size="8" text-anchor="middle">Sector Groups</text><text x="45" y="44" font-size="7" fill="#64748b" text-anchor="middle">Raw Tables</text>
+          <path d="M 85 37 L 115 37" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="100" y="30" font-size="7" fill="#4338ca" text-anchor="middle">agg()</text>
+          <rect x="125" y="14" width="140" height="46" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="195" y="28" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">avg_p: mean(price)</text><text x="195" y="40" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">tot_v: sum(volume)</text><text x="195" y="52" font-size="7" fill="#64748b" text-anchor="middle">Flat Clean Column Index</text>
+        </svg>
+        <div class="diagram-caption">Multi-Metric Simultaneous Aggregation with Renamed Flat Columns</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Pythonic Named Aggregation syntax</span>
+agg_df = df.<span class="fn">groupby</span>(<span class="str">'sector'</span>).<span class="fn">agg</span>(
+    mean_price   = (<span class="str">'price'</span>, <span class="str">'mean'</span>),
+    max_price    = (<span class="str">'price'</span>, <span class="str">'max'</span>),
+    total_volume = (<span class="str">'volume'</span>, <span class="str">'sum'</span>),
+    n_companies  = (<span class="str">'symbol'</span>, <span class="str">'nunique'</span>)
+).<span class="fn">reset_index</span>()</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Avoid Hierarchical Column MultiIndexes:</strong> Using named aggregations prevents the creation of awkward nested column tuples (e.g. <code>('price', 'mean')</code>), eliminating subsequent flattening code.</span>
+      </div>
+    </div>
+
+    <!-- BOX 18: Relational Merging (pd.merge) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> Relational Merging (pd.merge)</span>
+        <span class="card-tag">Relational Joins</span>
+      </div>
+      <p class="def-text"><code>pd.merge()</code> implements relational database joins across primary and foreign keys: <code>inner</code> (intersection), <code>left</code> (preserve left table), <code>right</code>, and <code>outer</code> (full union). Merges execute via hash-join or sort-merge algorithms.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="38" r="22" fill="#eff6ff" stroke="#3b82f6" fill-opacity="0.6"/>
+          <circle cx="75" cy="38" r="22" fill="#f0fdf4" stroke="#10b981" fill-opacity="0.6"/>
+          <text x="35" y="41" font-size="7.5" fill="#1d4ed8">Left</text>
+          <text x="62" y="41" font-size="7" font-weight="bold" fill="#059669">Inner</text>
+          <text x="88" y="41" font-size="7.5" fill="#059669">Right</text>
+          <path d="M 115 38 L 145 38" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <rect x="155" y="18" width="110" height="38" rx="3" fill="#faf5ff" stroke="#8b5cf6"/><text x="210" y="33" font-size="8.5" font-weight="bold" fill="#7c3aed" text-anchor="middle">how='inner/left/outer'</text><text x="210" y="45" font-size="7" fill="#64748b" text-anchor="middle">Key Collision: _x, _y</text>
+        </svg>
+        <div class="diagram-caption">Relational Hash Join Venn Alignment on Matching Join Keys</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>merged = pd.<span class="fn">merge</span>(
+    left_df, right_df,
+    how=<span class="str">'left'</span>,
+    left_on=<span class="str">'user_id'</span>,
+    right_on=<span class="str">'id'</span>,
+    suffixes=(<span class="str">'_left'</span>, <span class="str">'_right'</span>),
+    validate=<span class="str">'1:m'</span>  <span class="cm"># Asserts one-to-many relationship</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Silent Fan-Out Trap:</strong> If join keys contain unexpected duplicates in both tables, an inner/left merge creates a Cartesian explosion (many-to-many fan-out). Always pass <code>validate='1:m'</code> or <code>validate='m:1'</code> to guard against data corruption.</span>
+      </div>
+    </div>
+
+    <!-- BOX 19: Index-Based Joining (df.join) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> Index-Based Joining (df.join)</span>
+        <span class="card-tag">Index Alignment</span>
+      </div>
+      <p class="def-text"><code>df.join()</code> is an optimized convenience wrapper for combining two DataFrames along their index keys. By default, it performs a <strong>left join</strong> on index labels, offering a concise syntax when indices already represent primary keys.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="16" width="60" height="42" fill="#eff6ff" stroke="#3b82f6"/><text x="45" y="32" font-size="8" font-weight="bold" text-anchor="middle">df1 (Index: 'A')</text><text x="45" y="44" font-size="7" fill="#64748b" text-anchor="middle">Left Baseline</text>
+          <path d="M 85 37 L 115 37" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="100" y="29" font-size="7" fill="#4338ca" text-anchor="middle">join()</text>
+          <rect x="125" y="16" width="60" height="42" fill="#f0fdf4" stroke="#10b981"/><text x="155" y="32" font-size="8" font-weight="bold" text-anchor="middle">df2 (Index: 'A')</text><text x="155" y="44" font-size="7" fill="#64748b" text-anchor="middle">Matched Right</text>
+          <path d="M 195 37 L 220 37" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="225" y="16" width="45" height="42" rx="3" fill="#faf5ff" stroke="#8b5cf6"/><text x="247" y="38" font-size="7.5" font-weight="bold" text-anchor="middle">Merged</text>
+        </svg>
+        <div class="diagram-caption">Index Coordinate Key Union and Column Concatenation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Both dfs indexed by ticker symbol</span>
+df_prices = df_prices.<span class="fn">set_index</span>(<span class="str">'symbol'</span>)
+df_fund   = df_fund.<span class="fn">set_index</span>(<span class="str">'symbol'</span>)
+
+<span class="cm"># Clean index-based left join</span>
+joined = df_prices.<span class="fn">join</span>(df_fund, how=<span class="str">'left'</span>, lsuffix=<span class="str">'_px'</span>, rsuffix=<span class="str">'_fd'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Joining a List of Tables:</strong> <code>df.join([df2, df3, df4])</code> can join multiple DataFrames simultaneously in a single command, provided all share identical index labels.</span>
+      </div>
+    </div>
+
+    <!-- BOX 20: Concatenation & Stacking (pd.concat) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">20</span> Concatenation & Stacking (pd.concat)</span>
+        <span class="card-tag">Union & Binding</span>
+      </div>
+      <p class="def-text"><code>pd.concat()</code> stitches multiple DataFrames along an axis: <code>axis=0</code> stacks records vertically (unioning rows), while <code>axis=1</code> binds features horizontally. Non-overlapping columns or rows are aligned and padded with <code>NaN</code>.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 14)">
+            <rect x="0" y="0" width="50" height="18" fill="#eff6ff" stroke="#3b82f6"/><text x="25" y="12" font-size="7" text-anchor="middle">df1 (Jan)</text>
+            <rect x="0" y="24" width="50" height="18" fill="#faf5ff" stroke="#8b5cf6"/><text x="25" y="36" font-size="7" text-anchor="middle">df2 (Feb)</text>
+          </g>
+          <path d="M 80 34 L 120 34" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="100" y="26" font-size="7" fill="#4338ca" text-anchor="middle">concat(axis=0)</text>
+          <g transform="translate(135, 12)">
+            <rect x="0" y="0" width="65" height="44" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="32" y="20" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">Stacked df</text><text x="32" y="34" font-size="7" fill="#64748b" text-anchor="middle">Row Bind</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Vertical Union Stacking across Homogeneous Schemas</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Vertical stacking with fresh continuous index</span>
+annual = pd.<span class="fn">concat</span>([df_q1, df_q2, df_q3, df_q4], axis=<span class="num">0</span>, ignore_index=<span class="kw">True</span>)
+
+<span class="cm"># Track data lineage via hierarchical keys</span>
+lineage_df = pd.<span class="fn">concat</span>([df_a, df_b], keys=[<span class="str">'source_A'</span>, <span class="str">'source_B'</span>])</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Iterative Concat Anti-Pattern:</strong> Repeatedly running <code>df = pd.concat([df, row])</code> inside a loop yields quadratic $O(N^2)$ memory copying. Append DataFrames or dicts to a Python list and execute a single <code>pd.concat(list)</code> at the end.</span>
+      </div>
+    </div>
+
+    <!-- BOX 21: Pivoting & Pivot Tables -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">21</span> Pivoting & Pivot Tables</span>
+        <span class="card-tag">Reshaping (Wide)</span>
+      </div>
+      <p class="def-text"><code>pivot()</code> reshapes a DataFrame from narrow (tidy) format into wide format by setting unique values of one column as new column headers. <code>pivot_table()</code> generalizes this by aggregating duplicate key intersections using functions like <code>mean</code> or <code>sum</code>.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="16" width="60" height="42" fill="#eff6ff" stroke="#3b82f6"/><text x="45" y="30" font-size="7.5" text-anchor="middle">Tidy (Long)</text><text x="45" y="42" font-size="6.5" fill="#64748b" text-anchor="middle">Date, Metric, Val</text>
+          <path d="M 85 37 L 125 37" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="105" y="29" font-size="7.5" fill="#4338ca" text-anchor="middle">pivot_table</text>
+          <rect x="135" y="16" width="130" height="42" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="200" y="30" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">Wide Matrix</text><text x="200" y="44" font-size="7" fill="#64748b" text-anchor="middle">Rows: Date | Cols: Metrics</text>
+        </svg>
+        <div class="diagram-caption">Reshaping Dimensions: Folding Categorical Observations into Column Headers</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Basic pivot (requires strictly unique index-column pairs)</span>
+wide = df.<span class="fn">pivot</span>(index=<span class="str">'date'</span>, columns=<span class="str">'symbol'</span>, values=<span class="str">'price'</span>)
+
+<span class="cm"># Pivot table with aggregation and grand total margins</span>
+pv_tab = df.<span class="fn">pivot_table</span>(
+    index=<span class="str">'region'</span>,
+    columns=<span class="str">'product'</span>,
+    values=<span class="str">'sales'</span>,
+    aggfunc=<span class="str">'sum'</span>,
+    fill_value=<span class="num">0</span>,
+    margins=<span class="kw">True</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>ValueError on Duplicate Entries:</strong> <code>df.pivot()</code> throws a <code>ValueError: Index contains duplicate entries</code> if any index-column pair is repeated. Use <code>pivot_table()</code> to resolve collisions.</span>
+      </div>
+    </div>
+
+    <!-- BOX 22: Melting (Wide-to-Long Normalization) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">22</span> Melting (Wide-to-Long Normalization)</span>
+        <span class="card-tag">Reshaping (Long)</span>
+      </div>
+      <p class="def-text"><code>pd.melt()</code> un-pivots a DataFrame from wide format into a normalized, tidy long format. It preserves specified identifier columns (<code>id_vars</code>) while collapsing multiple measured columns (<code>value_vars</code>) into a pair of <code>variable</code> and <code>value</code> columns.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="16" width="95" height="42" fill="#f0fdf4" stroke="#10b981"/><text x="62" y="30" font-size="7.5" text-anchor="middle">Wide Format</text><text x="62" y="44" font-size="6.5" fill="#64748b" text-anchor="middle">ID, Q1, Q2, Q3</text>
+          <path d="M 120 37 L 155 37" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="137" y="29" font-size="7.5" fill="#4338ca" text-anchor="middle">melt()</text>
+          <rect x="165" y="16" width="100" height="42" rx="3" fill="#eff6ff" stroke="#3b82f6"/><text x="215" y="30" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Tidy Long Format</text><text x="215" y="44" font-size="6.5" fill="#64748b" text-anchor="middle">ID, Quarter, Revenue</text>
+        </svg>
+        <div class="diagram-caption">Dimensional Un-Pivoting: Normalizing Wide Tables to Tidy Data Records</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Unpivot quarterly earnings columns into long format</span>
+tidy = pd.<span class="fn">melt</span>(
+    df_wide,
+    id_vars=[<span class="str">'ticker'</span>, <span class="str">'fiscal_year'</span>],
+    value_vars=[<span class="str">'Q1'</span>, <span class="str">'Q2'</span>, <span class="str">'Q3'</span>, <span class="str">'Q4'</span>],
+    var_name=<span class="str">'quarter'</span>,
+    value_name=<span class="str">'revenue'</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Prerequisite for Seaborn:</strong> Statistical plotting libraries (Seaborn, Altair, Plotly) require tidy long data where each row represents an individual observation and each column represents a distinct variable.</span>
+      </div>
+    </div>
+
+    <!-- BOX 23: Hierarchical Stacking & Unstacking -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">23</span> Hierarchical Stacking & Unstacking</span>
+        <span class="card-tag">MultiIndex Pivot</span>
+      </div>
+      <p class="def-text"><code>stack()</code> compresses columns into inner row index levels, producing a taller Series or DataFrame with a MultiIndex. <code>unstack()</code> performs the inverse rotation, pivoting specified row index levels out into column headers.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="60" height="36" fill="#eff6ff" stroke="#3b82f6"/><text x="45" y="32" font-size="7.5" text-anchor="middle">MultiIndex Row</text><text x="45" y="44" font-size="6.5" fill="#64748b" text-anchor="middle">(Year, Quarter)</text>
+          <path d="M 85 36 L 125 36" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="105" y="28" font-size="7" fill="#4338ca" text-anchor="middle">unstack()</text>
+          <rect x="135" y="18" width="130" height="36" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="200" y="32" font-size="7.5" font-weight="bold" fill="#059669" text-anchor="middle">Row: Year | Col: Quarter</text><text x="200" y="44" font-size="6.5" fill="#64748b" text-anchor="middle">Rotated Axis Matrix</text>
+        </svg>
+        <div class="diagram-caption">MultiIndex Axis Rotation: Pivoting Levels between Rows and Columns</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Pivot the innermost row index level into columns</span>
+wide_df = df_multi.<span class="fn">unstack</span>(level=-<span class="num">1</span>, fill_value=<span class="num">0</span>)
+
+<span class="cm"># Compress column headers back down into row index</span>
+tall_s = wide_df.<span class="fn">stack</span>(future_stack=<span class="kw">True</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Future Stack Parameter:</strong> In modern Pandas, pass <code>future_stack=True</code> to adopt the upcoming NumPy-aligned stacking behavior that consistently returns DataFrames and avoids silent downcasting.</span>
+      </div>
+    </div>
+
+    <!-- BOX 24: Custom Function Application (.apply) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">24</span> Custom Function Application (.apply)</span>
+        <span class="card-tag">Function Mapping</span>
+      </div>
+      <p class="def-text"><code>df.apply()</code> invokes custom callables along DataFrame axes (<code>axis=0</code> for columns, <code>axis=1</code> for rows). <code>Series.map()</code> translates individual Series elements via dict or function, while <code>DataFrame.map()</code> operates across every scalar cell.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="70" height="36" fill="#eff6ff" stroke="#3b82f6"/><text x="50" y="32" font-size="8" text-anchor="middle">Row by Row</text><text x="50" y="44" font-size="7" fill="#64748b" text-anchor="middle">axis=1</text>
+          <path d="M 95 36 L 135 36" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="115" y="28" font-size="7" fill="#ef4444">apply(fn)</text>
+          <rect x="145" y="18" width="120" height="36" rx="3" fill="#fef2f2" stroke="#ef4444"/><text x="205" y="32" font-size="8" font-weight="bold" fill="#b91c1c" text-anchor="middle">Interpreted Loop</text><text x="205" y="44" font-size="7" fill="#64748b" text-anchor="middle">~50x Slower than Vector</text>
+        </svg>
+        <div class="diagram-caption">Execution Trace of Python Iterative Evaluation across Row Boundaries</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># SLOW: row-by-row Python loop</span>
+df[<span class="str">'total'</span>] = df.<span class="fn">apply</span>(<span class="kw">lambda</span> r: r[<span class="str">'a'</span>] + r[<span class="str">'b'</span>], axis=<span class="num">1</span>)
+
+<span class="cm"># FAST: Direct vectorized C-array addition (up to 100x faster!)</span>
+df[<span class="str">'total'</span>] = df[<span class="str">'a'</span>] + df[<span class="str">'b'</span>]
+
+<span class="cm"># Series mapping via dictionary lookup</span>
+status_map = {<span class="num">0</span>: <span class="str">'Pending'</span>, <span class="num">1</span>: <span class="str">'Completed'</span>, <span class="num">2</span>: <span class="str">'Failed'</span>}
+df[<span class="str">'status_label'</span>] = df[<span class="str">'status_code'</span>].<span class="fn">map</span>(status_map)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Performance Trap:</strong> <code>apply(..., axis=1)</code> packages every row into a temporary Series object, suffering heavy Python interpreter overhead. Exhaust vectorized arithmetic and <code>np.select()</code> before resorting to <code>.apply()</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 25: Vectorized String Accessor (.str) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">25</span> Vectorized String Accessor (.str)</span>
+        <span class="card-tag">String Processing</span>
+      </div>
+      <p class="def-text">The <code>.str</code> accessor executes vectorized text operations on string Series, automatically bypassing and preserving <code>NaN</code> missing values. Operations include regex pattern extraction (<code>extract</code>), replacement, splitting, and one-hot indicator generation.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="18" width="65" height="36" fill="#eff6ff" stroke="#3b82f6"/><text x="47" y="32" font-size="7.5" text-anchor="middle">"AAPL US"</text><text x="47" y="44" font-size="6.5" fill="#64748b" text-anchor="middle">Raw String</text>
+          <path d="M 90 36 L 130 36" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="110" y="28" font-size="7" fill="#4338ca" text-anchor="middle">.str.split()</text>
+          <rect x="140" y="18" width="125" height="36" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="202" y="32" font-size="7.5" font-weight="bold" fill="#059669" text-anchor="middle">['AAPL', 'US']</text><text x="202" y="44" font-size="6.5" fill="#64748b" text-anchor="middle">expand=True -> 2 Cols</text>
+        </svg>
+        <div class="diagram-caption">Vectorized Text Tokenization and Column Indicator Expansion</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>s = df[<span class="str">'email'</span>].<span class="fn">str</span>.<span class="fn">strip</span>().<span class="fn">str</span>.<span class="fn">lower</span>()
+
+<span class="cm"># Regex named group extraction directly into multiple columns</span>
+pattern = <span class="str">r'(?P<user>[^@]+)@(?P<domain>[^.]+)\.com'</span>
+extracted = df[<span class="str">'email'</span>].<span class="fn">str</span>.<span class="fn">extract</span>(pattern)
+
+<span class="cm"># One-hot dummy encoding of delimited tags</span>
+tags_dummies = df[<span class="str">'tags'</span>].<span class="fn">str</span>.<span class="fn">get_dummies</span>(sep=<span class="str">'|'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>PyArrow String Backend:</strong> In Pandas 2.0+, setting <code>dtype='string[pyarrow]'</code> reduces text memory consumption by up to 70% and accelerates regex parsing by 5-10x.</span>
+      </div>
+    </div>
+
+    <!-- BOX 26: Datetime Engine & Frequency Resampling -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">26</span> Datetime Engine & Frequency Resampling</span>
+        <span class="card-tag">Time Series</span>
+      </div>
+      <p class="def-text">The <code>.dt</code> accessor provides temporal field inspection (year, weekday, hour). <code>resample()</code> performs time-based bucket grouping (frequency downsampling and upsampling) analogous to a temporal <code>groupby</code>, with complete timezone offset handling.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 18)">
+            <rect x="0" y="0" width="80" height="34" fill="#eff6ff" stroke="#3b82f6"/><text x="40" y="16" font-size="7.5" text-anchor="middle">1-Min Ticks</text><text x="40" y="28" font-size="6.5" fill="#64748b" text-anchor="middle">1440 rows/day</text>
+          </g>
+          <path d="M 105 35 L 145 35" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="125" y="27" font-size="7" fill="#4338ca" text-anchor="middle">resample('1D')</text>
+          <g transform="translate(155, 18)">
+            <rect x="0" y="0" width="110" height="34" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="55" y="16" font-size="7.5" font-weight="bold" fill="#059669" text-anchor="middle">Daily OHLCV Bar</text><text x="55" y="28" font-size="6.5" fill="#64748b" text-anchor="middle">1 summarized row</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Temporal Aggregation: High-Frequency Tick Ingestion to Daily OHLCV Bars</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>df[<span class="str">'date'</span>] = pd.<span class="fn">to_datetime</span>(df[<span class="str">'date'</span>], utc=<span class="kw">True</span>)
+df[<span class="str">'day_of_week'</span>] = df[<span class="str">'date'</span>].dt.day_name()
+
+<span class="cm"># Set DatetimeIndex for frequency operations</span>
+df = df.<span class="fn">set_index</span>(<span class="str">'date'</span>)
+
+<span class="cm"># Resample minute ticks into 1-hour OHLC bars</span>
+hourly_ohlc = df[<span class="str">'price'</span>].<span class="fn">resample</span>(<span class="str">'1h'</span>).<span class="fn">ohlc</span>()</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Resample Label Convention:</strong> <code>resample()</code> labels intervals by left edge by default. For financial candle construction, explicitly configure <code>closed='right', label='right'</code> to match standard market conventions.</span>
+      </div>
+    </div>
+
+    <!-- BOX 27: Sliding Windows & Exponential Smoothing -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">27</span> Sliding Windows & Exponential Smoothing</span>
+        <span class="card-tag">Window Functions</span>
+      </div>
+      <p class="def-text">Window operations calculate rolling summary statistics across bounded historical ranges: <code>rolling()</code> for fixed count or time-duration frames, <code>expanding()</code> for cumulative historical tracking, and <code>ewm()</code> for exponential decaying weight averages.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="40" x2="260" y2="40" stroke="#cbd5e1" stroke-width="2"/>
+          <rect x="70" y="20" width="70" height="34" rx="3" fill="#3b82f6" fill-opacity="0.15" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="105" y="32" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Window: 20 Days</text><text x="105" y="44" font-size="6.5" fill="#64748b" text-anchor="middle">rolling.mean()</text>
+          <path d="M 145 37 L 175 37" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow)"/>
+        </svg>
+        <div class="diagram-caption">Bounded Sliding Horizon Moving along the Time Axis</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># 20-period simple moving average and standard deviation</span>
+df[<span class="str">'sma_20'</span>] = df[<span class="str">'price'</span>].<span class="fn">rolling</span>(window=<span class="num">20</span>, min_periods=<span class="num">1</span>).<span class="fn">mean</span>()
+df[<span class="str">'rolling_vol'</span>] = df[<span class="str">'price'</span>].<span class="fn">rolling</span>(window=<span class="num">20</span>).<span class="fn">std</span>()
+
+<span class="cm"># Exponential Moving Average (span=12 periods)</span>
+df[<span class="str">'ema_12'</span>] = df[<span class="str">'price'</span>].<span class="fn">ewm</span>(span=<span class="num">12</span>, adjust=<span class="kw">False</span>).<span class="fn">mean</span>()
+
+<span class="cm"># Cumulative expanding peak (for max drawdown)</span>
+df[<span class="str">'peak'</span>] = df[<span class="str">'price'</span>].<span class="fn">expanding</span>().<span class="fn">max</span>()</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>min_periods Tuning:</strong> By default, <code>rolling(N)</code> outputs <code>NaN</code> for the first $N-1$ points. Passing <code>min_periods=1</code> prevents NaN truncation at the beginning of the series.</span>
+      </div>
+    </div>
+
+    <!-- BOX 28: Categorical Dtypes & Memory Optimization -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">28</span> Categorical Dtypes & Memory Optimization</span>
+        <span class="card-tag">Encoding & Memory</span>
+      </div>
+      <p class="def-text">The <code>category</code> dtype encodes low-cardinality repetitive strings as compact integer arrays mapping into an internal dictionary array. This slashes RAM consumption by up to 90% and accelerates equality checks and GroupBy hashing operations.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 16)">
+            <rect x="0" y="0" width="75" height="42" fill="#fef2f2" stroke="#ef4444"/><text x="37" y="24" font-size="7.5" text-anchor="middle">Object (Strings)</text><text x="37" y="36" font-size="6.5" fill="#64748b" text-anchor="middle">Heap pointers</text>
+          </g>
+          <path d="M 100 37 L 135 37" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <g transform="translate(145, 16)">
+            <rect x="0" y="0" width="55" height="42" fill="#f0fdf4" stroke="#10b981"/><text x="27" y="22" font-size="7.5" font-weight="bold" fill="#059669" text-anchor="middle">Codes</text><text x="27" y="34" font-size="7" fill="#64748b" text-anchor="middle">[0, 1, 0, 2]</text>
+            <rect x="60" y="0" width="60" height="42" fill="#eff6ff" stroke="#3b82f6"/><text x="90" y="22" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Categories</text><text x="90" y="34" font-size="7" fill="#64748b" text-anchor="middle">['A', 'B', 'C']</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Integer Pointer Code Representation of Repeated String Factors</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Convert repetitive string columns to category</span>
+df[<span class="str">'state'</span>] = df[<span class="str">'state'</span>].<span class="fn">astype</span>(<span class="str">'category'</span>)
+
+<span class="cm"># Inspect underlying integer codes</span>
+<span class="fn">print</span>(df[<span class="str">'state'</span>].cat.codes.head())
+
+<span class="cm"># Explicit ordered categorical for logical comparisons</span>
+cat_type = pd.<span class="type">CategoricalDtype</span>(categories=[<span class="str">'Bronze'</span>, <span class="str">'Silver'</span>, <span class="str">'Gold'</span>], ordered=<span class="kw">True</span>)
+df[<span class="str">'tier'</span>] = df[<span class="str">'tier'</span>].<span class="fn">astype</span>(cat_type)
+top_tiers = df[df[<span class="str">'tier'</span>] >= <span class="str">'Silver'</span>]</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Unseen Category Trap:</strong> Assigning a value not present in <code>cat.categories</code> silently converts that value to <code>NaN</code>. Append new labels first via <code>s.cat.add_categories(['NewVal'])</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 29: Hierarchical MultiIndex Operations -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">29</span> Hierarchical MultiIndex Operations</span>
+        <span class="card-tag">Multi-Level Keys</span>
+      </div>
+      <p class="def-text">A <strong>MultiIndex</strong> represents multidimensional coordinate structures within standard 2D tables. Cross-sectional selection (<code>xs</code>) slices across internal hierarchy levels, while <code>swaplevel</code> and <code>droplevel</code> modify index depth dynamically.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(20, 15)">
+            <rect x="0" y="0" width="40" height="42" fill="#eff6ff" stroke="#3b82f6"/><text x="20" y="18" font-size="7.5" font-weight="bold" text-anchor="middle">Level 0</text><text x="20" y="32" font-size="6.5" fill="#64748b" text-anchor="middle">Ticker</text>
+            <rect x="42" y="0" width="40" height="42" fill="#faf5ff" stroke="#8b5cf6"/><text x="62" y="18" font-size="7.5" font-weight="bold" text-anchor="middle">Level 1</text><text x="62" y="32" font-size="6.5" fill="#64748b" text-anchor="middle">Date</text>
+          </g>
+          <path d="M 115 36 L 155 36" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="135" y="28" font-size="7.5" fill="#4338ca" text-anchor="middle">xs('AAPL')</text>
+          <rect x="165" y="15" width="95" height="42" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="212" y="32" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">Single-Level Slice</text><text x="212" y="44" font-size="7" fill="#64748b" text-anchor="middle">1D Index Remaining</text>
+        </svg>
+        <div class="diagram-caption">Cross-Sectional Slice (xs) across MultiIndex Hierarchy Levels</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>arrays = [[<span class="str">'AAPL'</span>, <span class="str">'AAPL'</span>, <span class="str">'MSFT'</span>], [<span class="str">'2026-01'</span>, <span class="str">'2026-02'</span>, <span class="str">'2026-01'</span>]]
+idx = pd.<span class="type">MultiIndex</span>.<span class="fn">from_arrays</span>(arrays, names=[<span class="str">'symbol'</span>, <span class="str">'month'</span>])
+df_mi = pd.<span class="fn">DataFrame</span>({<span class="str">'close'</span>: [<span class="num">180</span>, <span class="num">185</span>, <span class="num">410</span>]}, index=idx)
+
+<span class="cm"># Cross-sectional slice on inner level</span>
+jan_data = df_mi.<span class="fn">xs</span>(key=<span class="str">'2026-01'</span>, level=<span class="str">'month'</span>)
+
+<span class="cm"># Eliminate redundant index level</span>
+flat_df = df_mi.<span class="fn">droplevel</span>(level=<span class="str">'month'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Index Sorting Requirement:</strong> MultiIndex slicing via <code>.loc</code> requires the index to be fully sorted. Always execute <code>df.sort_index()</code> after constructing a MultiIndex to prevent <code>UnsortedIndexError</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 30: Performance Optimization & Chunking -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">30</span> Performance Optimization & Chunking</span>
+        <span class="card-tag">Large Data & RAM</span>
+      </div>
+      <p class="def-text">For datasets exceeding available RAM, <code>read_csv(..., chunksize=N)</code> returns an iterator yielding bounded DataFrame slices. Operations evaluated via <code>pd.eval()</code> leverage CPU caches and avoid allocating intermediate scratch memory.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="16" width="60" height="42" fill="#eff6ff" stroke="#3b82f6"/><text x="45" y="30" font-size="7.5" text-anchor="middle">Disk (10 GB)</text><text x="45" y="42" font-size="6.5" fill="#64748b" text-anchor="middle">Raw CSV</text>
+          <path d="M 85 37 L 120 37" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="102" y="29" font-size="7" fill="#4338ca" text-anchor="middle">chunksize</text>
+          <g transform="translate(130, 16)">
+            <rect x="0" y="0" width="38" height="42" fill="#f0fdf4" stroke="#10b981"/><text x="19" y="24" font-size="7" text-anchor="middle">Chunk 1</text>
+            <rect x="42" y="0" width="38" height="42" fill="#f0fdf4" stroke="#10b981"/><text x="61" y="24" font-size="7" text-anchor="middle">Chunk 2</text>
+            <rect x="84" y="0" width="38" height="42" fill="#f0fdf4" stroke="#10b981"/><text x="103" y="24" font-size="7" text-anchor="middle">Chunk 3</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Streaming Iterator Architecture for Out-of-Core Processing</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Streaming pipeline for multi-gigabyte files</span>
+total_rows = <span class="num">0</span>
+<span class="kw">for</span> chunk <span class="kw">in</span> pd.<span class="fn">read_csv</span>(<span class="str">'massive_log.csv'</span>, chunksize=<span class="num">50_000</span>):
+    clean_chunk = chunk[chunk[<span class="str">'status'</span>] == <span class="num">200</span>]
+    total_rows += <span class="fn">len</span>(clean_chunk)
+
+<span class="cm"># Fast expression evaluation using pd.eval</span>
+df[<span class="str">'result'</span>] = pd.<span class="fn">eval</span>(<span class="str">'df.a * 2 + df.b / 3'</span>, engine=<span class="str">'numexpr'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Memory Profiling:</strong> Check overall DataFrame byte count using <code>df.memory_usage(deep=True).sum() / (1024**2)</code> to track RAM footprint in production pipelines.</span>
+      </div>
+    </div>
+
+    <!-- BOX 31: Method Chaining & Piping (.pipe) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">31</span> Method Chaining & Piping (.pipe)</span>
+        <span class="card-tag">Functional ETL</span>
+      </div>
+      <p class="def-text"><code>df.pipe()</code> enables clean functional method chaining by accepting custom transformation functions that consume and return a DataFrame. This replaces messy nested function calls (<code>h(g(f(df)))</code>) with readable, declarative ETL pipelines.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="20" width="50" height="34" rx="3" fill="#eff6ff" stroke="#3b82f6"/><text x="40" y="35" font-size="7.5" text-anchor="middle">Raw df</text><text x="40" y="46" font-size="6.5" fill="#64748b" text-anchor="middle">Ingest</text>
+          <path d="M 70 37 L 100 37" stroke="#4338ca" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="105" y="20" width="60" height="34" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="135" y="35" font-size="7.5" font-weight="bold" fill="#059669" text-anchor="middle">pipe(clean)</text><text x="135" y="46" font-size="6.5" fill="#64748b" text-anchor="middle">Impute/Dtype</text>
+          <path d="M 170 37 L 200 37" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="205" y="20" width="60" height="34" rx="3" fill="#faf5ff" stroke="#8b5cf6"/><text x="235" y="35" font-size="7.5" font-weight="bold" text-anchor="middle">pipe(features)</text><text x="235" y="46" font-size="6.5" fill="#7c3aed" text-anchor="middle">Engineered</text>
+        </svg>
+        <div class="diagram-caption">Linear Declarative Dataflow via Immutable Method Chaining</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">remove_outliers</span>(d, col, threshold=<span class="num">3</span>):
+    z = np.<span class="fn">abs</span>((d[col] - d[col].<span class="fn">mean</span>()) / d[col].<span class="fn">std</span>())
+    <span class="kw">return</span> d[z < threshold]
+
+<span class="cm"># Fluent ETL pipeline</span>
+final_df = (raw_df
+    .<span class="fn">pipe</span>(remove_outliers, col=<span class="str">'price'</span>)
+    .<span class="fn">assign</span>(log_vol=<span class="kw">lambda</span> d: np.<span class="fn">log</span>(d[<span class="str">'volume'</span>]))
+    .<span class="fn">dropna</span>(subset=[<span class="str">'log_vol'</span>]))</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Debugging Chained Pipelines:</strong> Insert a custom tap function into the pipe (e.g. <code>.pipe(lambda d: print(d.shape) or d)</code>) to inspect intermediate table shapes without breaking the pipeline.</span>
+      </div>
+    </div>
+
+    <!-- BOX 32: Cross-Tabulation Contingency Tables -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">32</span> Cross-Tabulation Contingency Tables</span>
+        <span class="card-tag">Contingency Analysis</span>
+      </div>
+      <p class="def-text"><code>pd.crosstab()</code> builds 2D frequency contingency tables comparing two or more categorical factors. It computes raw counts, marginal row/column sums, and relative percentage distributions via the <code>normalize</code> parameter.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(30, 15)">
+            <rect x="0" y="0" width="50" height="18" fill="#f8fafc" stroke="#cbd5e1"/><text x="25" y="12" font-size="7" text-anchor="middle">Factor A</text>
+            <rect x="52" y="0" width="50" height="18" fill="#eff6ff" stroke="#3b82f6"/><text x="77" y="12" font-size="7" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Factor B</text>
+            <rect x="0" y="20" width="102" height="24" rx="2" fill="#f0fdf4" stroke="#10b981"/><text x="51" y="35" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">Contingency Frequencies</text>
+          </g>
+          <path d="M 150 36 L 180 36" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <rect x="190" y="15" width="75" height="44" rx="3" fill="#faf5ff" stroke="#8b5cf6"/><text x="227" y="32" font-size="7.5" font-weight="bold" text-anchor="middle">Normalized</text><text x="227" y="44" font-size="6.5" fill="#64748b" text-anchor="middle">% Probabilities</text>
+        </svg>
+        <div class="diagram-caption">Bivariate Frequency Cross-Tabulation Grid</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Frequency count table between two categorical series</span>
+ct = pd.<span class="fn">crosstab</span>(df[<span class="str">'credit_rating'</span>], df[<span class="str">'defaulted'</span>], margins=<span class="kw">True</span>)
+
+<span class="cm"># Normalized conditional probability by row (sums to 1.0)</span>
+prob_table = pd.<span class="fn">crosstab</span>(
+    df[<span class="str">'credit_rating'</span>], df[<span class="str">'defaulted'</span>],
+    normalize=<span class="str">'index'</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Weighted Cross-Tabs:</strong> Pass <code>values=df['exposure'], aggfunc='sum'</code> to calculate total monetary balances rather than raw event frequencies across the categorical matrix.</span>
+      </div>
+    </div>
+
+    <!-- BOX 33: Continuous Binning (cut vs qcut) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">33</span> Continuous Binning (cut vs qcut)</span>
+        <span class="card-tag">Feature Discretization</span>
+      </div>
+      <p class="def-text"><code>pd.cut()</code> divides continuous variables into discrete intervals of <strong>equal width</strong> (uniform span). <code>pd.qcut()</code> quantizes variables into bins of <strong>equal sample frequency</strong> based on underlying population percentiles.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(15, 15)">
+            <rect x="0" y="0" width="115" height="18" fill="#eff6ff" stroke="#3b82f6"/><text x="57" y="12" font-size="7" text-anchor="middle">cut: Equal Width (Fixed Δx)</text>
+            <rect x="0" y="24" width="115" height="18" fill="#f0fdf4" stroke="#10b981"/><text x="57" y="36" font-size="7" font-weight="bold" fill="#059669" text-anchor="middle">qcut: Equal Count (Quantiles)</text>
+          </g>
+          <path d="M 145 34 L 180 34" stroke="#4338ca" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <rect x="190" y="15" width="75" height="42" rx="3" fill="#faf5ff" stroke="#8b5cf6"/><text x="227" y="32" font-size="8" font-weight="bold" text-anchor="middle">Binned</text><text x="227" y="44" font-size="7" fill="#64748b" text-anchor="middle">Categorical</text>
+        </svg>
+        <div class="diagram-caption">Equal-Width Interval Partitioning vs Equal-Frequency Quantile Quantization</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># cut: Equal-width numerical ranges (0-18, 18-35, 35-65, 65+)</span>
+df[<span class="str">'age_group'</span>] = pd.<span class="fn">cut</span>(df[<span class="str">'age'</span>], bins=[<span class="num">0</span>, <span class="num">18</span>, <span class="num">35</span>, <span class="num">65</span>, <span class="num">100</span>],
+                           labels=[<span class="str">'Minor'</span>, <span class="str">'Young'</span>, <span class="str">'Adult'</span>, <span class="str">'Senior'</span>])
+
+<span class="cm"># qcut: Equal-frequency deciles (10% of samples per bucket)</span>
+df[<span class="str">'decile'</span>] = pd.<span class="fn">qcut</span>(df[<span class="str">'income'</span>], q=<span class="num">10</span>, labels=<span class="kw">False</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Ties Collision in qcut:</strong> If a dataset has heavy point-masses (e.g. 50% zeroes), <code>pd.qcut()</code> raises <code>ValueError: Bin edges must be unique</code>. Pass <code>duplicates='drop'</code> to merge identical quantile boundaries.</span>
+      </div>
+    </div>
+
+    <!-- BOX 34: Frequency Distributions (value_counts) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">34</span> Frequency Distributions (value_counts)</span>
+        <span class="card-tag">Distribution Audits</span>
+      </div>
+      <p class="def-text"><code>value_counts()</code> tabulates the frequency of unique categorical occurrences in descending order. It supports relative percentage calculations (<code>normalize=True</code>), missing value audits (<code>dropna=False</code>), and automatic continuous binning.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(20, 18)">
+            <rect x="0" y="0" width="80" height="10" fill="#3b82f6"/><text x="85" y="9" font-size="7">Category A (60%)</text>
+            <rect x="0" y="14" width="40" height="10" fill="#10b981"/><text x="45" y="23" font-size="7">Category B (30%)</text>
+            <rect x="0" y="28" width="15" height="10" fill="#8b5cf6"/><text x="20" y="37" font-size="7">Cat C (10%)</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">Rank-Ordered Frequency Counts and Relative Shares</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Absolute counts including missing sentinels</span>
+counts = df[<span class="str">'status'</span>].<span class="fn">value_counts</span>(dropna=<span class="kw">False</span>)
+
+<span class="cm"># Percentage proportion distribution (sums to 1.0)</span>
+shares = df[<span class="str">'status'</span>].<span class="fn">value_counts</span>(normalize=<span class="kw">True</span>) * <span class="num">100</span>
+
+<span class="cm"># Continuous histogram binning directly within value_counts</span>
+binned_dist = df[<span class="str">'price'</span>].<span class="fn">value_counts</span>(bins=<span class="num">5</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Cumulative Pareto Analysis:</strong> Chain <code>value_counts(normalize=True).cumsum()</code> to immediately determine how many categories constitute 80% of total volume.</span>
+      </div>
+    </div>
+
+    <!-- BOX 35: Data Profiling & Schema Health -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">35</span> Data Profiling & Schema Health</span>
+        <span class="card-tag">Automated EDA</span>
+      </div>
+      <p class="def-text">Comprehensive dataset diagnostics audit cardinality, duplicate proportions, memory distribution, and missingness rates. Standardized profiling routines validate incoming training data against expected schema constraints and production pipelines.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="70" height="42" rx="3" fill="#f8fafc" stroke="#3b82f6"/><text x="50" y="30" font-size="8" font-weight="bold" text-anchor="middle">Data Audit</text><text x="50" y="42" font-size="7" fill="#64748b" text-anchor="middle">Nulls: 0.2%</text>
+          <path d="M 95 36 L 130 36" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <rect x="140" y="15" width="125" height="42" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="202" y="30" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">Health Scorecard</text><text x="202" y="42" font-size="7" fill="#64748b" text-anchor="middle">Schema Validated PASS</text>
+        </svg>
+        <div class="diagram-caption">Diagnostic Data Quality and Automated Integrity Assertion</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">profile_dataframe</span>(d):
+    <span class="kw">return</span> pd.<span class="fn">DataFrame</span>({
+        <span class="str">'dtype'</span>: d.dtypes,
+        <span class="str">'null_pct'</span>: (d.<span class="fn">isna</span>().<span class="fn">mean</span>() * <span class="num">100</span>).<span class="fn">round</span>(<span class="num">2</span>),
+        <span class="str">'n_unique'</span>: d.<span class="fn">nunique</span>(),
+        <span class="str">'memory_mb'</span>: (d.<span class="fn">memory_usage</span>(deep=<span class="kw">True</span>) / <span class="num">1024</span>**<span class="num">2</span>).<span class="fn">round</span>(<span class="num">2</span>)
+    })
+
+report = <span class="fn">profile_dataframe</span>(df)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Production Assertion Check:</strong> Assert schema assumptions in ETL using <code>assert df['id'].is_unique</code> and <code>assert df['price'].notna().all()</code> before deploying models.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

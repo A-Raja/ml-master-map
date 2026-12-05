@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-30: Dimensionality Reduction & Anomaly Detection Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #7c3aed; /* Purple / Violet Dim Reduction & Anomaly Accent */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #6d28d9;
+      --code-bg: #f8fafc;
+      --tag-bg: #f5f3ff;
+      --tag-color: #5b21b6;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #2563eb;
+      --accent-purple: #7c3aed;
+      --accent-emerald: #059669;
+      --accent-amber: #d97706;
+      --accent-rose: #e11d48;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12px;
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #6d28d9, #7c3aed, #0284c7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #7c3aed;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #c4b5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #f5f3ff;
+      color: #7c3aed;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #ddd6fe;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #5b21b6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .diagram-wrap {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #334155;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #7c3aed; color: #fff; }
+    .kw   { color: #0284c7; font-weight: 600; }
+    .fn   { color: #7c3aed; }
+    .str  { color: #059669; }
+    .cm   { color: #94a3b8; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #c2410c; }
+    .op   { color: #0f766e; }
+
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0 !important; }
+      .sheet-header button { display: none; }
+      .card { break-inside: avoid; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+      .grid-container { grid-template-columns: repeat(3, 1fr) !important; gap: 10px !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-30: Dimensionality Reduction & Anomaly Detection</h1>
+      <div class="sheet-subtitle">PCA Spectral Decomposition, t-SNE & UMAP Manifolds, Isolation Forest & Density Anomaly Scoring</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 4: Classical ML</span>
+      <span class="badge badge-code">ML-11</span>
+      <span class="badge badge-boxes">9 Focus Areas</span>
+      <button class="badge-print" onclick="window.print()">Print Reference PDF</button>
+    </div>
+  </header>
+
+  <!-- 9-Card Grid Layout -->
+  <main class="grid-container">
+
+    <!-- Box 1: PCA -->
+    <section class="card" id="box-1">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">1</span> PCA: Covariance Eigen-Decomposition & SVD</h2>
+        <span class="card-tag">Linear Projection</span>
+      </div>
+      <p class="def-text">
+        Projects centered data $\mathbf{X}$ onto orthogonal axes of maximal variance. Solved via eigen-decomposition of sample covariance $\mathbf{C} = \frac{1}{n-1}\mathbf{X}^T\mathbf{X} = \mathbf{V}\mathbf{\Lambda}\mathbf{V}^T$ or Singular Value Decomposition (SVD) $\mathbf{X} = \mathbf{U}\mathbf{\Sigma}\mathbf{V}^T$. Principal components $\mathbf{V}$ form the orthogonal basis.
+      </p>
+      <div class="formula-box">
+        $$\mathbf{Z} = \mathbf{X}\mathbf{V}_k, \quad \text{Explained Variance Ratio} = \frac{\lambda_i}{\sum_{j=1}^d \lambda_j} = \frac{\sigma_i^2}{\sum \sigma_j^2}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- 2D points rotated -->
+          <ellipse cx="140" cy="32" rx="75" ry="18" transform="rotate(-25 140 32)" fill="#ede9fe" stroke="#c4b5fd" stroke-width="1"/>
+          <!-- PC1 Vector -->
+          <line x1="75" y1="58" x2="205" y2="6" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#arr-purple)"/>
+          <text x="180" y="16" font-size="8.5" font-weight="bold" fill="#7c3aed">PC1 (Max Variance)</text>
+          <!-- PC2 Vector -->
+          <line x1="140" y1="32" x2="122" y2="8" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+          <text x="85" y="14" font-size="7.5" font-weight="bold" fill="#0284c7">PC2 (Orthogonal)</text>
+          <circle cx="140" cy="32" r="3" fill="#1e293b"/>
+          <defs>
+            <marker id="arr-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 8 5 L 0 9 z" fill="#7c3aed"/>
+            </marker>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 8 5 L 0 9 z" fill="#0284c7"/>
+            </marker>
+          </defs>
+        </svg>
+        <div class="diagram-caption">Orthogonal Eigenvector Axes: Direction of Maximum Dispersion PC1 & PC2</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Zero-Centering: Data must be centered $\mathbf{X} - \mu = 0$ prior to PCA; otherwise the first component merely reflects the mean offset!</span>
+      </div>
+    </section>
+
+    <!-- Box 2: t-SNE -->
+    <section class="card" id="box-2">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">2</span> t-SNE: Perplexity & Student-t Embeddings</h2>
+        <span class="card-tag">van der Maaten 2008</span>
+      </div>
+      <p class="def-text">
+        t-Distributed Stochastic Neighbor Embedding: Converts pairwise Euclidean distances into Gaussian probabilities $p_{j|i}$ in high-dimensional space with Shannon entropy <strong>perplexity</strong> $\text{Perp} = 2^{H(P_i)}$. Low-dimensional space uses heavy-tailed <strong>Student-t distribution</strong> $q_{ij}$, minimizing KL divergence to solve the crowding problem.
+      </p>
+      <div class="formula-box">
+        $$q_{ij} = \frac{(1 + \|y_i - y_j\|^2)^{-1}}{\sum_{k 
+eq l} (1 + \|y_k - y_l\|^2)^{-1}}, \quad \mathcal{L}_{\text{t-SNE}} = KL(P \parallel Q) = \sum_{i 
+eq j} p_{ij} \log \frac{p_{ij}}{q_{ij}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Heavy tail curve vs Gaussian -->
+          <path d="M 25,55 C 60,55 75,10 105,10 C 135,10 150,55 185,55" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <text x="35" y="20" font-size="7" fill="#2563eb">Gaussian (High-D)</text>
+          <path d="M 25,48 C 65,48 80,18 105,18 C 130,18 145,48 185,48" fill="none" stroke="#7c3aed" stroke-width="2"/>
+          <text x="120" y="30" font-size="7.5" font-weight="bold" fill="#7c3aed">Student-t Heavy Tails (Low-D)</text>
+          <!-- Perplexity note -->
+          <rect x="195" y="12" width="75" height="42" fill="#ffffff" stroke="#cbd5e1" rx="3"/>
+          <text x="200" y="25" font-size="7.5" font-weight="bold" fill="#334155">Perplexity</text>
+          <text x="200" y="36" font-size="6.5" fill="#64748b">Effective Neighbors</text>
+          <text x="200" y="47" font-size="6.5" fill="#7c3aed">Typical: 30 to 50</text>
+        </svg>
+        <div class="diagram-caption">Heavy-Tailed Cauchy/Student-t Density Profile Solving Crowding</div>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>Visualization Only: t-SNE does NOT preserve global inter-cluster distances; cluster separations in 2D cannot be interpreted quantitatively!</span>
+      </div>
+    </section>
+
+    <!-- Box 3: UMAP -->
+    <section class="card" id="box-3">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">3</span> UMAP: Fuzzy Simplicial Complexes</h2>
+        <span class="card-tag">McInnes 2018</span>
+      </div>
+      <p class="def-text">
+        Uniform Manifold Approximation and Projection (2018): Grounded in Riemannian geometry and algebraic topology. Constructs a <strong>fuzzy simplicial complex</strong> representation of local manifold connectivity, then optimizes low-dimensional coordinates via fuzzy set cross-entropy. Preserves both local AND global structure.
+      </p>
+      <div class="formula-box">
+        $$\mathcal{L}_{\text{UMAP}} = \sum_{i 
+eq j} \left[ p_{ij} \log\left(\frac{p_{ij}}{q_{ij}}\right) + (1 - p_{ij}) \log\left(\frac{1 - p_{ij}}{1 - q_{ij}}\right) \right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Simplicial complex mesh -->
+          <polygon points="40,45 70,18 100,45" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/>
+          <polygon points="100,45 70,18 130,22" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+          <polygon points="100,45 130,22 150,50" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <circle cx="40" cy="45" r="3.5" fill="#7c3aed"/>
+          <circle cx="70" cy="18" r="3.5" fill="#7c3aed"/>
+          <circle cx="100" cy="45" r="3.5" fill="#7c3aed"/>
+          <circle cx="130" cy="22" r="3.5" fill="#0284c7"/>
+          <circle cx="150" cy="50" r="3.5" fill="#059669"/>
+          <!-- UMAP vs tSNE text box -->
+          <rect x="175" y="10" width="95" height="45" fill="#ffffff" stroke="#cbd5e1" rx="3"/>
+          <text x="182" y="23" font-size="7.5" font-weight="bold" fill="#0f766e">UMAP Advantages</text>
+          <text x="182" y="34" font-size="6.5" fill="#334155">• Global distances kept</text>
+          <text x="182" y="44" font-size="6.5" fill="#334155">• 10x faster than t-SNE</text>
+        </svg>
+        <div class="diagram-caption">Fuzzy Simplicial Set Topology: Gluing Local Simplex Neighborhoods</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Pipeline Integration: Unlike t-SNE, UMAP supports <code>transform()</code> on new unseen test data, making it viable as a feature reducer for ML models!</span>
+      </div>
+    </section>
+
+    <!-- Box 4: Anomaly Taxonomies -->
+    <section class="card" id="box-4">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">4</span> Anomaly Taxonomies & Statistical Baselines</h2>
+        <span class="card-tag">Taxonomy</span>
+      </div>
+      <p class="def-text">
+        <strong>Point Anomalies:</strong> Isolated anomalous individual observations.
+        <strong>Contextual Anomalies:</strong> Anomalous only within specific context (e.g. heating surge in summer).
+        <strong>Collective Anomalies:</strong> Sequence of values anomalous together.
+        Statistical baselines: Z-score ($z > 3$), Tukey's IQR fences $[Q_1 - 1.5\text{IQR}, Q_3 + 1.5\text{IQR}]$, and multivariate Mahalanobis distance.
+      </p>
+      <div class="formula-box">
+        $$D_M(\mathbf{x}) = \sqrt{(\mathbf{x} - \boldsymbol{\mu})^T \boldsymbol{\Sigma}^{-1} (\mathbf{x} - \boldsymbol{\mu})} \sim \chi^2_d$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Bell curve with IQR and 3 sigma fence -->
+          <path d="M 25,52 C 65,52 80,12 110,12 C 140,12 155,52 195,52" fill="none" stroke="#64748b" stroke-width="1.5"/>
+          <line x1="20" y1="52" x2="200" y2="52" stroke="#94a3b8" stroke-width="1"/>
+          <!-- Shaded tail -->
+          <path d="M 175,46 L 195,52 L 175,52 Z" fill="#fee2e2"/>
+          <line x1="175" y1="15" x2="175" y2="52" stroke="#dc2626" stroke-dasharray="2,2"/>
+          <text x="160" y="12" font-size="7" font-weight="bold" fill="#dc2626">+3σ / 1.5 IQR</text>
+          <!-- Point types box -->
+          <rect x="205" y="8" width="68" height="48" fill="#ffffff" stroke="#cbd5e1" rx="2"/>
+          <text x="210" y="20" font-size="7" font-weight="bold" fill="#334155">1. Point</text>
+          <text x="210" y="33" font-size="7" font-weight="bold" fill="#334155">2. Contextual</text>
+          <text x="210" y="46" font-size="7" font-weight="bold" fill="#334155">3. Collective</text>
+        </svg>
+        <div class="diagram-caption">Statistical Outlier Thresholding: 3-Sigma Tails & IQR Envelopes</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Covariance Robustness: When computing Mahalanobis distance, use the Minimum Covariance Determinant (MCD / <code>EllipticEnvelope</code>) to resist masking.</span>
+      </div>
+    </section>
+
+    <!-- Box 5: Isolation Forest -->
+    <section class="card" id="box-5">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">5</span> Isolation Forest & Anomaly Scoring</h2>
+        <span class="card-tag">Liu 2008</span>
+      </div>
+      <p class="def-text">
+        Fei Tony Liu et al. (2008): Instead of modeling normal profiles, explicitly <strong>isolates anomalies</strong>. Because anomalies are "few and different", recursive random axis-aligned splits isolate them in significantly fewer tree partitions (short path length $h(x)$).
+      </p>
+      <div class="formula-box">
+        $$s(x, n) = 2^{-\frac{\mathbb{E}(h(x))}{c(n)}}, \quad c(n) = 2\ln(n - 1) + 0.5772156649 - \frac{2(n - 1)}{n}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Anomaly tree split: depth 2 -->
+          <rect x="20" y="10" width="105" height="45" fill="#fee2e2" stroke="#dc2626" rx="3"/>
+          <text x="28" y="23" font-size="7.5" font-weight="bold" fill="#dc2626">Anomaly: Short Path</text>
+          <text x="28" y="35" font-size="7" fill="#b91c1c">Tree Depth h(x) = 2</text>
+          <text x="28" y="47" font-size="7" font-weight="bold" fill="#dc2626">Score s → 1.0 (Outlier!)</text>
+          <!-- Normal tree split: depth 10 -->
+          <rect x="145" y="10" width="115" height="45" fill="#ecfdf5" stroke="#059669" rx="3"/>
+          <text x="153" y="23" font-size="7.5" font-weight="bold" fill="#047857">Normal: Deep Path</text>
+          <text x="153" y="35" font-size="7" fill="#065f46">Tree Depth h(x) = 12</text>
+          <text x="153" y="47" font-size="7" font-weight="bold" fill="#047857">Score s &lt; 0.5 (Nominal)</text>
+        </svg>
+        <div class="diagram-caption">Recursive Bisection Path Length: Anomalies Isolated Near Tree Roots</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Score Regimes: $s \approx 1$: definite anomaly. $s < 0.5$: normal instance. If all instances have $s \approx 0.5$, data exhibits zero distinct anomalies.</span>
+      </div>
+    </section>
+
+    <!-- Box 6: LOF -->
+    <section class="card" id="box-6">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">6</span> Local Outlier Factor (LOF) & Density Scoring</h2>
+        <span class="card-tag">Breunig 2000</span>
+      </div>
+      <p class="def-text">
+        Breunig et al. (2000): Evaluates an observation's anomaly score relative to its local density compared to that of its $k$-nearest neighbors. Computes <strong>Local Reachability Density (LRD)</strong>. Identifies anomalies even across datasets with wildly varying regional cluster densities.
+      </p>
+      <div class="formula-box">
+        $$\text{LOF}_k(p) = \frac{\sum_{o \in N_k(p)} \frac{\text{lrd}_k(o)}{\text{lrd}_k(p)}}{|N_k(p)|}, \quad \text{LOF} \approx 1 \implies \text{Normal}; \quad \text{LOF} > 1.5 \implies \text{Anomaly}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Dense Cluster -->
+          <circle cx="65" cy="32" r="16" fill="#e0f2fe" stroke="#0284c7" stroke-dasharray="2,2"/>
+          <circle cx="60" cy="28" r="3" fill="#0284c7"/>
+          <circle cx="70" cy="35" r="3" fill="#0284c7"/>
+          <text x="35" y="58" font-size="7" font-weight="bold" fill="#0284c7">Dense (High LRD)</text>
+          <!-- Sparse Anomaly nearby -->
+          <circle cx="160" cy="32" r="32" fill="#fee2e2" stroke="#dc2626" stroke-dasharray="2,2" opacity="0.5"/>
+          <circle cx="160" cy="32" r="4" fill="#dc2626"/>
+          <text x="145" y="24" font-size="7.5" font-weight="bold" fill="#dc2626">Point p</text>
+          <text x="125" y="58" font-size="7" fill="#b91c1c">Low LRD(p) / High LRD(neighbors)</text>
+          <text x="210" y="35" font-size="8" font-weight="bold" fill="#dc2626">LOF &gt;&gt; 1.0</text>
+        </svg>
+        <div class="diagram-caption">Local Reachability Density Ratio: Contrasting Neighborhood Densities</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Reachability Distance: $\text{reach-dist}_k(p, o) = \max(d_k(o), d(p, o))$ stabilizes density calculations within dense clusters.</span>
+      </div>
+    </section>
+
+    <!-- Box 7: One-Class SVM -->
+    <section class="card" id="box-7">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">7</span> One-Class SVM & Support Vector Envelopes</h2>
+        <span class="card-tag">Schölkopf 2001</span>
+      </div>
+      <p class="def-text">
+        Bernhard Schölkopf (2001): Fits a maximum-margin hyperplane separating nominal training points from the origin in RKHS feature space $\phi(x)$. Parameter $
+u \in (0, 1]$ acts as an upper bound on training error fraction and a lower bound on support vector proportion.
+      </p>
+      <div class="formula-box">
+        $$\min_{\mathbf{w}, \boldsymbol{\xi}, \rho} \frac{1}{2}\|\mathbf{w}\|^2 + \frac{1}{
+u n}\sum_{i=1}^n \xi_i - \rho \quad \text{s.t.} \quad \mathbf{w}^T \phi(\mathbf{x}_i) \ge \rho - \xi_i$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Enclosing contour -->
+          <path d="M 40,45 Q 80,10 160,20 Q 220,30 240,45 Q 150,60 40,45 Z" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+          <!-- Inside normal points -->
+          <circle cx="80" cy="32" r="3.5" fill="#7c3aed"/>
+          <circle cx="120" cy="28" r="3.5" fill="#7c3aed"/>
+          <circle cx="160" cy="38" r="3.5" fill="#7c3aed"/>
+          <circle cx="200" cy="40" r="3.5" fill="#7c3aed"/>
+          <text x="100" y="48" font-size="7.5" font-weight="bold" fill="#6d28d9">Nominal Support Region (w·φ(x) ≥ ρ)</text>
+          <!-- Outside Anomaly -->
+          <circle cx="50" cy="15" r="4" fill="#dc2626"/>
+          <text x="35" y="10" font-size="7" font-weight="bold" fill="#dc2626">Anomaly</text>
+        </svg>
+        <div class="diagram-caption">Kernel Envelope: Non-Linear Boundary Enclosing Nominal Feature Manifold</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>SVDD Equivalence: With RBF kernels ($K(x,x)=1$), One-Class SVM is mathematically equivalent to Support Vector Data Description (minimal enclosing hypersphere).</span>
+      </div>
+    </section>
+
+    <!-- Box 8: Reconstruction & Time Series -->
+    <section class="card" id="box-8">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">8</span> Reconstruction & Temporal Anomalies</h2>
+        <span class="card-tag">Autoencoders & STL</span>
+      </div>
+      <p class="def-text">
+        <strong>Autoencoder Bottleneck:</strong> Compresses nominal data through latent layer $z = f(x)$ and reconstructs $\hat{x} = g(z)$. Unseen anomalies produce massive reconstruction errors $\|x - \hat{x}\|^2$.
+        <strong>Time-Series STL:</strong> Decomposes series $y_t = T_t + S_t + R_t$; anomalies flagged when residuals $|R_t| > 3\sigma_R$.
+      </p>
+      <div class="formula-box">
+        $$\text{Reconstruction Residual: } e(x) = \|x - g_\phi(f_\theta(x))\|_2^2 \quad \text{vs} \quad |R_t| > 3 \cdot \text{std}(R)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65">
+          <rect width="280" height="65" fill="#f8fafc" rx="4"/>
+          <!-- Time series with residual spike -->
+          <path d="M 20,40 L 50,38 L 80,42 L 110,36 L 140,40 L 160,10 L 180,38 L 210,42 L 250,39" fill="none" stroke="#0284c7" stroke-width="1.8"/>
+          <!-- 3 sigma threshold band -->
+          <line x1="20" y1="22" x2="250" y2="22" stroke="#dc2626" stroke-dasharray="2,2" stroke-width="1"/>
+          <circle cx="160" cy="10" r="4" fill="#dc2626"/>
+          <text x="168" y="14" font-size="7.5" font-weight="bold" fill="#dc2626">STL Spike (|R_t| &gt; 3σ)</text>
+          <text x="30" y="20" font-size="7" fill="#dc2626">Anomaly Threshold</text>
+        </svg>
+        <div class="diagram-caption">Temporal Residual Spike Exceeding Decomposed Statistical Confidence Envelope</div>
+      </div>
+      <div class="callout callout-tip">
+        <span>Dynamic Thresholds: For non-stationary stock metrics, evaluate residuals against dynamic rolling MAD (Median Absolute Deviation) bands.</span>
+      </div>
+    </section>
+
+    <!-- Box 9: Production Code & Evaluation -->
+    <section class="card col-span-3" id="box-9">
+      <div class="card-header">
+        <h2 class="card-title"><span class="box-num">9</span> Evaluation Metrics & Scikit-Learn Suite Code</h2>
+        <span class="card-tag">Production Suite</span>
+      </div>
+      <p class="def-text">
+        Under severe class imbalance (e.g. 0.5% anomalies), standard accuracy is deceptive. Always evaluate with <strong>Precision@K</strong>, <strong>PR-AUC (Average Precision)</strong>, and tuned <code>contamination</code> thresholds across <code>IsolationForest</code>, <code>PCA</code>, and <code>LocalOutlierFactor</code>.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 600 55" width="100%" height="55">
+          <rect width="600" height="55" fill="#f8fafc" rx="4"/>
+          <rect x="10" y="10" width="115" height="35" fill="#ffffff" stroke="#cbd5e1" rx="4"/>
+          <text x="20" y="25" font-size="8.5" font-weight="bold" fill="#0369a1">High-D Input X</text>
+          <text x="20" y="38" font-size="7.5" fill="#64748b">p Features, n Samples</text>
+          <path d="M 130,27 L 160,27" stroke="#7c3aed" stroke-width="2" marker-end="url(#arr-purple)"/>
+          <rect x="165" y="10" width="130" height="35" fill="#f5f3ff" stroke="#7c3aed" rx="4"/>
+          <text x="175" y="25" font-size="8.5" font-weight="bold" fill="#6d28d9">PCA / UMAP</text>
+          <text x="175" y="38" font-size="7.5" fill="#5b21b6">Orthogonal Manifolds</text>
+          <path d="M 300,27 L 330,27" stroke="#7c3aed" stroke-width="2" marker-end="url(#arr-purple)"/>
+          <rect x="335" y="10" width="130" height="35" fill="#fee2e2" stroke="#dc2626" rx="4"/>
+          <text x="345" y="25" font-size="8.5" font-weight="bold" fill="#dc2626">Isolation Forest</text>
+          <text x="345" y="38" font-size="7.5" fill="#b91c1c">contamination=0.02</text>
+          <path d="M 470,27 L 500,27" stroke="#7c3aed" stroke-width="2" marker-end="url(#arr-purple)"/>
+          <rect x="505" y="10" width="85" height="35" fill="#ecfdf5" stroke="#059669" rx="4"/>
+          <text x="515" y="25" font-size="8.5" font-weight="bold" fill="#047857">PR-AUC</text>
+          <text x="515" y="38" font-size="7.5" fill="#065f46">Eval @ K</text>
+        </svg>
+        <div class="diagram-caption">Integrated Dimensionality Reduction & Anomaly Detection Pipeline Architecture Flow</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy Code</button>
+        <pre><code><span class="kw">from</span> sklearn.decomposition <span class="kw">import</span> PCA
+<span class="kw">from</span> sklearn.manifold <span class="kw">import</span> TSNE
+<span class="kw">from</span> sklearn.ensemble <span class="kw">import</span> IsolationForest
+<span class="kw">from</span> sklearn.neighbors <span class="kw">import</span> LocalOutlierFactor
+<span class="kw">from</span> sklearn.svm <span class="kw">import</span> OneClassSVM
+<span class="kw">from</span> sklearn.metrics <span class="kw">import</span> average_precision_score, precision_recall_curve
+
+<span class="cm"># 1. Dimensionality Reduction: PCA Projection & Explained Variance</span>
+pca = PCA(n_components=<span class="num">0.95</span>)  <span class="cm"># Retain 95% total variance</span>
+X_pca = pca.fit_transform(X)
+
+<span class="cm"># 2. t-SNE Non-Linear Manifold Embedding for Visualization</span>
+tsne = TSNE(n_components=<span class="num">2</span>, perplexity=<span class="num">35.0</span>, random_state=<span class="num">42</span>)
+X_tsne = tsne.fit_transform(X_pca)
+
+<span class="cm"># 3. Isolation Forest: Fast Sub-Tree Anomaly Scoring</span>
+iso = IsolationForest(n_estimators=<span class="num">200</span>, contamination=<span class="num">0.02</span>, random_state=<span class="num">42</span>, n_jobs=-<span class="num">1</span>)
+anomaly_labels = iso.fit_predict(X)            <span class="cm"># -1 indicates anomaly, +1 indicates inlier</span>
+anomaly_scores = -iso.score_samples(X)         <span class="cm"># Higher score = higher anomaly likelihood</span>
+
+<span class="cm"># 4. Local Outlier Factor (LOF) for Density Variations</span>
+lof = LocalOutlierFactor(n_neighbors=<span class="num">20</span>, contamination=<span class="num">0.02</span>, novelty=<span class="kw">False</span>)
+lof_labels = lof.fit_predict(X)
+
+<span class="cm"># 5. Imbalanced Precision-Recall AUC Evaluation</span>
+pr_auc = average_precision_score(y_true, anomaly_scores)
+print(f<span class="str">"Anomaly PR-AUC: {pr_auc:.4f}"</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>Production Best Practice: Avoid accuracy on anomaly detection; rely strictly on Precision-Recall AUC and calibrate the decision threshold dynamically against operational false-alarm budgets!</span>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

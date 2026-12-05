@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-23: KNN (K-Nearest Neighbors) Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #059669; /* Classical ML Emerald */
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #047857;
+      --code-bg: #f4f4f5;
+      --tag-bg: #ecfdf5;
+      --tag-color: #065f46;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #065f46, #059669, #0284c7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #6ee7b7;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #ecfdf5;
+      color: #059669;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #a7f3d0;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #065f46;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #059669 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#059669" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-23: K-Nearest Neighbors (KNN) Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 4: Classical Machine Learning • Non-Parametric Estimation • Distance Metrics • Curse of Dimensionality • Spatial Trees • Scikit-Learn</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 4: Classical ML</span>
+      <span class="badge badge-code">Ref: CS-23 / ML-04</span>
+      <span class="badge badge-boxes">9 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 9 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Algorithm & Instance-Based Learning -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Algorithm & Instance-Based Learning</span>
+        <span class="card-tag">Core Algorithm</span>
+      </div>
+      <p class="def-text">
+        <strong>K-Nearest Neighbors (KNN)</strong> is a non-parametric, lazy, instance-based learning algorithm. Unlike eager learners that optimize an explicit parametric model during training, KNN delays all computational work to query time. The training phase simply stores all training samples in memory ($O(1)$ time complexity). For any unseen query vector $x_q$, KNN computes distances to all stored points, selects the $k$ closest neighbors $N_k(x_q)$, and aggregates their labels via majority voting (classification) or mean averaging (regression).
+      </p>
+      <div class="formula-box">
+        $$\hat{y}(x_q) = \arg\max_{c \in \mathcal{C}} \sum_{i \in N_k(x_q)} \mathbb{I}(y_i = c)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 100" width="100%" height="88" xmlns="http://www.w3.org/2000/svg">
+          <!-- Background Grid Lines -->
+          <line x1="20" y1="20" x2="260" y2="20" stroke="#f1f5f9" stroke-width="1"/>
+          <line x1="20" y1="50" x2="260" y2="50" stroke="#f1f5f9" stroke-width="1"/>
+          <line x1="20" y1="80" x2="260" y2="80" stroke="#f1f5f9" stroke-width="1"/>
+          <!-- Decision circles for k=3 and k=5 -->
+          <circle cx="140" cy="50" r="32" fill="none" stroke="#059669" stroke-width="1.5" stroke-dasharray="3,3"/>
+          <text x="140" y="15" fill="#059669" font-size="9" text-anchor="middle" font-weight="bold">k = 3 (Class A Wins: 2 vs 1)</text>
+          <circle cx="140" cy="50" r="46" fill="none" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="2,2"/>
+          <text x="140" y="99" fill="#3b82f6" font-size="8.5" text-anchor="middle">k = 5 (Class B Wins: 3 vs 2)</text>
+          <!-- Query Point -->
+          <circle cx="140" cy="50" r="6" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/>
+          <text x="140" y="53" fill="#ffffff" font-size="7.5" font-weight="bold" text-anchor="middle">?</text>
+          <!-- Class A Points (Green Circles) -->
+          <circle cx="122" cy="40" r="5" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <circle cx="152" cy="38" r="5" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <circle cx="95" cy="72" r="5" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <!-- Class B Points (Blue Squares) -->
+          <rect x="133" y="68" width="10" height="10" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <rect x="175" y="44" width="10" height="10" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <rect x="100" y="32" width="10" height="10" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <rect x="190" y="70" width="10" height="10" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+        </svg>
+        <div class="diagram-caption">Neighborhood Radii for k=3 vs k=5 Majority Voting</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> collections <span class="kw">import</span> Counter
+
+<span class="kw">def</span> <span class="fn">knn_predict_single</span>(X_train, y_train, x_query, k=<span class="num">3</span>):
+    <span class="cm"># Compute Euclidean distance to all stored points: O(N * d)</span>
+    distances = np.<span class="fn">linalg.norm</span>(X_train - x_query, axis=<span class="num">1</span>)
+    k_indices = np.<span class="fn">argsort</span>(distances)[:k]
+    k_nearest_labels = y_train[k_indices]
+    <span class="cm"># Plurality voting mode</span>
+    majority_vote = Counter(k_nearest_labels).<span class="fn">most_common</span>(<span class="num">1</span>)[<span class="num">0</span>][<span class="num">0</span>]
+    <span class="kw">return</span> majority_vote</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Inference Bottleneck:</strong> Brute force KNN scales as $\mathcal{O}(N \cdot d)$ per test instance. For $10^6$ samples in 100 dimensions, every single query requires $10^8$ float calculations!</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Distance Metrics & Geometry -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Distance Metrics & Geometry</span>
+        <span class="card-tag">Metric Spaces</span>
+      </div>
+      <p class="def-text">
+        The choice of distance metric defines the topological geometry of the feature space. A valid mathematical metric $d(u, v)$ must satisfy four axioms: <em>non-negativity</em> ($d \ge 0$), <em>identity of indiscernibles</em> ($d=0 \iff u=v$), <em>symmetry</em> ($d(u,v)=d(v,u)$), and the <em>triangle inequality</em> ($d(u,w) \le d(u,v) + d(v,w)$). The Minkowski metric generalizes $L_1$ (Manhattan) and $L_2$ (Euclidean) geometries via the order parameter $p$.
+      </p>
+      <div class="formula-box">
+        $$D_{\text{Minkowski}}(u, v) = \left( \sum_{i=1}^d |u_i - v_i|^p \right)^{1/p}, \quad D_{\text{Cosine}}(u, v) = 1 - \frac{u \cdot v}{\|u\|_2 \|v\|_2}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Iso-distance contours unit sphere comparison centered at (140, 42) -->
+          <line x1="20" y1="42" x2="260" y2="42" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="140" y1="5" x2="140" y2="80" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- L1 Manhattan Diamond -->
+          <polygon points="140,12 170,42 140,72 110,42" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+          <!-- L2 Euclidean Circle -->
+          <circle cx="140" cy="42" r="30" fill="none" stroke="#059669" stroke-width="2"/>
+          <!-- L_inf Chebyshev Square -->
+          <rect x="110" y="12" width="60" height="60" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <!-- Legend text -->
+          <text x="30" y="22" fill="#ef4444" font-size="9" font-weight="bold">L1 (Manhattan, p=1)</text>
+          <text x="30" y="34" fill="#059669" font-size="9" font-weight="bold">L2 (Euclidean, p=2)</text>
+          <text x="30" y="46" fill="#3b82f6" font-size="9" font-weight="bold">L∞ (Chebyshev, p=∞)</text>
+          <text x="210" y="22" fill="#64748b" font-size="8.5">Unit Norm Contours</text>
+        </svg>
+        <div class="diagram-caption">Unit Distance Contours for L1 (Diamond), L2 (Circle), and L∞ (Square)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.neighbors <span class="kw">import</span> DistanceMetric
+
+<span class="cm"># Pairwise distance evaluations across metrics</span>
+euclid = DistanceMetric.<span class="fn">get_metric</span>(<span class="str">'euclidean'</span>).<span class="fn">pairwise</span>(X)
+manhat = DistanceMetric.<span class="fn">get_metric</span>(<span class="str">'manhattan'</span>).<span class="fn">pairwise</span>(X)
+mink_3 = DistanceMetric.<span class="fn">get_metric</span>(<span class="str">'minkowski'</span>, p=<span class="num">3</span>).<span class="fn">pairwise</span>(X)
+cosine = DistanceMetric.<span class="fn">get_metric</span>(<span class="str">'cosine'</span>).<span class="fn">pairwise</span>(X)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Domain Selection:</strong> Use <strong>Manhattan ($L_1$)</strong> for grid-like layouts or high-dimensional sparse representations; use <strong>Cosine Distance</strong> for text/document embeddings where angular direction conveys semantic similarity regardless of document length.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Choosing Hyperparameter K & Bias-Variance Tradeoff -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Choosing K & Bias-Variance Tradeoff</span>
+        <span class="card-tag">Model Complexity</span>
+      </div>
+      <p class="def-text">
+        The neighborhood size parameter $k$ controls the bias-variance tradeoff. When $k=1$, the training error is identically $0$, but the model exhibits <strong>high variance</strong>, creating intricate, jagged decision islands that overfit noise. As $k \to N$, the model averages across the entire dataset, converging to a constant majority class predictor with <strong>high bias</strong> and low variance. For binary classification, choosing an <strong>odd integer</strong> for $k$ avoids tie votes.
+      </p>
+      <div class="formula-box">
+        $$\text{Generalization Error} = \text{Bias}^2(k) + \text{Variance}(k) + \sigma^2_{\text{irreducible}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Bias-Variance Curves vs k -->
+          <line x1="30" y1="75" x2="260" y2="75" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="30" y1="10" x2="30" y2="75" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Variance Curve (starts high, drops low) -->
+          <path d="M 35 15 Q 80 50 250 70" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+          <!-- Bias Squared Curve (starts low, rises high) -->
+          <path d="M 35 70 Q 150 65 250 20" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+          <!-- Total Test Error U-curve -->
+          <path d="M 35 32 Q 120 70 250 35" fill="none" stroke="#059669" stroke-width="2.2"/>
+          <!-- Optimal k marker -->
+          <line x1="120" y1="10" x2="120" y2="75" stroke="#059669" stroke-width="1" stroke-dasharray="3,3"/>
+          <circle cx="120" cy="51" r="3.5" fill="#059669"/>
+          <!-- Labels -->
+          <text x="40" y="24" fill="#ef4444" font-size="8.5" font-weight="bold">Variance</text>
+          <text x="210" y="24" fill="#3b82f6" font-size="8.5" font-weight="bold">Bias²</text>
+          <text x="120" y="8" fill="#059669" font-size="8.5" font-weight="bold" text-anchor="middle">Optimal k* (Min Error)</text>
+          <text x="35" y="83" fill="#64748b" font-size="8">k=1 (Overfit)</text>
+          <text x="240" y="83" fill="#64748b" font-size="8">k=N (Underfit)</text>
+        </svg>
+        <div class="diagram-caption">Bias-Variance U-Curve as a Function of Neighborhood Size k</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> GridSearchCV
+<span class="kw">from</span> sklearn.neighbors <span class="kw">import</span> KNeighborsClassifier
+
+<span class="cm"># Cross-validated hyperparameter search over odd k values</span>
+param_grid = {<span class="str">'n_neighbors'</span>: np.<span class="fn">arange</span>(<span class="num">1</span>, <span class="num">31</span>, <span class="num">2</span>)}
+grid = <span class="fn">GridSearchCV</span>(
+    <span class="fn">KNeighborsClassifier</span>(), param_grid, cv=<span class="num">5</span>, scoring=<span class="str">'roc_auc'</span>
+)
+grid.<span class="fn">fit</span>(X_train, y_train)
+best_k = grid.best_params_[<span class="str">'n_neighbors'</span>]</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Tie-Breaking Hazards:</strong> If $k$ is even or if multi-class votes tie, scikit-learn assigns the class with the closest single neighbor or arbitrarily picks the first class in lexical order, introducing subtle prediction bias.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: The Curse of Dimensionality -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Curse of Dimensionality</span>
+        <span class="card-tag">High-Dimensional Theory</span>
+      </div>
+      <p class="def-text">
+        As the number of dimensions $d$ increases, the volume of the feature space grows exponentially ($V \propto r^d$). Data points become isolated in hyper-space; to capture the nearest 10% of data in 10 dimensions, the neighborhood hypercube must span $0.10^{1/10} \approx 79.4\%$ of each feature axis! Furthermore, the ratio between the distance to the farthest and nearest point approaches zero: $\lim_{d \to \infty} \frac{d_{\max} - d_{\min}}{d_{\min}} = 0$. In high dimensions, <strong>all points become equidistant</strong>, destroying the concept of "nearness".
+      </p>
+      <div class="formula-box">
+        $$\lim_{d \to \infty} \frac{\text{Var}(D)}{\mathbb{E}[D]^2} = 0 \implies \text{Distance Metric Degeneracy}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- 1D Segment, 2D Square, 3D Cube comparison -->
+          <!-- 1D Line -->
+          <line x1="25" y1="42" x2="75" y2="42" stroke="#334155" stroke-width="2"/>
+          <circle cx="50" cy="42" r="3" fill="#ef4444"/>
+          <text x="50" y="65" fill="#64748b" font-size="8.5" text-anchor="middle">1D: Edge = 0.10</text>
+          <!-- 2D Square -->
+          <rect x="105" y="20" width="45" height="45" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <rect x="117" y="32" width="21" height="21" fill="#ecfdf5" stroke="#059669" stroke-width="1.2"/>
+          <text x="127" y="75" fill="#64748b" font-size="8.5" text-anchor="middle">2D: Edge = 0.32</text>
+          <!-- 3D Cube Wireframe -->
+          <rect x="185" y="25" width="35" height="35" fill="none" stroke="#7e22ce" stroke-width="1.2"/>
+          <rect x="195" y="15" width="35" height="35" fill="none" stroke="#7e22ce" stroke-width="1.2"/>
+          <line x1="185" y1="25" x2="195" y2="15" stroke="#7e22ce" stroke-width="1.2"/>
+          <line x1="220" y1="25" x2="230" y2="15" stroke="#7e22ce" stroke-width="1.2"/>
+          <line x1="185" y1="60" x2="195" y2="50" stroke="#7e22ce" stroke-width="1.2"/>
+          <line x1="220" y1="60" x2="230" y2="50" stroke="#7e22ce" stroke-width="1.2"/>
+          <text x="210" y="75" fill="#64748b" font-size="8.5" text-anchor="middle">10D: Edge = 0.79</text>
+        </svg>
+        <div class="diagram-caption">Fraction of Feature Domain Needed to Capture 10% of Sample Density</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.decomposition <span class="kw">import</span> PCA
+<span class="kw">from</span> sklearn.pipeline <span class="kw">import</span> Pipeline
+
+<span class="cm"># Mitigate curse of dimensionality via PCA projection</span>
+knn_pipeline = <span class="fn">Pipeline</span>([
+    (<span class="str">'scaler'</span>, <span class="fn">StandardScaler</span>()),
+    (<span class="str">'pca'</span>, <span class="fn">PCA</span>(n_components=<span class="num">0.95</span>)),  <span class="cm"># Retain 95% variance</span>
+    (<span class="str">'knn'</span>, <span class="fn">KNeighborsClassifier</span>(n_neighbors=<span class="num">5</span>))
+])
+knn_pipeline.<span class="fn">fit</span>(X_train, y_train)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Distance Flatlining:</strong> When $d > 50$, standard Euclidean distances collapse into an undifferentiated distribution. Applying KNN without prior feature selection, PCA, or autoencoder projection yields near-random predictions.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Distance-Weighted KNN -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Distance-Weighted KNN</span>
+        <span class="card-tag">Weighted Aggregation</span>
+      </div>
+      <p class="def-text">
+        Uniform KNN treats all $k$ retrieved neighbors identically, ignoring relative proximity. <strong>Distance-Weighted KNN</strong> assigns higher voting leverage to neighbors located closer to query point $x_q$. Weights are typically formulated as the inverse distance $w_i = \frac{1}{d(x_q, x_i)}$, inverse square $w_i = \frac{1}{d(x_q, x_i)^2 + \epsilon}$, or via a radial basis function (Gaussian kernel). This reduces sensitivity to choice of $k$ and produces smoother regression response curves.
+      </p>
+      <div class="formula-box">
+        $$w_i = \frac{1}{d(x_q, x_i)}, \quad \hat{y}(x_q) = \frac{\sum_{i=1}^k w_i y_i}{\sum_{i=1}^k w_i}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Query Point -->
+          <circle cx="140" cy="42" r="6" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/>
+          <text x="140" y="45" fill="#fff" font-size="7" font-weight="bold" text-anchor="middle">q</text>
+          <!-- Neighbor 1: Close (Big Arrow, High Weight) -->
+          <circle cx="105" cy="35" r="5" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <line x1="134" y1="41" x2="112" y2="36" stroke="#059669" stroke-width="3.5" marker-end="url(#arrow)"/>
+          <text x="95" y="26" fill="#059669" font-size="8" font-weight="bold">w₁=1.0 (d=1.0)</text>
+          <!-- Neighbor 2: Medium -->
+          <circle cx="180" cy="25" r="5" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <line x1="145" y1="39" x2="173" y2="28" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="185" y="20" fill="#059669" font-size="8">w₂=0.4 (d=2.5)</text>
+          <!-- Neighbor 3: Far (Thin Arrow, Low Weight) -->
+          <circle cx="165" cy="68" r="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <line x1="143" y1="46" x2="160" y2="63" stroke="#3b82f6" stroke-width="1.0" marker-end="url(#arrow-blue)"/>
+          <text x="175" y="74" fill="#3b82f6" font-size="8">w₃=0.2 (d=5.0)</text>
+        </svg>
+        <div class="diagram-caption">Inverse Distance Weight Vectors (Arrow Thickness Proportional to Voting Power)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Distance-weighted classifier in Scikit-Learn</span>
+clf_weighted = <span class="fn">KNeighborsClassifier</span>(
+    n_neighbors=<span class="num">15</span>,
+    weights=<span class="str">'distance'</span>,  <span class="cm"># Automatically computes 1/d</span>
+    metric=<span class="str">'minkowski'</span>, p=<span class="num">2</span>
+)
+clf_weighted.<span class="fn">fit</span>(X_train, y_train)
+
+<span class="cm"># Custom Gaussian kernel weighting callable</span>
+<span class="kw">def</span> <span class="fn">gaussian_kernel</span>(distances, gamma=<span class="num">0.1</span>):
+    <span class="kw">return</span> np.<span class="fn">exp</span>(-gamma * (distances ** <span class="num">2</span>))
+clf_custom = <span class="fn">KNeighborsClassifier</span>(weights=gaussian_kernel)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Overcoming Sparsity:</strong> When data contains uneven density or isolated clusters, setting <code>weights='distance'</code> allows you to choose a larger $k$ (e.g. $k=25$) without letting distant outliers overpower local cluster majorities.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Spatial Indexing: kd-Tree & Ball Tree -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Spatial Indexing: kd-Tree & Ball Tree</span>
+        <span class="card-tag">Data Structures</span>
+      </div>
+      <p class="def-text">
+        To avoid exhaustive brute-force $\mathcal{O}(N \cdot d)$ pairwise searches, spatial partitioning trees organize training points into hierarchical data structures. A <strong>kd-Tree</strong> recursively bisects the space along axis-aligned median splits, achieving $\mathcal{O}(d \log N)$ expected query time, but degrades to $\mathcal{O}(N)$ as $d > 20$. A <strong>Ball Tree</strong> partitions space into nested hyperspheres (balls) defined by centroid and radius, maintaining tree-pruning efficiency in higher dimensions and supporting arbitrary metric spaces.
+      </p>
+      <div class="formula-box">
+        $$\text{Ball Search Cutoff Condition:} \quad d(\text{query}, \text{centroid}_i) > r_i + d_{\text{k-current}} \implies \text{Prune Entire Ball!}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Left: 2D kd-Tree Partition -->
+          <rect x="20" y="10" width="105" height="65" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+          <line x1="72" y1="10" x2="72" y2="75" stroke="#ef4444" stroke-width="1.8"/> <!-- Split 1 (x) -->
+          <line x1="20" y1="42" x2="72" y2="42" stroke="#3b82f6" stroke-width="1.5"/> <!-- Split 2a (y) -->
+          <line x1="72" y1="30" x2="125" y2="30" stroke="#3b82f6" stroke-width="1.5"/> <!-- Split 2b (y) -->
+          <text x="72" y="8" fill="#ef4444" font-size="8" font-weight="bold" text-anchor="middle">x-split</text>
+          <text x="45" y="38" fill="#3b82f6" font-size="7.5">y-split</text>
+          <text x="98" y="27" fill="#3b82f6" font-size="7.5">y-split</text>
+          <!-- Right: Ball Tree Hyperspheres -->
+          <circle cx="205" cy="42" r="32" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <circle cx="190" cy="35" r="14" fill="#ecfdf5" stroke="#059669" stroke-width="1.2"/>
+          <circle cx="222" cy="52" r="12" fill="#faf5ff" stroke="#7e22ce" stroke-width="1.2"/>
+          <circle cx="190" cy="35" r="2.5" fill="#059669"/>
+          <circle cx="222" cy="52" r="2.5" fill="#7e22ce"/>
+          <text x="205" y="8" fill="#3b82f6" font-size="8" font-weight="bold" text-anchor="middle">Nested Ball Tree</text>
+          <text x="190" y="28" fill="#059669" font-size="7">Ball 1</text>
+          <text x="222" y="47" fill="#7e22ce" font-size="7">Ball 2</text>
+        </svg>
+        <div class="diagram-caption">Axis-Aligned kd-Tree Partitioning (Left) vs Nested Ball Tree Bounding Spheres (Right)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Comparing spatial tree indexing algorithms</span>
+knn_kd   = <span class="fn">KNeighborsClassifier</span>(algorithm=<span class="str">'kd_tree'</span>, leaf_size=<span class="num">30</span>)
+knn_ball = <span class="fn">KNeighborsClassifier</span>(algorithm=<span class="str">'ball_tree'</span>, leaf_size=<span class="num">30</span>)
+knn_auto = <span class="fn">KNeighborsClassifier</span>(algorithm=<span class="str">'auto'</span>)  <span class="cm"># Scikit selects best</span>
+
+knn_ball.<span class="fn">fit</span>(X_train, y_train)
+<span class="cm"># Query radius or k-neighbors directly from tree structure</span>
+tree = knn_ball._fit_method</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Construction Overhead:</strong> Building a kd-Tree takes $\mathcal{O}(d N \log N)$. In dynamic streaming environments where new samples arrive continuously, re-indexing the spatial tree triggers high memory allocation and CPU stalls.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: KNN Regression vs Classification -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> KNN Regression vs Classification</span>
+        <span class="card-tag">Task Formulation</span>
+      </div>
+      <p class="def-text">
+        While fundamentally identical in neighborhood querying, KNN adapts to both classification and regression tasks. <strong>Classification</strong> computes the mode or outputs empirical class probabilities $P(y=c|x) = \frac{1}{k}\sum \mathbb{I}(y_i=c)$, forming non-linear Voronoi-like polygonal boundaries. <strong>Regression</strong> computes the conditional expectation $\mathbb{E}[Y|X=x]$, yielding piecewise-constant step functions when uniform weights are used, or smooth interpolations under distance weighting. KNN cannot extrapolate beyond training extremes.
+      </p>
+      <div class="formula-box">
+        $$\text{Classifier: } \hat{P}(y=c|x) = \frac{1}{k}\sum_{i=1}^k \mathbb{I}(y_i=c), \quad \text{Regressor: } \hat{y}(x) = \frac{1}{k}\sum_{i=1}^k y_i$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Step Function Regression Plot -->
+          <line x1="20" y1="70" x2="260" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="20" y1="10" x2="20" y2="70" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- True Function (Smooth dotted sine wave) -->
+          <path d="M 25 55 Q 80 15 140 45 T 255 35" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <!-- Noisy Data Points -->
+          <circle cx="45" cy="50" r="2.5" fill="#3b82f6"/>
+          <circle cx="70" cy="25" r="2.5" fill="#3b82f6"/>
+          <circle cx="110" cy="22" r="2.5" fill="#3b82f6"/>
+          <circle cx="150" cy="52" r="2.5" fill="#3b82f6"/>
+          <circle cx="190" cy="48" r="2.5" fill="#3b82f6"/>
+          <circle cx="230" cy="30" r="2.5" fill="#3b82f6"/>
+          <!-- Piecewise Constant Step Prediction (Green solid line) -->
+          <path d="M 25 50 L 55 50 L 55 24 L 130 24 L 130 50 L 210 50 L 210 30 L 255 30" fill="none" stroke="#059669" stroke-width="2"/>
+          <text x="250" y="24" fill="#059669" font-size="8" font-weight="bold" text-anchor="end">Piecewise ŷ Steps</text>
+          <text x="250" y="65" fill="#94a3b8" font-size="7.5" text-anchor="end">Underlying Curve f(x)</text>
+        </svg>
+        <div class="diagram-caption">KNN Regressor Generates Discontinuous Piecewise-Constant Step Boundaries</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.neighbors <span class="kw">import</span> KNeighborsRegressor, KNeighborsClassifier
+
+<span class="cm"># Continuous target regression</span>
+reg = <span class="fn">KNeighborsRegressor</span>(n_neighbors=<span class="num">5</span>, weights=<span class="str">'uniform'</span>)
+reg.<span class="fn">fit</span>(X_train, y_train_continuous)
+y_pred_continuous = reg.<span class="fn">predict</span>(X_test)
+
+<span class="cm"># Calibrated posterior class probability estimation</span>
+clf = <span class="fn">KNeighborsClassifier</span>(n_neighbors=<span class="num">7</span>)
+clf.<span class="fn">fit</span>(X_train, y_train_class)
+y_proba = clf.<span class="fn">predict_proba</span>(X_test)  <span class="cm"># Shape: (N, n_classes)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Zero Extrapolation Capacity:</strong> KNN cannot extrapolate trends outside the minimum and maximum target bounds of the training set. If stock prices or sales rise beyond historical maximums, KNN will always predict the nearest historical extreme.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Feature Scaling (Mandatory Requirement) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Feature Scaling (Mandatory)</span>
+        <span class="card-tag">Preprocessing</span>
+      </div>
+      <p class="def-text">
+        Because distance metrics sum squared or absolute differences across dimensions, features with larger numerical variance or wider scales dominate the distance calculation. For instance, an <em>Income</em> feature ranging from \$20,000 to \$500,000 will dwarf an <em>Age</em> feature ranging from 18 to 80 by a factor of $10^8$ in Euclidean space, effectively rendering <em>Age</em> invisible to the model. Features must be standardized ($z = \frac{x - \mu}{\sigma}$) or min-max scaled ($x_{\text{scaled}} = \frac{x - x_{\min}}{x_{\max} - x_{\min}}$).
+      </p>
+      <div class="formula-box">
+        $$z_j = \frac{x_j - \mu_j}{\sigma_j}, \quad d_{\text{unscaled}} \approx |x_{\text{salary}}^{(1)} - x_{\text{salary}}^{(2)}| \gg |x_{\text{age}}^{(1)} - x_{\text{age}}^{(2)}|$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <!-- Left: Unscaled Distorted Ellipsoid -->
+          <ellipse cx="75" cy="42" rx="48" ry="14" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
+          <line x1="20" y1="42" x2="130" y2="42" stroke="#ef4444" stroke-width="1" stroke-dasharray="2,2"/>
+          <circle cx="75" cy="42" r="3" fill="#ef4444"/>
+          <text x="75" y="24" fill="#ef4444" font-size="8" font-weight="bold" text-anchor="middle">Unscaled (Distorted Metric)</text>
+          <text x="75" y="66" fill="#64748b" font-size="7.5" text-anchor="middle">Salary (100k) dominates Age (10)</text>
+          <!-- Center arrow -->
+          <path d="M 135 42 L 155 42" stroke="#059669" stroke-width="2" marker-end="url(#arrow)"/>
+          <!-- Right: Standardized Isotropic Sphere -->
+          <circle cx="205" cy="42" r="28" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+          <line x1="177" y1="42" x2="233" y2="42" stroke="#059669" stroke-width="1" stroke-dasharray="2,2"/>
+          <line x1="205" y1="14" x2="205" y2="70" stroke="#059669" stroke-width="1" stroke-dasharray="2,2"/>
+          <circle cx="205" cy="42" r="3" fill="#059669"/>
+          <text x="205" y="10" fill="#059669" font-size="8" font-weight="bold" text-anchor="middle">Standardized Z-Scores</text>
+          <text x="205" y="80" fill="#64748b" font-size="7.5" text-anchor="middle">Isotropic Unit Variance</text>
+        </svg>
+        <div class="diagram-caption">Unscaled Skewed Feature Ellipse vs Standardized Isotropic Euclidean Space</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> StandardScaler, RobustScaler
+<span class="kw">from</span> sklearn.pipeline <span class="kw">import</span> make_pipeline
+
+<span class="cm"># RobustScaler uses median & IQR: resistant to extreme outliers</span>
+pipeline = <span class="fn">make_pipeline</span>(
+    <span class="fn">RobustScaler</span>(),
+    <span class="fn">KNeighborsClassifier</span>(n_neighbors=<span class="num">5</span>, metric=<span class="str">'minkowski'</span>, p=<span class="num">2</span>)
+)
+<span class="cm"># Scaler is strictly fit on train set only to prevent data leakage</span>
+pipeline.<span class="fn">fit</span>(X_train, y_train)
+acc = pipeline.<span class="fn">score</span>(X_test, y_test)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Data Leakage Alert:</strong> Never call <code>fit_transform()</code> on the full dataset prior to train-test splitting. Always wrap the scaler inside a Scikit-Learn <code>Pipeline</code> so test distributions remain strictly unseen.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Scikit-Learn Production Architecture -->
+    <div class="card col-span-3">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Scikit-Learn Production Architecture & Vector Similarity</span>
+        <span class="card-tag">Production Pipeline</span>
+      </div>
+      <p class="def-text">
+        In enterprise deployments, KNN powers recommendation systems, similarity matching, and anomaly detection. A production KNN pipeline integrates imputation, robust scaling, dimensionality reduction, parallel query execution (`n_jobs=-1`), and model serialization. When dataset size exceeds $10^6$ items or dimensionality $d > 100$, exact KNN via scikit-learn becomes computationally infeasible; production systems transition to <strong>Approximate Nearest Neighbor (ANN)</strong> indexing engines such as HNSW, ScaNN, or FAISS.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 650 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Flow steps -->
+          <!-- Step 1 -->
+          <rect x="10" y="18" width="100" height="38" rx="5" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+          <text x="60" y="34" fill="#1e293b" font-size="9.5" font-weight="bold" text-anchor="middle">Raw Data</text>
+          <text x="60" y="46" fill="#64748b" font-size="8" text-anchor="middle">Missing / Mixed</text>
+          <path d="M 110 37 L 132 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <!-- Step 2 -->
+          <rect x="135" y="18" width="105" height="38" rx="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="187" y="34" fill="#1e293b" font-size="9.5" font-weight="bold" text-anchor="middle">Impute & Scale</text>
+          <text x="187" y="46" fill="#3b82f6" font-size="8" text-anchor="middle">KNNImputer + Robust</text>
+          <path d="M 240 37 L 262 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <!-- Step 3 -->
+          <rect x="265" y="18" width="105" height="38" rx="5" fill="#faf5ff" stroke="#7e22ce" stroke-width="1.5"/>
+          <text x="317" y="34" fill="#1e293b" font-size="9.5" font-weight="bold" text-anchor="middle">Dimensionality</text>
+          <text x="317" y="46" fill="#7e22ce" font-size="8" text-anchor="middle">PCA / UMAP (d &lt; 20)</text>
+          <path d="M 370 37 L 392 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <!-- Step 4 -->
+          <rect x="395" y="18" width="115" height="38" rx="5" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="452" y="34" fill="#1e293b" font-size="9.5" font-weight="bold" text-anchor="middle">Spatial Ball Tree</text>
+          <text x="452" y="46" fill="#059669" font-size="8" text-anchor="middle">Parallel n_jobs=-1</text>
+          <path d="M 510 37 L 532 37" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+          <!-- Step 5 -->
+          <rect x="535" y="18" width="105" height="38" rx="5" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+          <text x="587" y="34" fill="#1e293b" font-size="9.5" font-weight="bold" text-anchor="middle">Probabilities</text>
+          <text x="587" y="46" fill="#d97706" font-size="8" text-anchor="middle">Calibrated P(y|X)</text>
+        </svg>
+        <div class="diagram-caption">End-to-End Enterprise KNN Pipeline Architecture with Multi-Core Parallel Serving</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> sklearn.pipeline <span class="kw">import</span> Pipeline
+<span class="kw">from</span> sklearn.impute <span class="kw">import</span> KNNImputer
+<span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> StandardScaler
+<span class="kw">from</span> sklearn.neighbors <span class="kw">import</span> KNeighborsClassifier
+<span class="kw">import</span> joblib
+
+<span class="cm"># End-to-end production pipeline with missing value imputation and multithreaded queries</span>
+prod_pipeline = <span class="fn">Pipeline</span>([
+    (<span class="str">'imputer'</span>, <span class="fn">KNNImputer</span>(n_neighbors=<span class="num">3</span>)),
+    (<span class="str">'scaler'</span>, <span class="fn">StandardScaler</span>()),
+    (<span class="str">'knn'</span>, <span class="fn">KNeighborsClassifier</span>(
+        n_neighbors=<span class="num">11</span>, weights=<span class="str">'distance'</span>, algorithm=<span class="str">'ball_tree'</span>, leaf_size=<span class="num">40</span>, n_jobs=-<span class="num">1</span>
+    ))
+])
+
+prod_pipeline.<span class="fn">fit</span>(X_train, y_train)
+joblib.<span class="fn">dump</span>(prod_pipeline, <span class="str">'production_knn_model.joblib'</span>, compress=<span class="num">3</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Scale Transition:</strong> When scaling vector similarity search beyond $10^6$ vectors (e.g. LLM retrieval RAG or real-time e-commerce recs), replace exact Scikit-Learn BallTree with Hierarchical Navigable Small World (HNSW) graphs in FAISS to achieve sub-millisecond approximate nearest neighbor retrieval!</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

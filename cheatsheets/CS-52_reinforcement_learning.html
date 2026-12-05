@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-52: Reinforcement Learning Foundations Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #8b5cf6;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #7c3aed;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f3e8ff;
+      --tag-color: #6b21a8;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #7e22ce, #9333ea, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #c4b5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #faf5ff;
+      color: #9333ea;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e9d5ff;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #7e22ce;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #7c3aed !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-52: Reinforcement Learning Foundations</h1>
+      <div class="sheet-subtitle">Phase 7: Advanced AI &amp; Reinforcement Learning • Markov Decision Processes • Bellman Equations • Dynamic Programming • Q-Learning &amp; SARSA • Policy Gradient Theorem</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 7: Advanced AI</span>
+      <span class="badge badge-code">Ref: CS-52</span>
+      <span class="badge badge-boxes">5 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 5 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 1: Markov Decision Processes -->
+    <div class="card col-span-2">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Markov Decision Process (MDP)</span>
+        <span class="card-tag">Mathematical Foundations</span>
+      </div>
+      <p class="def-text">
+        The <strong>Markov Decision Process (MDP)</strong> formalizes sequential decision making under uncertainty as a 5-tuple: $\mathcal{M} = (\mathcal{S}, \mathcal{A}, \mathcal{P}, \mathcal{R}, \gamma)$.
+        Under the <strong>Markov Property</strong>, the transition dynamics depend strictly on the current state and action, completely independent of prior history:
+      </p>
+      <div class="formula-box">
+        $$\mathbb{P}(S_{t+1}=s', R_{t+1}=r \mid S_t=s_t, A_t=a_t, \dots, S_0=s_0, A_0=a_0) = \mathbb{P}(S_{t+1}=s', R_{t+1}=r \mid S_t=s_t, A_t=a_t)$$
+      </div>
+      <p class="def-text">
+        The agent seeks to maximize the expected cumulative discounted return: $G_t = \sum_{k=0}^\infty \gamma^k R_{t+k+1}$, where the discount factor $\gamma \in [0, 1)$ ensures finite bounded returns in continuing tasks and parameterizes present vs future preference.
+        The discount factor acts mathematically as a geometric probability of survival $(1-\gamma)$ per transition.
+      </p>
+      <table class="compact-table">
+        <thead>
+          <tr>
+            <th>Decision Formalism</th>
+            <th>State Space $\mathcal{S}$</th>
+            <th>Observation Model</th>
+            <th>Transition Dynamics</th>
+            <th>Action Horizon</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Multi-Armed Bandit</strong></td>
+            <td>Single State ($|\mathcal{S}|=1$)</td>
+            <td>Fully observable</td>
+            <td>Static / Memoryless</td>
+            <td>Single Step ($T=1$)</td>
+          </tr>
+          <tr>
+            <td><strong>Contextual Bandit</strong></td>
+            <td>State Context $s \sim \mathcal{D}$</td>
+            <td>Fully observable context</td>
+            <td>I.I.D. context draws</td>
+            <td>Single Step ($T=1$)</td>
+          </tr>
+          <tr>
+            <td><strong>Standard MDP</strong></td>
+            <td>Fully Observable $\mathcal{S}$</td>
+            <td>Exact state $O_t = S_t$</td>
+            <td>Markovian $\mathcal{P}(s' \mid s, a)$</td>
+            <td>Sequential ($T \to \infty$)</td>
+          </tr>
+          <tr>
+            <td><strong>Partially Observable (POMDP)</strong></td>
+            <td>Latent Unobserved $\mathcal{S}$</td>
+            <td>Emission $\Omega(o \mid s)$</td>
+            <td>Belief State $b(s) \in \Delta(\mathcal{S})$</td>
+            <td>Sequential ($T \to \infty$)</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 580 75" width="100%" height="70" xmlns="http://www.w3.org/2000/svg">
+          <!-- Agent Box -->
+          <rect x="50" y="15" width="120" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="110" y="35" font-size="10" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Agent</text>
+          <text x="110" y="48" font-size="7.5" fill="#1e40af" text-anchor="middle">Policy $\pi(a \mid s)$</text>
+
+          <!-- Action Arrow (Agent -> Environment) -->
+          <path d="M 170 26 L 390 26" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <text x="280" y="20" font-size="8.5" font-weight="bold" fill="#2563eb" text-anchor="middle">Action $A_t \in \mathcal{A}$</text>
+
+          <!-- Environment Box -->
+          <rect x="390" y="15" width="140" height="45" rx="4" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+          <text x="460" y="35" font-size="10" font-weight="bold" fill="#047857" text-anchor="middle">Environment</text>
+          <text x="460" y="48" font-size="7.5" fill="#047857" text-anchor="middle">Dynamics $\mathcal{P}(s' \mid s, a)$, $\mathcal{R}(s, a)$</text>
+
+          <!-- Reward and State Feedback (Environment -> Agent) -->
+          <path d="M 390 48 L 170 48" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+          <text x="280" y="62" font-size="8.5" font-weight="bold" fill="#059669" text-anchor="middle">State $S_{t+1} \in \mathcal{S}$ &amp; Reward $R_{t+1} \in \mathbb{R}$</text>
+        </svg>
+        <div class="diagram-caption">The Canonical Agent-Environment Interaction Cycle in a Markov Decision Process</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> gymnasium <span class="kw">as</span> gym
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="kw">def</span> <span class="fn">run_mdp_simulation</span>(env_name=<span class="str">"CartPole-v1"</span>, gamma=<span class="num">0.99</span>):
+    env = gym.<span class="fn">make</span>(env_name)
+    obs, info = env.<span class="fn">reset</span>(seed=<span class="num">42</span>)
+    rewards, states, actions = [], [obs], []
+    <span class="kw">for</span> t <span class="kw">in</span> <span class="fn">range</span>(<span class="num">500</span>):
+        action = env.action_space.<span class="fn">sample</span>()
+        next_obs, r, term, trunc, _ = env.<span class="fn">step</span>(action)
+        rewards.<span class="fn">append</span>(r); states.<span class="fn">append</span>(next_obs); actions.<span class="fn">append</span>(action)
+        <span class="kw">if</span> term <span class="kw">or</span> trunc:
+            <span class="kw">break</span>
+    <span class="cm"># Compute discounted trajectory return G_0</span>
+    returns = np.<span class="fn">zeros_like</span>(rewards, dtype=np.float32)
+    running_add = <span class="num">0.0</span>
+    <span class="kw">for</span> t <span class="kw">in</span> <span class="fn">reversed</span>(<span class="fn">range</span>(<span class="fn">len</span>(rewards))):
+        running_add = rewards[t] + gamma * running_add
+        returns[t] = running_add
+    env.<span class="fn">close</span>()
+    <span class="kw">return</span> returns[<span class="num">0</span>]</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Discount Divergence:</strong> Setting $\gamma = 1.0$ in non-terminating continuing tasks causes trajectory returns $G_t$ to diverge to infinity ($\infty$), collapsing value optimization. Always ensure $\gamma < 1.0$ (typically $\gamma \in [0.95, 0.99]$) for ongoing tasks.</span>
+      </div>
+    </div>
+
+    <!-- BOX 2: Value Functions & Bellman Equations -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Value Functions &amp; Bellman</span>
+        <span class="card-tag">Dynamic Programming</span>
+      </div>
+      <p class="def-text">
+        <strong>Value Functions</strong> quantify expected cumulative returns:
+        State-value $V^\pi(s) = \mathbb{E}_\pi [G_t \mid S_t=s]$ and Action-value $Q^\pi(s, a) = \mathbb{E}_\pi [G_t \mid S_t=s, A_t=a]$.
+        The <strong>Bellman Expectation Equations</strong> decompose value into immediate expected reward plus discounted downstream continuation:
+      </p>
+      <div class="formula-box">
+        $$V^\pi(s) = \sum_{a \in \mathcal{A}} \pi(a \mid s) \left[ \mathcal{R}(s, a) + \gamma \sum_{s' \in \mathcal{S}} \mathcal{P}(s' \mid s, a) V^\pi(s') \right]$$
+      </div>
+      <p class="def-text">
+        By substituting $Q^\pi(s, a) = \mathcal{R}(s, a) + \gamma \sum_{s'} \mathcal{P}(s' \mid s, a) V^\pi(s')$, the state-value simplifies directly to $V^\pi(s) = \sum_a \pi(a \mid s) Q^\pi(s, a)$.
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- State s -->
+          <circle cx="140" cy="12" r="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="140" y="7" font-size="7" font-weight="bold" text-anchor="middle">$s$</text>
+
+          <!-- Branch to Actions -->
+          <line x1="136" y1="17" x2="80" y2="30" stroke="#3b82f6" stroke-width="1.2"/>
+          <line x1="144" y1="17" x2="200" y2="30" stroke="#3b82f6" stroke-width="1.2"/>
+
+          <!-- Action nodes a -->
+          <circle cx="80" cy="32" r="4" fill="#1e293b"/>
+          <text x="65" y="34" font-size="6.5" font-weight="bold" fill="#1e293b">$a_1$</text>
+          
+          <circle cx="200" cy="32" r="4" fill="#1e293b"/>
+          <text x="215" y="34" font-size="6.5" font-weight="bold" fill="#1e293b">$a_2$</text>
+
+          <!-- Successor states s' -->
+          <line x1="78" y1="36" x2="50" y2="48" stroke="#10b981" stroke-width="1"/>
+          <line x1="82" y1="36" x2="110" y2="48" stroke="#10b981" stroke-width="1"/>
+          <line x1="198" y1="36" x2="170" y2="48" stroke="#10b981" stroke-width="1"/>
+          <line x1="202" y1="36" x2="230" y2="48" stroke="#10b981" stroke-width="1"/>
+
+          <circle cx="50" cy="52" r="4" fill="#f0fdf4" stroke="#10b981"/>
+          <circle cx="110" cy="52" r="4" fill="#f0fdf4" stroke="#10b981"/>
+          <circle cx="170" cy="52" r="4" fill="#f0fdf4" stroke="#10b981"/>
+          <circle cx="230" cy="52" r="4" fill="#f0fdf4" stroke="#10b981"/>
+          <text x="140" y="58" font-size="6.5" fill="#64748b" text-anchor="middle">Successor States $s' \sim \mathcal{P}(s' \mid s, a)$</text>
+        </svg>
+        <div class="diagram-caption">Bellman Backup Tree: Decomposing State-Value via Policy and Dynamics</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">evaluate_policy</span>(pi, P, R, gamma=<span class="num">0.99</span>, tol=<span class="num">1e-8</span>):
+    <span class="str">"""Iterative Policy Evaluation solving Bellman Expectation"""</span>
+    n_states, n_actions = pi.shape
+    V = np.<span class="fn">zeros</span>(n_states)
+    <span class="kw">while</span> <span class="kw">True</span>:
+        delta = <span class="num">0.0</span>
+        V_new = np.<span class="fn">zeros_like</span>(V)
+        <span class="kw">for</span> s <span class="kw">in</span> <span class="fn">range</span>(n_states):
+            <span class="kw">for</span> a <span class="kw">in</span> <span class="fn">range</span>(n_actions):
+                V_new[s] += pi[s, a] * (R[s, a] + gamma * np.<span class="fn">dot</span>(P[s, a], V))
+        delta = np.<span class="fn">max</span>(np.<span class="fn">abs</span>(V_new - V))
+        V = V_new
+        <span class="kw">if</span> delta &lt; tol:
+            <span class="kw">return</span> V</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Contraction Mapping:</strong> The Bellman expectation operator is a $\gamma$-contraction in the $L_\infty$ norm ($||T(u) - T(v)||_\infty \le \gamma ||u - v||_\infty$). By Banach's fixed-point theorem, iterative backup uniquely converges to $V^\pi$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 3: Bellman Optimality & Planning -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Bellman Optimality Equations</span>
+        <span class="card-tag">Optimality &amp; Planning</span>
+      </div>
+      <p class="def-text">
+        The optimal value functions satisfy the <strong>Bellman Optimality Equations</strong>:
+        $V^*(s) = \max_{a} \left[ \mathcal{R}(s, a) + \gamma \sum_{s'} \mathcal{P}(s' \mid s, a) V^*(s') \right]$ and 
+        $Q^*(s, a) = \mathcal{R}(s, a) + \gamma \sum_{s'} \mathcal{P}(s' \mid s, a) \max_{a'} Q^*(s', a')$.
+        <strong>Policy Iteration</strong> alternates evaluation and greedy improvement ($\pi(s) = \arg\max_a Q(s, a)$); 
+        <strong>Value Iteration</strong> iteratively applies the non-linear $\max$ operator until convergence.
+      </p>
+      <div class="formula-box">
+        $$Q^*(s, a) = \mathcal{R}(s, a) + \gamma \sum_{s' \in \mathcal{S}} \mathcal{P}(s' \mid s, a) \max_{a' \in \mathcal{A}} Q^*(s', a')$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Policy Iteration Loop -->
+          <rect x="15" y="10" width="105" height="45" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="67" y="24" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Policy Iteration</text>
+          <text x="67" y="35" font-size="6.5" fill="#1e40af" text-anchor="middle">Eval: $V^{\pi_k} \to$ Greedy: $\pi_{k+1}$</text>
+          <text x="67" y="46" font-size="6" fill="#1e40af" text-anchor="middle">Exact Step Convergence</text>
+
+          <!-- Arrow -->
+          <path d="M 125 32 L 155 32" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrow-purple)"/>
+
+          <!-- Value Iteration Loop -->
+          <rect x="160" y="10" width="105" height="45" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="212" y="24" font-size="7.5" font-weight="bold" fill="#7e22ce" text-anchor="middle">Value Iteration</text>
+          <text x="212" y="35" font-size="6.5" fill="#6b21a8" text-anchor="middle">$V_{k+1}(s) = \max_a Q_k(s, a)$</text>
+          <text x="212" y="46" font-size="6" fill="#6b21a8" text-anchor="middle">Direct Bellman Backup</text>
+        </svg>
+        <div class="diagram-caption">Policy Iteration (Evaluation $\leftrightarrow$ Improvement) vs Value Iteration</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">value_iteration</span>(P, R, gamma=<span class="num">0.99</span>, theta=<span class="num">1e-7</span>):
+    n_states, n_actions = R.shape
+    V = np.<span class="fn">zeros</span>(n_states)
+    <span class="kw">while</span> <span class="kw">True</span>:
+        delta = <span class="num">0.0</span>
+        V_new = np.<span class="fn">zeros_like</span>(V)
+        <span class="kw">for</span> s <span class="kw">in</span> <span class="fn">range</span>(n_states):
+            q_values = [R[s, a] + gamma * np.<span class="fn">dot</span>(P[s, a], V) <span class="kw">for</span> a <span class="kw">in</span> <span class="fn">range</span>(n_actions)]
+            V_new[s] = <span class="fn">max</span>(q_values)
+            delta = <span class="fn">max</span>(delta, <span class="fn">abs</span>(V[s] - V_new[s]))
+        V = V_new
+        <span class="kw">if</span> delta &lt; theta:
+            <span class="kw">break</span>
+    <span class="cm"># Derive optimal deterministic policy greedily from V*</span>
+    optimal_policy = np.<span class="fn">zeros</span>(n_states, dtype=int)
+    <span class="kw">for</span> s <span class="kw">in</span> <span class="fn">range</span>(n_states):
+        optimal_policy[s] = np.<span class="fn">argmax</span>([R[s, a] + gamma * np.<span class="fn">dot</span>(P[s, a], V) <span class="kw">for</span> a <span class="kw">in</span> <span class="fn">range</span>(n_actions)])
+    <span class="kw">return</span> V, optimal_policy</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Computational Bottleneck:</strong> Exact Dynamic Programming requires knowing environmental dynamics $\mathcal{P}$ and iterating over all states $\mathcal{S}$, which fails in high-dimensional continuous domains.</span>
+      </div>
+    </div>
+
+    <!-- BOX 4: Model-Free TD: Q-Learning vs SARSA -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Model-Free TD: Q-Learning vs SARSA</span>
+        <span class="card-tag">Temporal Difference</span>
+      </div>
+      <p class="def-text">
+        When dynamics $\mathcal{P}$ are unknown, <strong>Temporal Difference (TD)</strong> learning samples experience transitions $(s, a, r, s')$.
+        <strong>SARSA (On-Policy)</strong> updates using the action $a'$ executed by the exploratory policy.
+        <strong>Q-Learning (Off-Policy)</strong> updates using the greedy $\max_{a'} Q(s', a')$, decoupling behavioral exploration from the target policy:
+      </p>
+      <div class="formula-box">
+        $$Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \left[ R_{t+1} + \gamma \max_{a'} Q(S_{t+1}, a') - Q(S_t, A_t) \right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- SARSA (On-Policy) -->
+          <rect x="15" y="8" width="115" height="48" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="72" y="21" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">SARSA (On-Policy)</text>
+          <text x="72" y="32" font-size="6.5" fill="#1e40af" text-anchor="middle">Target: $R + \gamma Q(S_{t+1}, A_{t+1})$</text>
+          <text x="72" y="44" font-size="6" fill="#1e40af" text-anchor="middle">Uses actual exploratory step</text>
+
+          <!-- Q-Learning (Off-Policy) -->
+          <rect x="150" y="8" width="115" height="48" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="207" y="21" font-size="7.5" font-weight="bold" fill="#7e22ce" text-anchor="middle">Q-Learning (Off-Policy)</text>
+          <text x="207" y="32" font-size="6.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">Target: $R + \gamma \max_{a'} Q(S_{t+1}, a')$</text>
+          <text x="207" y="44" font-size="6" fill="#6b21a8" text-anchor="middle">Optimistic greedy target</text>
+        </svg>
+        <div class="diagram-caption">SARSA On-Policy Actual Step vs Q-Learning Off-Policy Greedy Target</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">train_q_learning</span>(env, episodes=<span class="num">1000</span>, alpha=<span class="num">0.1</span>, gamma=<span class="num">0.99</span>, eps=<span class="num">1.0</span>, eps_decay=<span class="num">0.995</span>):
+    Q = np.<span class="fn">zeros</span>((env.observation_space.n, env.action_space.n))
+    <span class="kw">for</span> ep <span class="kw">in</span> <span class="fn">range</span>(episodes):
+        s, _ = env.<span class="fn">reset</span>()
+        <span class="kw">while</span> <span class="kw">True</span>:
+            a = env.action_space.<span class="fn">sample</span>() <span class="kw">if</span> np.random.<span class="fn">rand</span>() &lt; eps <span class="kw">else</span> np.<span class="fn">argmax</span>(Q[s])
+            s_next, r, term, trunc, _ = env.<span class="fn">step</span>(a)
+            Q[s, a] += alpha * (r + gamma * np.<span class="fn">max</span>(Q[s_next]) - Q[s, a])
+            s = s_next
+            <span class="kw">if</span> term <span class="kw">or</span> trunc:
+                <span class="kw">break</span>
+        eps = <span class="fn">max</span>(<span class="num">0.05</span>, eps * eps_decay)
+    <span class="kw">return</span> Q</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Maximization Bias:</strong> Because $\mathbb{E}[\max(X_1, X_2)] \ge \max(\mathbb{E}[X_1], \mathbb{E}[X_2])$, Q-learning systematically overestimates action values in noisy environments. Double Q-learning eliminates this bias by decoupling selection from evaluation.</span>
+      </div>
+    </div>
+
+    <!-- BOX 5: Policy Gradient Theorem & REINFORCE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Policy Gradients &amp; REINFORCE</span>
+        <span class="card-tag">Policy Search</span>
+      </div>
+      <p class="def-text">
+        Instead of learning value tables, <strong>Policy Gradients</strong> directly optimize parameterized policies $\pi_\theta(a \mid s)$.
+        The <strong>Policy Gradient Theorem</strong> avoids differentiating through unknown environment dynamics by utilizing the <em>likelihood-ratio / log-derivative trick</em> ($
+abla_\theta \pi_\theta = \pi_\theta 
+abla_\theta \log \pi_\theta$):
+      </p>
+      <div class="formula-box">
+        $$
+abla_\theta J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta} \left[ \sum_{t=0}^T 
+abla_\theta \log \pi_\theta(A_t \mid S_t) \cdot (G_t - b(S_t)) \right]$$
+      </div>
+      <p class="def-text">
+        Subtracting a state-dependent baseline $b(s)$ (e.g. $V(s)$) drastically reduces gradient variance without introducing bias ($\mathbb{E}[
+abla_\theta \log \pi_\theta(a \mid s) b(s)] = 0$).
+      </p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <!-- Policy Probability Density Curve -->
+          <path d="M 20 45 Q 80 40 140 15 T 260 45" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>
+
+          <!-- Push Action Vector -->
+          <circle cx="110" cy="22" r="3" fill="#10b981"/>
+          <line x1="110" y1="22" x2="110" y2="8" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+          <text x="110" y="32" font-size="6" font-weight="bold" fill="#047857" text-anchor="middle">Positive Return ($G_t &gt; b$)</text>
+          <text x="110" y="40" font-size="5.5" fill="#047857" text-anchor="middle">$\uparrow$ Increase Probability</text>
+
+          <!-- Suppress Action Vector -->
+          <circle cx="190" cy="28" r="3" fill="#ef4444"/>
+          <line x1="190" y1="28" x2="190" y2="42" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="190" y="50" font-size="6" font-weight="bold" fill="#b91c1c" text-anchor="middle">Negative Return ($G_t &lt; b$)</text>
+          <text x="190" y="58" font-size="5.5" fill="#b91c1c" text-anchor="middle">$\downarrow$ Decrease Probability</text>
+        </svg>
+        <div class="diagram-caption">Policy Gradient Mechanism: Pushing Up Good Actions and Suppressing Bad Actions</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+
+<span class="kw">class</span> <span class="type">PolicyNet</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, obs_dim, act_dim):
+        <span class="fn">super</span>().__init__()
+        self.net = nn.<span class="fn">Sequential</span>(
+            nn.<span class="fn">Linear</span>(obs_dim, <span class="num">64</span>), nn.<span class="fn">Tanh</span>(),
+            nn.<span class="fn">Linear</span>(<span class="num">64</span>, <span class="num">64</span>), nn.<span class="fn">Tanh</span>(),
+            nn.<span class="fn">Linear</span>(<span class="num">64</span>, act_dim)
+        )
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x):
+        <span class="kw">return</span> torch.distributions.<span class="type">Categorical</span>(logits=self.<span class="fn">net</span>(x))
+
+<span class="kw">def</span> <span class="fn">reinforce_update</span>(policy, optimizer, log_probs, returns, baseline_vals):
+    advantages = returns - baseline_vals.detach()
+    loss = -(torch.<span class="fn">stack</span>(log_probs) * advantages).<span class="fn">mean</span>()
+    optimizer.<span class="fn">zero_grad</span>(); loss.<span class="fn">backward</span>(); optimizer.<span class="fn">step</span>()</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Continuous Action Spaces:</strong> Policy gradients natively handle continuous control (robotics, finance) by modeling $\pi_\theta(a \mid s)$ as a Gaussian distribution $\mathcal{N}(\mu_\theta(s), \sigma_\theta(s)^2)$ and outputting mean and standard deviation.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

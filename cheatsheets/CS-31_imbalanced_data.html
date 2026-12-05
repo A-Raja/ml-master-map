@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-31: Imbalanced Data & Sampling Techniques Reference Architecture</title>
+  <!-- KaTeX for crisp mathematical formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      /* Base Surface Tokens - 100% Light Theme */
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #059669;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #047857;
+      --code-bg: #f8fafc;
+      --tag-bg: #ecfdf5;
+      --tag-color: #065f46;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      
+      /* Multi-Accent Palette */
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #059669, #0d9488, #2563eb);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #059669;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #6ee7b7;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #ecfdf5;
+      color: #047857;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #a7f3d0;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #065f46;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #334155;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #059669; color: #fff; border-color: #059669; }
+
+    /* Syntax Highlighting */
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #64748b; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7c3aed; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; padding: 0 !important; }
+      .sheet-header { border-bottom: 2px solid #000 !important; }
+      .badge-print { display: none !important; }
+      .grid-container { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+      .card { background: #fff !important; border: 1px solid #cbd5e1 !important; color: #000000 !important; break-inside: avoid !important; box-shadow: none !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-31: Imbalanced Data & Sampling Techniques</h1>
+      <div class="sheet-subtitle">Phase 4: Classical Machine Learning • Resampling Algorithms • Borderline Methods • Cost-Sensitive Learning • Ensemble Strategies</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 4: Classical ML</span>
+      <span class="badge badge-code">Ref: CS-31</span>
+      <span class="badge badge-boxes">15 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- 15 Content Cards Grid -->
+  <div class="grid-container">
+
+    <!-- BOX 01: The Imbalanced Learning Problem -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> The Imbalanced Problem</span>
+        <span class="card-tag">Foundations</span>
+      </div>
+      <p class="def-text">
+        Class imbalance arises when the class prior distribution \(P(y)\) is severely skewed. Standard empirical risk minimization (ERM) minimizes aggregate zero-one or cross-entropy loss across all instances. Consequently, a baseline estimator predicting the majority class exclusively achieves a deceptively high 99% accuracy while learning <strong>zero discriminative boundaries</strong> for the critical minority class.
+      </p>
+      <div class="formula-box">
+        $$\text{Imbalance Ratio (IR)} = \frac{N_{\text{maj}}}{N_{\text{min}}} \gg 1, \quad \text{Accuracy} = \frac{TN + TP}{N} \to \frac{N_{\text{maj}}}{N} \approx 99\%$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Total Dataset Bar -->
+          <rect x="10" y="10" width="260" height="24" rx="4" fill="#e2e8f0" stroke="#cbd5e1"/>
+          <!-- Majority Slice: 95% -->
+          <rect x="10" y="10" width="245" height="24" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <!-- Minority Slice: 5% -->
+          <rect x="255" y="10" width="15" height="24" rx="2" fill="#fee2e2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="130" y="26" font-size="10" font-weight="bold" fill="#1e40af" text-anchor="middle">Majority Class (95% - 99.9%)</text>
+          <text x="262" y="26" font-size="8" font-weight="bold" fill="#b91c1c" text-anchor="middle">Min</text>
+          <!-- Trivial Classifier Result -->
+          <rect x="10" y="42" width="185" height="18" rx="3" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="102" y="54" font-size="8.5" font-weight="600" fill="#047857" text-anchor="middle">Trivial Majority Prediction: Acc = 98.5%</text>
+          <rect x="200" y="42" width="70" height="18" rx="3" fill="#fef2f2" stroke="#ef4444"/>
+          <text x="235" y="54" font-size="8.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">Recall = 0.0%</text>
+        </svg>
+        <div class="diagram-caption">Skewed Class Distribution & The 99% Accuracy Trap</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> collections <span class="kw">import</span> Counter<br><span class="cm"># Inspect class distribution in training fold</span><br>counts = Counter(y_train)<br>ir = counts[<span class="num">0</span>] / counts[<span class="num">1</span>]<br><span class="fn">print</span>(<span class="str">f"Majority: {counts[0]}, Minority: {counts[1]}, IR: {ir:.1f}:1"</span>)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> Never evaluate an imbalanced dataset with raw accuracy. A model predicting "no fraud" for all transactions yields 99.9% accuracy but is commercially useless.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Detection & Imbalance Diagnostics -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Detection & Diagnostics</span>
+        <span class="card-tag">Diagnostics</span>
+      </div>
+      <p class="def-text">
+        Diagnosing imbalance requires profiling the absolute count, relative frequency \(\rho_c = N_c / N\), and the topology of minority samples in feature space. Imbalance regimes are broadly categorized as <strong>mild</strong> (1:2 to 1:10), <strong>moderate</strong> (1:10 to 1:100), and <strong>extreme</strong> (&gt; 1:1000, typical of financial fraud, rare disease screening, and click-through attribution).
+      </p>
+      <div class="formula-box">
+        $$\rho_c = \frac{N_c}{\sum_{k=1}^K N_k}, \quad \text{Degree of Imbalance } d_I = \frac{\max_c N_c}{\min_c N_c}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Mild -->
+          <text x="10" y="16" font-size="8.5" font-weight="bold" fill="#334155">Mild (4:1)</text>
+          <rect x="75" y="8" width="150" height="10" rx="2" fill="#93c5fd"/>
+          <rect x="225" y="8" width="37" height="10" rx="2" fill="#fca5a5"/>
+          <!-- Moderate -->
+          <text x="10" y="34" font-size="8.5" font-weight="bold" fill="#334155">Mod (20:1)</text>
+          <rect x="75" y="26" width="178" height="10" rx="2" fill="#60a5fa"/>
+          <rect x="253" y="26" width="9" height="10" rx="2" fill="#ef4444"/>
+          <!-- Extreme -->
+          <text x="10" y="52" font-size="8.5" font-weight="bold" fill="#334155">Ext (500:1)</text>
+          <rect x="75" y="44" width="185" height="10" rx="2" fill="#2563eb"/>
+          <rect x="260" y="44" width="2" height="10" rx="1" fill="#991b1b"/>
+        </svg>
+        <div class="diagram-caption">Severity Spectrum: Mild vs Moderate vs Extreme Skew</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">import</span> pandas <span class="kw">as</span> pd<br><span class="cm"># Relative frequencies and diagnosis</span><br>dist = pd.Series(y).value_counts(normalize=<span class="kw">True</span>)<br><span class="kw">if</span> dist.min() &lt; <span class="num">0.05</span>:<br>    <span class="fn">print</span>(<span class="str">f"Extreme imbalance detected: min class {dist.min():.2%}"</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Always verify whether minority samples form concentrated sub-clusters (small disjuncts) or appear as isolated noise points throughout the majority space.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Metric Selection: PR-AUC vs ROC-AUC -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> PR-AUC vs ROC-AUC</span>
+        <span class="card-tag">Evaluation Strategy</span>
+      </div>
+      <p class="def-text">
+        The ROC curve plots \(TPR = \frac{TP}{TP+FN}\) against \(FPR = \frac{FP}{FP+TN}\). When \(TN\) is immense (e.g. 1,000,000 legitimate payments), thousands of false positives barely budge the denominator of \(FPR\), creating a deceptively optimistic ROC-AUC (&gt;0.95). In contrast, the <strong>Precision-Recall curve</strong> uses \(Precision = \frac{TP}{TP+FP}\), exposing false positive inflation directly and providing true clinical/financial discernment.
+      </p>
+      <div class="formula-box">
+        $$FPR = \frac{FP}{FP + TN} \approx 0 \iff TN \gg FP, \quad Precision = \frac{TP}{TP + FP}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- ROC Curve Subplot -->
+          <rect x="15" y="8" width="110" height="46" fill="#ffffff" stroke="#cbd5e1"/>
+          <line x1="15" y1="54" x2="125" y2="8" stroke="#cbd5e1" stroke-dasharray="2,2"/>
+          <path d="M 15 54 Q 25 15, 125 10" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <text x="70" y="32" font-size="8.5" font-weight="bold" fill="#2563eb">ROC-AUC = 0.96</text>
+          <text x="70" y="62" font-size="8" fill="#64748b" text-anchor="middle">FPR (Flooded by TN)</text>
+          <!-- PR Curve Subplot -->
+          <rect x="155" y="8" width="110" height="46" fill="#ffffff" stroke="#cbd5e1"/>
+          <line x1="155" y1="52" x2="265" y2="52" stroke="#cbd5e1" stroke-dasharray="2,2"/>
+          <path d="M 155 12 Q 190 20, 230 40 T 265 52" fill="none" stroke="#dc2626" stroke-width="2"/>
+          <text x="210" y="28" font-size="8.5" font-weight="bold" fill="#dc2626">PR-AUC = 0.38</text>
+          <text x="210" y="62" font-size="8" fill="#64748b" text-anchor="middle">Recall (Unmasked Reality)</text>
+        </svg>
+        <div class="diagram-caption">ROC Sensitivity Illusion vs Precision-Recall Reality</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> roc_auc_score, average_precision_score<br>roc = roc_auc_score(y_test, y_proba)<br>pr_auc = average_precision_score(y_test, y_proba)<br><span class="fn">print</span>(<span class="str">f"ROC-AUC: {roc:.3f} | PR-AUC: {pr_auc:.3f}"</span>)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> A baseline random classifier has ROC-AUC = 0.5 regardless of imbalance, but has PR-AUC equal to the minority prevalence \(P/(P+N)\) (e.g. 0.001 for 1:1000 skew).</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Class Weights & Loss Penalization -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Class Weights & Loss Scaling</span>
+        <span class="card-tag">Algorithmic</span>
+      </div>
+      <p class="def-text">
+        Cost-weighting alters the empirical risk objective without altering dataset size or geometric coordinates. Loss function penalties are scaled inversely proportional to class frequencies: \(w_c = \frac{N}{K \cdot N_c}\). During gradient descent updates, errors on minority instances produce proportionally larger gradients, balancing the total parameter updates across classes.
+      </p>
+      <div class="formula-box">
+        $$w_c = \frac{N}{K \cdot N_c}, \quad \mathcal{L}_{\text{weighted}} = -\sum_{i=1}^N w_{y_i} \left[ y_i \log \hat{y}_i + (1 - y_i) \log(1 - \hat{y}_i) \right]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Standard Loss Gradient -->
+          <rect x="15" y="10" width="115" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="72" y="24" font-size="8.5" font-weight="bold" fill="#1e3a8a" text-anchor="middle">Standard Loss</text>
+          <text x="72" y="38" font-size="8" fill="#475569" text-anchor="middle">Grad = \(
+abla \mathcal{L}\)</text>
+          <text x="72" y="49" font-size="7.5" fill="#64748b" text-anchor="middle">Minority drowned by Maj</text>
+          <!-- Weighted Loss Gradient -->
+          <rect x="150" y="10" width="115" height="45" rx="4" fill="#ecfdf5" stroke="#059669"/>
+          <text x="207" y="24" font-size="8.5" font-weight="bold" fill="#065f46" text-anchor="middle">Balanced Weights</text>
+          <text x="207" y="38" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">Grad = \(w_{\text{min}} \cdot 
+abla \mathcal{L}\)</text>
+          <text x="207" y="49" font-size="7.5" fill="#065f46" text-anchor="middle">Equal aggregate momentum</text>
+        </svg>
+        <div class="diagram-caption">Scaling Minority Error Gradients via Inverted Class Weights</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> LogisticRegression<br><span class="kw">from</span> sklearn.utils.class_weight <span class="kw">import</span> compute_class_weight<br><span class="cm"># Automatically injects w_j = N / (n_classes * N_j)</span><br>clf = LogisticRegression(class_weight=<span class="str">'balanced'</span>, max_iter=<span class="num">1000</span>)<br>clf.fit(X_train, y_train)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Tree models (RandomForest, LightGBM, XGBoost) natively support class weighting via `class_weight='balanced'` or `scale_pos_weight = N_neg / N_pos`.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Random Oversampling -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Random Oversampling (ROS)</span>
+        <span class="card-tag">Resampling</span>
+      </div>
+      <p class="def-text">
+        Random Oversampling samples existing minority instances with replacement until class parity is reached. While computationally simple and non-destructive to majority information, duplicating identical data points creates tight, artificial point stacks in feature space. This collapses decision boundary margins and predisposes decision trees and deep networks to <strong>severe memorization and overfitting</strong>.
+      </p>
+      <div class="formula-box">
+        $$\mathcal{S}_{\text{ros}} = \mathcal{S}_{\text{min}} \cup \{x^{(i)} \mid x^{(i)} \sim \text{Uniform}(\mathcal{S}_{\text{min}})\}, \quad |\mathcal{S}_{\text{ros}}| = |\mathcal{S}_{\text{maj}}|$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Before: Sparse minority -->
+          <rect x="15" y="10" width="115" height="45" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+          <circle cx="35" cy="25" r="4" fill="#ef4444"/>
+          <circle cx="70" cy="40" r="4" fill="#ef4444"/>
+          <circle cx="95" cy="20" r="4" fill="#ef4444"/>
+          <text x="72" y="52" font-size="8" fill="#64748b" text-anchor="middle">Original Minority Points</text>
+          <!-- After: Duplicate stack clusters -->
+          <rect x="150" y="10" width="115" height="45" rx="4" fill="#fef2f2" stroke="#ef4444"/>
+          <circle cx="170" cy="25" r="7" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <circle cx="170" cy="25" r="4" fill="#ef4444"/>
+          <circle cx="205" cy="40" r="7" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <circle cx="205" cy="40" r="4" fill="#ef4444"/>
+          <circle cx="230" cy="20" r="7" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <circle cx="230" cy="20" r="4" fill="#ef4444"/>
+          <text x="207" y="52" font-size="8" font-weight="bold" fill="#b91c1c" text-anchor="middle">Duplicate Stacks (Overfitting)</text>
+        </svg>
+        <div class="diagram-caption">Point Stacking & Artificial Decision Margin Shrinkage</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> imblearn.over_sampling <span class="kw">import</span> RandomOverSampler<br>ros = RandomOverSampler(sampling_strategy=<span class="str">'auto'</span>, random_state=<span class="num">42</span>)<br>X_res, y_res = ros.fit_resample(X_train, y_train)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> Executing ROS on the entire dataset before cross-validation splitting causes data leakage: identical clones leak into both train and validation folds!</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Random Undersampling -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Random Undersampling (RUS)</span>
+        <span class="card-tag">Resampling</span>
+      </div>
+      <p class="def-text">
+        Random Undersampling discards majority class instances uniformly at random until reaching target parity. The primary advantage is radical training speedup on massive datasets. The critical drawback is <strong>irreversible information destruction</strong>: removing 95% of majority samples strips critical support vectors, variance structure, and boundary nuances from the data manifold.
+      </p>
+      <div class="formula-box">
+        $$|\mathcal{S}_{\text{maj}}'| = |\mathcal{S}_{\text{min}}|, \quad \text{Discarded Fraction} = 1 - \frac{N_{\text{min}}}{N_{\text{maj}}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Majority points before -->
+          <rect x="15" y="10" width="115" height="45" rx="4" fill="#eff6ff" stroke="#3b82f6"/>
+          <circle cx="30" cy="22" r="3" fill="#3b82f6"/><circle cx="45" cy="35" r="3" fill="#3b82f6"/>
+          <circle cx="60" cy="20" r="3" fill="#3b82f6"/><circle cx="75" cy="40" r="3" fill="#3b82f6"/>
+          <circle cx="90" cy="25" r="3" fill="#3b82f6"/><circle cx="105" cy="35" r="3" fill="#3b82f6"/>
+          <text x="72" y="51" font-size="8" fill="#1e40af" text-anchor="middle">Full Majority Distribution (10,000)</text>
+          <!-- Under-sampled prune -->
+          <rect x="150" y="10" width="115" height="45" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+          <circle cx="180" cy="25" r="3" fill="#3b82f6"/>
+          <line x1="190" y1="30" x2="200" y2="40" stroke="#ef4444" stroke-width="1.5"/>
+          <circle cx="230" cy="35" r="3" fill="#3b82f6"/>
+          <line x1="240" y1="18" x2="250" y2="28" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="207" y="51" font-size="8" font-weight="bold" fill="#dc2626" text-anchor="middle">Pruned 95% (Information Lost)</text>
+        </svg>
+        <div class="diagram-caption">Majority Pruning: Speedup vs Severe Knowledge Loss</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> imblearn.under_sampling <span class="kw">import</span> RandomUnderSampler<br>rus = RandomUnderSampler(sampling_strategy=<span class="num">0.5</span>, random_state=<span class="num">42</span>)<br><span class="cm"># Strategy 0.5 balances minority to 50% of majority</span><br>X_rus, y_rus = rus.fit_resample(X_train, y_train)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Prefer ensemble undersampling (e.g. EasyEnsemble) over standalone RUS so that discarded majority instances are partitioned across multiple learners rather than deleted.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: SMOTE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> SMOTE (Synthetic Sampling)</span>
+        <span class="card-tag">Synthetic</span>
+      </div>
+      <p class="def-text">
+        <strong>SMOTE</strong> (Synthetic Minority Over-sampling Technique) operates in continuous feature space by generating synthetic examples along the line segments connecting minority instances to their \(k\)-nearest minority neighbors. For sample \(x_i\), a random neighbor \(x_{zi}\) is selected from its \(k\)-NN set, and a synthetic point is generated via linear interpolation with random weight \(\lambda \sim U(0,1)\).
+      </p>
+      <div class="formula-box">
+        $$x_{\text{new}} = x_i + \lambda \cdot (x_{zi} - x_i), \quad \lambda \in [0, 1], \quad x_{zi} \in \mathcal{N}_k(x_i)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Minority point 1 -->
+          <circle cx="40" cy="35" r="5" fill="#059669"/>
+          <text x="32" y="24" font-size="8.5" font-weight="bold" fill="#065f46">\(x_i\)</text>
+          <!-- Minority neighbor -->
+          <circle cx="220" cy="20" r="5" fill="#059669"/>
+          <text x="228" y="16" font-size="8.5" font-weight="bold" fill="#065f46">\(x_{zi}\)</text>
+          <!-- Interpolation line -->
+          <line x1="40" y1="35" x2="220" y2="20" stroke="#059669" stroke-width="1.5" stroke-dasharray="3,3"/>
+          <!-- Synthetic points -->
+          <circle cx="110" cy="29" r="4.5" fill="#34d399" stroke="#047857" stroke-width="1.2"/>
+          <text x="110" y="44" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">\(x_{\text{new1}}\)</text>
+          <circle cx="170" cy="24" r="4.5" fill="#34d399" stroke="#047857" stroke-width="1.2"/>
+          <text x="170" y="39" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">\(x_{\text{new2}}\)</text>
+        </svg>
+        <div class="diagram-caption">k-NN Feature Line Segment Interpolation Mechanics</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> imblearn.over_sampling <span class="kw">import</span> SMOTE<br>smote = SMOTE(k_neighbors=<span class="num">5</span>, random_state=<span class="num">42</span>)<br>X_sm, y_sm = smote.fit_resample(X_train, y_train)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> SMOTE assumes continuous convex feature spaces. It degrades on high-cardinality categorical data and will synthesize points across overlapping boundaries if noise is present.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: ADASYN -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> ADASYN (Adaptive Synthetic)</span>
+        <span class="card-tag">Adaptive</span>
+      </div>
+      <p class="def-text">
+        <strong>ADASYN</strong> (Adaptive Synthetic) enhances SMOTE by adaptively scaling the number of synthetic samples generated per minority instance according to its classification difficulty. Instances surrounded predominantly by majority class samples receive higher density weights \(r_i = \Delta_i / K\), shifting the generated density towards complex decision boundary regions.
+      </p>
+      <div class="formula-box">
+        $$r_i = \frac{\Delta_i}{K} \in [0, 1], \quad \hat{r}_i = \frac{r_i}{\sum_{j} r_i}, \quad g_i = \hat{r}_i \cdot G$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Easy Region: few synthetics -->
+          <rect x="15" y="10" width="115" height="45" rx="4" fill="#f0fdf4" stroke="#86efac"/>
+          <circle cx="50" cy="30" r="4" fill="#059669"/>
+          <circle cx="70" cy="32" r="4" fill="#059669"/>
+          <circle cx="60" cy="22" r="3" fill="#34d399"/>
+          <text x="72" y="50" font-size="8" fill="#166534" text-anchor="middle">Easy Region: Low \(r_i\) (Few points)</text>
+          <!-- Hard Region: dense synthetics -->
+          <rect x="150" y="10" width="115" height="45" rx="4" fill="#fef3c7" stroke="#fcd34d"/>
+          <circle cx="180" cy="22" r="4" fill="#3b82f6"/>
+          <circle cx="220" cy="20" r="4" fill="#3b82f6"/>
+          <circle cx="200" cy="30" r="4" fill="#059669"/>
+          <circle cx="195" cy="25" r="3" fill="#d97706"/><circle cx="205" cy="35" r="3" fill="#d97706"/><circle cx="190" cy="32" r="3" fill="#d97706"/>
+          <text x="207" y="50" font-size="8" font-weight="bold" fill="#92400e" text-anchor="middle">Hard Region: High \(r_i\) (Dense)</text>
+        </svg>
+        <div class="diagram-caption">Density-Weighted Adaptive Distribution Focusing on Hard Regions</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> imblearn.over_sampling <span class="kw">import</span> ADASYN<br>ada = ADASYN(n_neighbors=<span class="num">5</span>, random_state=<span class="num">42</span>)<br>X_ada, y_ada = ada.fit_resample(X_train, y_train)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> If an isolated minority outlier is surrounded 100% by majority points (\(\Delta_i = K\)), ADASYN will aggressively synthesize large clusters of noise deep inside the majority territory.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Borderline-SMOTE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Borderline-SMOTE</span>
+        <span class="card-tag">Borderline</span>
+      </div>
+      <p class="def-text">
+        Borderline-SMOTE categorizes every minority sample into three distinct partitions using its \(m\)-nearest neighbors: <strong>SAFE</strong> (mostly minority neighbors), <strong>DANGER</strong> (half or more majority neighbors), and <strong>NOISE</strong> (all majority neighbors). Synthetic generation is restricted strictly to the <strong>DANGER</strong> partition, reinforcing the critical decision boundary without amplifying interior noise.
+      </p>
+      <div class="formula-box">
+        $$x_i \in \text{DANGER} \iff \frac{m}{2} \le |\mathcal{N}_m(x_i) \cap \mathcal{S}_{\text{maj}}| < m$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Safe Box -->
+          <rect x="10" y="10" width="80" height="45" rx="4" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="50" y="24" font-size="8.5" font-weight="bold" fill="#047857" text-anchor="middle">SAFE (Ignore)</text>
+          <text x="50" y="38" font-size="7.5" fill="#065f46" text-anchor="middle">&gt;50% Minority</text>
+          <!-- Danger Box -->
+          <rect x="100" y="10" width="80" height="45" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+          <text x="140" y="24" font-size="8.5" font-weight="bold" fill="#b45309" text-anchor="middle">DANGER (Synthesize)</text>
+          <text x="140" y="38" font-size="7.5" fill="#92400e" text-anchor="middle">Decision Boundary</text>
+          <!-- Noise Box -->
+          <rect x="190" y="10" width="80" height="45" rx="4" fill="#fef2f2" stroke="#ef4444"/>
+          <text x="230" y="24" font-size="8.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">NOISE (Ignore)</text>
+          <text x="230" y="38" font-size="7.5" fill="#991b1b" text-anchor="middle">100% Majority</text>
+        </svg>
+        <div class="diagram-caption">Partitioning: SAFE vs DANGER (Interpolated) vs NOISE</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> imblearn.over_sampling <span class="kw">import</span> BorderlineSMOTE<br><span class="cm"># kind='borderline-1' interpolates only with minority neighbors</span><br>bsmote = BorderlineSMOTE(kind=<span class="str">'borderline-1'</span>, random_state=<span class="num">42</span>)<br>X_b, y_b = bsmote.fit_resample(X_train, y_train)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> In Borderline-1, neighbors are chosen from the minority class; in Borderline-2, neighbors can also be from the majority class, pushing synthetic points closer to the boundary.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Tomek Links -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Tomek Links</span>
+        <span class="card-tag">Cleaning</span>
+      </div>
+      <p class="def-text">
+        A <strong>Tomek Link</strong> is an opposing-class sample pair \((x_i, x_j)\) where each is the other's 1-nearest neighbor: \(d(x_i, x_j) < d(x_i, x_k)\) and \(d(x_i, x_j) < d(x_j, x_k)\) for all \(k\). Tomek Links indicate borderline ambiguity or label noise. Stripping either the majority instance (undersampling) or both instances clarifies the decision boundary and sharpens geometric margins.
+      </p>
+      <div class="formula-box">
+        $$y(x_i) 
+eq y(x_j) \land \left( \arg\min_k d(x_i, x_k) = x_j \right) \land \left( \arg\min_k d(x_j, x_k) = x_i \right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Majority point -->
+          <circle cx="100" cy="30" r="5" fill="#3b82f6"/>
+          <text x="95" y="18" font-size="8" fill="#1e40af">Maj</text>
+          <!-- Minority point -->
+          <circle cx="130" cy="30" r="5" fill="#ef4444"/>
+          <text x="132" y="18" font-size="8" fill="#b91c1c">Min</text>
+          <!-- Connecting Link -->
+          <line x1="105" y1="30" x2="125" y2="30" stroke="#7c3aed" stroke-width="1.5"/>
+          <!-- Elimination Cross on Majority -->
+          <line x1="95" y1="25" x2="105" y2="35" stroke="#dc2626" stroke-width="2"/>
+          <line x1="95" y1="35" x2="105" y2="25" stroke="#dc2626" stroke-width="2"/>
+          <!-- Cleaned Boundary line -->
+          <line x1="115" y1="8" x2="115" y2="52" stroke="#10b981" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <text x="195" y="33" font-size="8.5" font-weight="bold" fill="#047857">Cleaned Margin</text>
+        </svg>
+        <div class="diagram-caption">Mutual Nearest-Neighbor Ambiguity Link Elimination</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> imblearn.under_sampling <span class="kw">import</span> TomekLinks<br><span class="cm"># sampling_strategy='majority' deletes the majority partner</span><br>tl = TomekLinks(sampling_strategy=<span class="str">'majority'</span>)<br>X_tl, y_tl = tl.fit_resample(X_train, y_train)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Tomek Links is rarely used for aggressive balancing alone; its primary strength is as a post-processor to clean synthetic boundary artifacts.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Combined Resampling: SMOTETomek -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Combined: SMOTETomek</span>
+        <span class="card-tag">Hybrid</span>
+      </div>
+      <p class="def-text">
+        Synthetic oversampling often generates noisy points in overlapping class regions. <strong>Hybrid resampling</strong> couples oversampling with data cleaning in a two-stage pipeline. In <strong>SMOTETomek</strong>, SMOTE first generates synthetic minority samples to reach balanced parity, followed by Tomek Link identification to prune overlapping ambiguous pairs from both classes.
+      </p>
+      <div class="formula-box">
+        $$(X, y) \xrightarrow{\text{SMOTE}} (X_{\text{syn}}, y_{\text{syn}}) \xrightarrow{\text{Tomek Links}} (X_{\text{clean}}, y_{\text{clean}})$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Step 1 Box -->
+          <rect x="10" y="12" width="75" height="42" rx="4" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="47" y="28" font-size="8" font-weight="bold" fill="#1e40af" text-anchor="middle">Step 1: SMOTE</text>
+          <text x="47" y="42" font-size="7.5" fill="#475569" text-anchor="middle">Synthesize to 1:1</text>
+          <!-- Arrow 1 -->
+          <line x1="88" y1="33" x2="105" y2="33" stroke="#64748b" stroke-width="1.5"/>
+          <!-- Step 2 Box -->
+          <rect x="110" y="12" width="80" height="42" rx="4" fill="#fef2f2" stroke="#ef4444"/>
+          <text x="150" y="28" font-size="8" font-weight="bold" fill="#991b1b" text-anchor="middle">Step 2: Tomek</text>
+          <text x="150" y="42" font-size="7.5" fill="#475569" text-anchor="middle">Identify Ambiguity</text>
+          <!-- Arrow 2 -->
+          <line x1="193" y1="33" x2="208" y2="33" stroke="#64748b" stroke-width="1.5"/>
+          <!-- Step 3 Cleaned -->
+          <rect x="210" y="12" width="60" height="42" rx="4" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="240" y="28" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">Cleaned</text>
+          <text x="240" y="42" font-size="7.5" fill="#065f46" text-anchor="middle">High Margin</text>
+        </svg>
+        <div class="diagram-caption">Two-Stage Pipeline: Generative Expansion + Margin Cleansing</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> imblearn.combine <span class="kw">import</span> SMOTETomek, SMOTEENN<br>smt = SMOTETomek(random_state=<span class="num">42</span>)<br>X_clean, y_clean = smt.fit_resample(X_train, y_train)<br><span class="cm"># Alternative: SMOTEENN uses Edited Nearest Neighbors for aggressive cleaning</span></code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> SMOTEENN often outperforms SMOTETomek on very noisy datasets because ENN prunes entire misclassified neighborhoods rather than isolated pairs.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Decision Threshold Moving -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Decision Threshold Moving</span>
+        <span class="card-tag">Post-Processing</span>
+      </div>
+      <p class="def-text">
+        By default, classifiers assign positive class predictions when posterior probability \(P(y=1|x) \ge 0.5\). When minority outcomes carry asymmetric business costs (e.g., missed fraud or malignant tumors), optimal operational performance is achieved by sweeping and tuning the decision threshold \(\tau^* \in (0, 1)\) across a dedicated validation PR curve.
+      </p>
+      <div class="formula-box">
+        $$\hat{y} = \mathbb{I}[P(y=1|x) \ge \tau^*], \quad \tau^* = \arg\max_\tau F_\beta(\tau) = \arg\min_\tau \text{ExpectedCost}(\tau)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Threshold axis -->
+          <line x1="20" y1="45" x2="260" y2="45" stroke="#cbd5e1" stroke-width="2"/>
+          <circle cx="20" cy="45" r="3" fill="#64748b"/>
+          <circle cx="140" cy="45" r="3" fill="#64748b"/>
+          <circle cx="260" cy="45" r="3" fill="#64748b"/>
+          <text x="20" y="58" font-size="8" fill="#64748b" text-anchor="middle">0.0</text>
+          <text x="140" y="58" font-size="8" fill="#64748b" text-anchor="middle">Default: 0.5</text>
+          <text x="260" y="58" font-size="8" fill="#64748b" text-anchor="middle">1.0</text>
+          <!-- Optimal threshold point -->
+          <line x1="75" y1="12" x2="75" y2="45" stroke="#059669" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <circle cx="75" cy="45" r="5" fill="#059669"/>
+          <text x="75" y="10" font-size="8.5" font-weight="bold" fill="#047857" text-anchor="middle">\(\tau^* = 0.22\) (Cost Optimal)</text>
+          <!-- Cost Curve -->
+          <path d="M 25 22 Q 75 38, 140 18 T 255 12" fill="none" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="210" y="24" font-size="7.5" fill="#dc2626">Total Misclassification Cost</text>
+        </svg>
+        <div class="diagram-caption">Cost-Curve Minimum Optimization over Decision Threshold \(\tau\)</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> sklearn.metrics <span class="kw">import</span> precision_recall_curve<br>prec, rec, thresh = precision_recall_curve(y_val, y_proba)<br>f2_scores = (<span class="num">5</span> * prec[:-<span class="num">1</span>] * rec[:-<span class="num">1</span>]) / (<span class="num">4</span> * prec[:-<span class="num">1</span>] + rec[:-<span class="num">1</span>] + <span class="num">1e-8</span>)<br>best_tau = thresh[f2_scores.argmax()]<br>y_pred_opt = (y_test_proba &gt;= best_tau).astype(<span class="fn">int</span>)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Always tune \(\tau^*\) on out-of-fold validation probabilities, never on the training split to avoid severe optimistic threshold overfitting.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Cost-Sensitive Learning -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Cost-Sensitive Learning</span>
+        <span class="card-tag">Cost Modeling</span>
+      </div>
+      <p class="def-text">
+        In commercial domains, false negatives (e.g., missed fraudulent transactions or missed tumors) carry vastly higher financial and safety penalties than false positives. <strong>Cost-Sensitive Learning</strong> defines an asymmetric cost matrix \(C(i, j)\) (cost of predicting class \(i\) when ground truth is \(j\)), directly minimizing Bayes risk rather than raw count error.
+      </p>
+      <div class="formula-box">
+        $$\mathcal{R}(\hat{y}|x) = \sum_{y} C(\hat{y}, y) P(y|x), \quad \hat{y}^* = \arg\min_c \sum_{y} C(c, y) P(y|x)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Cost Matrix Grid -->
+          <rect x="55" y="8" width="80" height="24" fill="#f0fdf4" stroke="#86efac"/>
+          <text x="95" y="23" font-size="8" fill="#166534" text-anchor="middle">TN: Cost = $0</text>
+          <rect x="145" y="8" width="80" height="24" fill="#fef3c7" stroke="#fde047"/>
+          <text x="185" y="23" font-size="8" fill="#854d0e" text-anchor="middle">FP: Cost = $10</text>
+          <rect x="55" y="35" width="80" height="24" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="95" y="50" font-size="8.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">FN: Cost = $500</text>
+          <rect x="145" y="35" width="80" height="24" fill="#f0fdf4" stroke="#86efac"/>
+          <text x="185" y="50" font-size="8" fill="#166534" text-anchor="middle">TP: Cost = $0</text>
+          <!-- Labels -->
+          <text x="45" y="23" font-size="7.5" fill="#64748b" text-anchor="end">Pred 0</text>
+          <text x="45" y="50" font-size="7.5" fill="#64748b" text-anchor="end">Pred 1</text>
+        </svg>
+        <div class="diagram-caption">Asymmetric Cost Matrix: False Negative Penalty >> False Positive</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">import</span> numpy <span class="kw">as</span> np<br><span class="cm"># Custom business cost calculation</span><br><span class="kw">def</span> <span class="fn">expected_cost</span>(y_true, y_pred, c_fn=<span class="num">500</span>, c_fp=<span class="num">10</span>):<br>    fn = np.sum((y_true == <span class="num">1</span>) & (y_pred == <span class="num">0</span>))<br>    fp = np.sum((y_true == <span class="num">0</span>) & (y_pred == <span class="num">1</span>))<br>    <span class="kw">return</span> fn * c_fn + fp * c_fp</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> Framing ML problems as expected monetary loss minimization aligns model optimization directly with organizational financial KPIs.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Balanced Ensemble Methods -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Balanced Ensemble Methods</span>
+        <span class="card-tag">Ensembles</span>
+      </div>
+      <p class="def-text">
+        Instead of a single resampled model, balanced ensembles combine bagging or boosting with automated internal resampling per estimator. <strong>BalancedRandomForestClassifier</strong> draws bootstrap samples with replacement for the minority class while randomly undersampling the majority class. <strong>EasyEnsemble</strong> builds independent undersampled bags, retaining all majority information globally.
+      </p>
+      <div class="formula-box">
+        $$\hat{f}_{\text{ens}}(x) = \frac{1}{M}\sum_{m=1}^M f_m\left(x; \mathcal{S}_{\text{min}} \cup \text{RUS}_m(\mathcal{S}_{\text{maj}})\right)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Full Maj Data -->
+          <rect x="10" y="8" width="55" height="50" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="37" y="30" font-size="7.5" font-weight="bold" fill="#1e40af" text-anchor="middle">Majority Data</text>
+          <text x="37" y="42" font-size="7" fill="#64748b" text-anchor="middle">Partitioned</text>
+          <!-- 3 Bagged Estimators -->
+          <rect x="90" y="6" width="95" height="15" rx="2" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="137" y="17" font-size="7" fill="#047857" text-anchor="middle">Bag 1: Min + Sub-Maj 1</text>
+          <rect x="90" y="25" width="95" height="15" rx="2" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="137" y="36" font-size="7" fill="#047857" text-anchor="middle">Bag 2: Min + Sub-Maj 2</text>
+          <rect x="90" y="44" width="95" height="15" rx="2" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="137" y="55" font-size="7" fill="#047857" text-anchor="middle">Bag 3: Min + Sub-Maj 3</text>
+          <!-- Aggregator -->
+          <rect x="210" y="18" width="60" height="30" rx="4" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.5"/>
+          <text x="240" y="32" font-size="8" font-weight="bold" fill="#6b21a8" text-anchor="middle">Vote / Avg</text>
+          <text x="240" y="42" font-size="7" fill="#7c3aed" text-anchor="middle">Zero Data Loss</text>
+        </svg>
+        <div class="diagram-caption">EasyEnsemble DAG: Distributed Majority Undersampling</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> imblearn.ensemble <span class="kw">import</span> BalancedRandomForestClassifier, EasyEnsembleClassifier<br>brf = BalancedRandomForestClassifier(n_estimators=<span class="num">100</span>, random_state=<span class="num">42</span>)<br>brf.fit(X_train, y_train)<br>ee = EasyEnsembleClassifier(n_estimators=<span class="num">10</span>, random_state=<span class="num">42</span>)<br>ee.fit(X_train, y_train)</code>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Tip:</strong> BalancedRandomForest matches the accuracy of standard Random Forest while maintaining minority recall without requiring separate preprocessing pipelines.</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: Imbalanced-Learn Production Pipeline -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Production Pipeline & Leakage</span>
+        <span class="card-tag">Production</span>
+      </div>
+      <p class="def-text">
+        The most critical failure mode in imbalanced learning is <strong>data leakage caused by resampling prior to cross-validation</strong>. If SMOTE or ROS is executed on the entire dataset, synthetic instances in the training fold will be linear interpolations of samples in the validation fold. Production pipelines must wrap resampling inside an <code>imblearn.pipeline.Pipeline</code>.
+      </p>
+      <div class="formula-box">
+        $$\text{Leakage Trap: } \text{Resample}(X_{\text{all}}) \to \text{Split} \implies X_{\text{val}} \text{ contaminated with synthetic clones!}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <!-- Flawed Path -->
+          <rect x="10" y="8" width="120" height="22" rx="3" fill="#fef2f2" stroke="#ef4444"/>
+          <text x="70" y="22" font-size="7.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">❌ Resample First -> Split (Leakage)</text>
+          <!-- Correct Pipeline Path -->
+          <rect x="10" y="36" width="260" height="24" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="140" y="51" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">✅ Fold Split -> Fit Resampler on Train Only -> Transform</text>
+        </svg>
+        <div class="diagram-caption">Data Leakage Prevention: In-Fold Resampling Architecture</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <code><span class="kw">from</span> imblearn.pipeline <span class="kw">import</span> Pipeline <span class="kw">as</span> ImbPipeline<br><span class="kw">from</span> imblearn.over_sampling <span class="kw">import</span> SMOTE<br><span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> cross_val_score, StratifiedKFold<br><span class="cm"># Pipeline guarantees SMOTE is ONLY called during train fold fit()</span><br>pipe = ImbPipeline([<br>    (<span class="str">'resample'</span>, SMOTE(random_state=<span class="num">42</span>)),<br>    (<span class="str">'classifier'</span>, LogisticRegression(max_iter=<span class="num">1000</span>))<br>])<br>cv = StratifiedKFold(n_splits=<span class="num">5</span>, shuffle=<span class="kw">True</span>, random_state=<span class="num">42</span>)<br>scores = cross_val_score(pipe, X, y, cv=cv, scoring=<span class="str">'average_precision'</span>)</code>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Gotcha:</strong> Standard `sklearn.pipeline.Pipeline` does NOT implement `fit_resample` and will silently skip resampling during training. Always import `Pipeline` from `imblearn.pipeline`.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#059669';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+

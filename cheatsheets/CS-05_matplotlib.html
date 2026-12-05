@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-05: Matplotlib Reference Architecture Cheat Sheet</title>
+  
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #059669;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #047857;
+      --code-bg: #f4f4f5;
+      --tag-bg: #ecfdf5;
+      --tag-color: #047857;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #2563eb;
+      --accent-purple: #7c3aed;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #059669, #0891b2, #2563eb);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #6ee7b7;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #ecfdf5;
+      color: #047857;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #a7f3d0;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #047857;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op   { color: #0891b2; }
+
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #059669 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#2563eb" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#059669" />
+      </marker>
+    </defs>
+  </svg>
+
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-05: Matplotlib Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 1: Programming & CS Foundations • Figure & Axes Hierarchy • Spines • Transforms • Colorbars • GridSpec Layouts</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 1: CS Foundations</span>
+      <span class="badge badge-code">Ref: CS-05</span>
+      <span class="badge badge-boxes">20 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <div class="grid-container">
+    <!-- BOX 01: Figure, Axes & Artist Hierarchy -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Figure, Axes & Artist Hierarchy</span>
+        <span class="card-tag">Object Architecture</span>
+      </div>
+      <p class="def-text">Matplotlib's core architecture follows an object-oriented <strong>Artist hierarchy</strong>: The top-level <code>Figure</code> acts as the overall canvas container, which manages one or more <code>Axes</code> (plotting coordinate sub-regions) consisting of <code>Axis</code>, <code>Spines</code>, <code>Ticks</code>, and data <code>Artists</code>.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="10" width="250" height="55" rx="4" fill="#f8fafc" stroke="#059669" stroke-width="1.5"/>
+          <text x="35" y="24" font-size="8.5" font-weight="bold" fill="#047857">Figure (Top Canvas)</text>
+          <rect x="30" y="28" width="100" height="32" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="80" y="44" font-size="8" font-weight="bold" text-anchor="middle">ax1 = Axes[0,0]</text><text x="80" y="54" font-size="6.5" fill="#64748b" text-anchor="middle">Data Space</text>
+          <rect x="145" y="28" width="105" height="32" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="197" y="44" font-size="8" font-weight="bold" text-anchor="middle">ax2 = Axes[0,1]</text><text x="197" y="54" font-size="6.5" fill="#64748b" text-anchor="middle">Spines / Ticks</text>
+        </svg>
+        <div class="diagram-caption">Matplotlib Object-Oriented Anatomy: Figure Root Container Wrapping Axes</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+
+<span class="cm"># Explicit Object-Oriented API (Standard Best Practice)</span>
+fig, ax = plt.<span class="fn">subplots</span>(figsize=(<span class="num">8</span>, <span class="num">4.5</span>), dpi=<span class="num">100</span>)
+ax.<span class="fn">plot</span>([<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>], [<span class="num">4</span>, <span class="num">5</span>, <span class="num">6</span>])
+plt.<span class="fn">close</span>(fig)  <span class="cm"># Prevent memory leak by destroying figure canvas</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Stateful Pyplot Anti-Pattern:</strong> Avoid <code>plt.plot()</code> state-machine syntax in production code. Explicitly create <code>fig, ax = plt.subplots()</code> to avoid state leakage and multi-threading race conditions.</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Line Plots & Stroke Styling -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Line Plots & Stroke Styling</span>
+        <span class="card-tag">Relational 2D</span>
+      </div>
+      <p class="def-text"><code>ax.plot()</code> maps continuous coordinates into piecewise <code>Line2D</code> artists. It provides granular customization for line styles (solid, dashed, dotted), stroke weights, alpha transparency blending, and discrete data markers.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 20 50 Q 80 15 140 35 T 260 20" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+          <circle cx="80" cy="27" r="4" fill="#059669" stroke="#ffffff" stroke-width="1.5"/>
+          <circle cx="140" cy="35" r="4" fill="#059669" stroke="#ffffff" stroke-width="1.5"/>
+          <circle cx="200" cy="28" r="4" fill="#059669" stroke="#ffffff" stroke-width="1.5"/>
+          <text x="140" y="58" font-size="8" fill="#64748b" text-anchor="middle">linewidth=2.5, marker='o', alpha=0.85</text>
+        </svg>
+        <div class="diagram-caption">Line2D Representation: Bézier Spline Curves with Marker Glyphs</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>ax.<span class="fn">plot</span>(
+    x, y,
+    color=<span class="str">'#0284c7'</span>,
+    linestyle=<span class="str">'--'</span>,       <span class="cm"># '--' dashed, ':' dotted, '-' solid</span>
+    linewidth=<span class="num">2.0</span>,
+    marker=<span class="str">'o'</span>,            <span class="cm"># Circular markers</span>
+    markersize=<span class="num">5</span>,
+    label=<span class="str">'Historical Trajectory'</span>,
+    alpha=<span class="num">0.85</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Z-Order Layering:</strong> Pass <code>zorder=3</code> to ensure line traces render on top of grid lines and background shaded regions.</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Scatter Plots & Multi-Channel Encoding -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Scatter Plots & Multi-Channel Encoding</span>
+        <span class="card-tag">Point Distributions</span>
+      </div>
+      <p class="def-text"><code>ax.scatter()</code> renders coordinates via <code>PathCollection</code> artists. Beyond Cartesian coordinates $(X, Y)$, it supports multi-dimensional visual channels: marker surface area (<code>s</code>), continuous colormaps (<code>c</code>, <code>cmap</code>), and boundary edge-colors.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="45" cy="40" r="6" fill="#0891b2" fill-opacity="0.6"/>
+          <circle cx="95" cy="25" r="14" fill="#059669" fill-opacity="0.6"/>
+          <circle cx="165" cy="48" r="9" fill="#2563eb" fill-opacity="0.6"/>
+          <circle cx="225" cy="30" r="18" fill="#7c3aed" fill-opacity="0.6"/>
+          <text x="140" y="65" font-size="7.5" fill="#64748b" text-anchor="middle">4 Dimensions: X, Y, Size (Weight), Color (Class)</text>
+        </svg>
+        <div class="diagram-caption">Multi-Attribute Encoding: Visual Mapping across Size and Hue Channels</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sc = ax.<span class="fn">scatter</span>(
+    x=df[<span class="str">'returns'</span>],
+    y=df[<span class="str">'volatility'</span>],
+    c=df[<span class="str">'sharpe'</span>],         <span class="cm"># Continuous color scalar</span>
+    s=df[<span class="str">'market_cap'</span>] / <span class="num">1e7</span>, <span class="cm"># Marker area in points^2</span>
+    cmap=<span class="str">'viridis'</span>,
+    alpha=<span class="num">0.7</span>,
+    edgecolors=<span class="str">'none'</span>
+)
+fig.<span class="fn">colorbar</span>(sc, ax=ax, label=<span class="str">'Sharpe Ratio'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Scatter vs Plot Performance:</strong> For identical marker styling over $> 100,000$ points, <code>ax.plot(x, y, 'o')</code> executes significantly faster than <code>ax.scatter()</code> because it shares a single glyph artist.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: Bar Charts & Grouped Offsets -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Bar Charts & Grouped Offsets</span>
+        <span class="card-tag">Discrete Quantities</span>
+      </div>
+      <p class="def-text"><code>ax.bar()</code> (vertical) and <code>ax.barh()</code> (horizontal) map categorical factors to rectangular lengths. Grouped bars require explicit coordinate offset arithmetic ($x \pm \text{width}/2$), while error caps (<code>yerr</code>) express variance intervals.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="35" y="25" width="22" height="35" fill="#0284c7"/>
+          <rect x="60" y="15" width="22" height="45" fill="#059669"/>
+          <rect x="135" y="32" width="22" height="28" fill="#0284c7"/>
+          <rect x="160" y="20" width="22" height="40" fill="#059669"/>
+          <line x1="20" y1="60" x2="260" y2="60" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="58" y="70" font-size="7" fill="#64748b" text-anchor="middle">Group A</text>
+          <text x="158" y="70" font-size="7" fill="#64748b" text-anchor="middle">Group B</text>
+        </svg>
+        <div class="diagram-caption">Bivariate Grouped Bar Offsets across Discrete Factor Levels</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>x = np.<span class="fn">arange</span>(<span class="num">4</span>)
+width = <span class="num">0.35</span>
+
+rects1 = ax.<span class="fn">bar</span>(x - width/<span class="num">2</span>, q1_sales, width, label=<span class="str">'Q1'</span>, color=<span class="str">'#0284c7'</span>)
+rects2 = ax.<span class="fn">bar</span>(x + width/<span class="num">2</span>, q2_sales, width, label=<span class="str">'Q2'</span>, color=<span class="str">'#059669'</span>)
+ax.<span class="fn">set_xticks</span>(x, [<span class="str">'Tech'</span>, <span class="str">'Fin'</span>, <span class="str">'Health'</span>, <span class="str">'Energy'</span>])
+ax.<span class="fn">bar_label</span>(rects1, padding=<span class="num">3</span>)  <span class="cm"># Automatic value annotations</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>bar_label Utility:</strong> Use <code>ax.bar_label(container)</code> introduced in Matplotlib 3.4 to automatically place centered or edge-aligned value labels above bars.</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Histograms & Density Normalization -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Histograms & Density Normalization</span>
+        <span class="card-tag">Distributions</span>
+      </div>
+      <p class="def-text"><code>ax.hist()</code> partitions continuous samples into contiguous discrete bins and counts frequency. Setting <code>density=True</code> normalizes the histogram so that total bar area integrates to 1.0 ($Area = \sum \text{height} \times \Delta x = 1.0$), matching continuous PDFs.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="35" y="45" width="25" height="20" fill="#eff6ff" stroke="#3b82f6"/>
+          <rect x="62" y="25" width="25" height="40" fill="#eff6ff" stroke="#3b82f6"/>
+          <rect x="89" y="15" width="25" height="50" fill="#eff6ff" stroke="#3b82f6"/>
+          <rect x="116" y="30" width="25" height="35" fill="#eff6ff" stroke="#3b82f6"/>
+          <rect x="143" y="50" width="25" height="15" fill="#eff6ff" stroke="#3b82f6"/>
+          <line x1="20" y1="65" x2="200" y2="65" stroke="#94a3b8" stroke-width="1.2"/>
+          <text x="100" y="10" font-size="7.5" fill="#047857" font-weight="bold" text-anchor="middle">density=True (Area = 1.0)</text>
+        </svg>
+        <div class="diagram-caption">Continuous Bin Partitioning and Density Area Integration</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>counts, bin_edges, patches = ax.<span class="fn">hist</span>(
+    returns,
+    bins=<span class="num">50</span>,
+    density=<span class="kw">True</span>,         <span class="cm"># Normalizes area to 1.0 for PDF overlay</span>
+    cumulative=<span class="kw">False</span>,
+    color=<span class="str">'#0284c7'</span>,
+    edgecolor=<span class="str">'#ffffff'</span>,
+    alpha=<span class="num">0.8</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Bin Edge Trap:</strong> The returned <code>bin_edges</code> array has length $N_{\text{bins}} + 1$. When plotting a curve over histogram bins, compute midpoints: <code>0.5 * (bin_edges[1:] + bin_edges[:-1])</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Boxplots & Tukey Whiskers -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Boxplots & Tukey Whiskers</span>
+        <span class="card-tag">Non-Parametric</span>
+      </div>
+      <p class="def-text"><code>ax.boxplot()</code> displays five-number non-parametric summaries: median (Q2), interquartile box range (IQR = Q3 - Q1), and Tukey whiskers extending to $1.5 \times \text{IQR}$. Extreme points beyond whiskers are rendered as flier outliers.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <line x1="40" y1="36" x2="90" y2="36" stroke="#1e293b" stroke-width="1.5"/>
+          <rect x="90" y="18" width="80" height="36" fill="#f0fdf4" stroke="#059669" stroke-width="1.5"/>
+          <line x1="130" y1="18" x2="130" y2="54" stroke="#d97706" stroke-width="2"/>
+          <line x1="170" y1="36" x2="220" y2="36" stroke="#1e293b" stroke-width="1.5"/>
+          <circle cx="245" cy="36" r="3" fill="#ef4444"/>
+          <text x="130" y="12" font-size="7.5" fill="#d97706" font-weight="bold" text-anchor="middle">Median</text>
+          <text x="245" y="28" font-size="7" fill="#ef4444" text-anchor="middle">Outlier</text>
+        </svg>
+        <div class="diagram-caption">Anatomy of Tukey Boxplot: Interquartile Span and 1.5x IQR Whiskers</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>bp = ax.<span class="fn">boxplot</span>(
+    data_matrix,
+    notch=<span class="kw">True</span>,              <span class="cm"># Median confidence interval notch</span>
+    vert=<span class="kw">True</span>,
+    patch_artist=<span class="kw">True</span>,       <span class="cm"># Fill box with color</span>
+    showfliers=<span class="kw">True</span>,
+    flierprops={<span class="str">'marker'</span>: <span class="str">'x'</span>, <span class="str">'color'</span>: <span class="str">'red'</span>}
+)
+<span class="kw">for</span> box <span class="kw">in</span> bp[<span class="str">'boxes'</span>]:
+    box.<span class="fn">set_facecolor</span>(<span class="str">'#a7f3d0'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Notched Comparison:</strong> If the notches of two boxplots do not overlap, there is strong statistical evidence (95% confidence) that their true medians differ.</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Heatmaps & Pixel Rasterization (imshow) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Heatmaps & Pixel Rasterization (imshow)</span>
+        <span class="card-tag">2D Matrices</span>
+      </div>
+      <p class="def-text"><code>ax.imshow()</code> visualizes 2D matrices by mapping numeric magnitudes to colormap pixels via normalization bounds (<code>vmin</code>, <code>vmax</code>). Common interpolation algorithms include <code>'nearest'</code> (crisp pixels) and <code>'bilinear'</code> (smooth blending).</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(45, 12)">
+            <rect x="0" y="0" width="24" height="24" fill="#0284c7"/><text x="12" y="15" font-size="7" fill="#fff" text-anchor="middle">1.0</text>
+            <rect x="25" y="0" width="24" height="24" fill="#38bdf8"/><text x="37" y="15" font-size="7" fill="#1e293b" text-anchor="middle">0.6</text>
+            <rect x="0" y="25" width="24" height="24" fill="#38bdf8"/><text x="12" y="40" font-size="7" fill="#1e293b" text-anchor="middle">0.6</text>
+            <rect x="25" y="25" width="24" height="24" fill="#0284c7"/><text x="37" y="40" font-size="7" fill="#fff" text-anchor="middle">1.0</text>
+          </g>
+          <path d="M 120 36 L 155 36" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+          <g transform="translate(170, 15)">
+            <rect x="0" y="0" width="15" height="48" fill="url(#heatGradient)" stroke="#cbd5e1"/>
+            <text x="22" y="10" font-size="7">1.0</text>
+            <text x="22" y="46" font-size="7">0.0</text>
+          </g>
+          <defs>
+            <linearGradient id="heatGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0284c7"/>
+              <stop offset="100%" stop-color="#f8fafc"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="diagram-caption">Pixel Grid Rasterization and ScalarMappable Gradient Bar</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>corr_matrix = np.<span class="fn">corrcoef</span>(data.T)
+
+im = ax.<span class="fn">imshow</span>(
+    corr_matrix,
+    cmap=<span class="str">'coolwarm'</span>,
+    vmin=-<span class="num">1.0</span>, vmax=<span class="num">1.0</span>,
+    interpolation=<span class="str">'nearest'</span>
+)
+cbar = fig.<span class="fn">colorbar</span>(im, ax=ax, shrink=<span class="num">0.8</span>)
+cbar.<span class="fn">set_label</span>(<span class="str">'Pearson Correlation'</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Origin Inversion:</strong> <code>imshow</code> defaults to <code>origin='upper'</code> (row 0 at top-left, matching image conventions). For Cartesian coordinate grids, specify <code>origin='lower'</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Pie Charts & Donut Ring Slices -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Pie Charts & Donut Ring Slices</span>
+        <span class="card-tag">Proportional Share</span>
+      </div>
+      <p class="def-text"><code>ax.pie()</code> projects fractional shares into circular wedges where arc lengths are proportional to relative frequency. The <code>explode</code> parameter displaces prominent wedges radially outward, while donut rings are forged by inserting a center circle artist.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="140" cy="36" r="30" fill="#0284c7"/>
+          <path d="M 140 36 L 165 18 A 30 30 0 0 1 170 36 Z" fill="#059669"/>
+          <circle cx="140" cy="36" r="15" fill="#ffffff"/>
+          <text x="140" y="40" font-size="7.5" font-weight="bold" fill="#1e293b" text-anchor="middle">Donut</text>
+        </svg>
+        <div class="diagram-caption">Wedge Angle Partitioning and Concentric Circle Donut Masking</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>wedges, texts, autotexts = ax.<span class="fn">pie</span>(
+    shares,
+    labels=[<span class="str">'Equities'</span>, <span class="str">'Fixed Inc'</span>, <span class="str">'Cash'</span>],
+    autopct=<span class="str">'%1.1f%%'</span>,
+    explode=(<span class="num">0.05</span>, <span class="num">0</span>, <span class="num">0</span>),   <span class="cm"># Radial displacement for emphasis</span>
+    startangle=<span class="num">90</span>,
+    colors=[<span class="str">'#0284c7'</span>, <span class="str">'#059669'</span>, <span class="str">'#e2e8f0'</span>]
+)
+<span class="cm"># Transform to donut chart</span>
+centre_circle = plt.<span class="type">Circle</span>((<span class="num">0</span>,<span class="num">0</span>), <span class="num">0.70</span>, fc=<span class="str">'white'</span>)
+ax.<span class="fn">add_artist</span>(centre_circle)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Equal Aspect Requirement:</strong> Always set <code>ax.set_aspect('equal')</code> prior to rendering pie charts to prevent circular distortion into squashed ellipses.</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Subplot Grids & GridSpec Layouts -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Subplot Grids & GridSpec Layouts</span>
+        <span class="card-tag">Layout Topology</span>
+      </div>
+      <p class="def-text"><code>plt.subplots(nrows, ncols)</code> generates uniform matrices of Axes. For asymmetric or spanning layouts, <code>matplotlib.gridspec.GridSpec</code> subdivides the canvas into arbitrary row/column slice spans (e.g. <code>gs[0, :]</code> spanning all columns).</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="12" width="240" height="20" fill="#eff6ff" stroke="#3b82f6"/><text x="140" y="24" font-size="7.5" font-weight="bold" text-anchor="middle">gs[0, :] Top Span (Full Width)</text>
+          <rect x="20" y="36" width="115" height="26" fill="#f0fdf4" stroke="#10b981"/><text x="77" y="52" font-size="7.5" text-anchor="middle">gs[1, 0]</text>
+          <rect x="145" y="36" width="115" height="26" fill="#faf5ff" stroke="#8b5cf6"/><text x="202" y="52" font-size="7.5" text-anchor="middle">gs[1, 1]</text>
+        </svg>
+        <div class="diagram-caption">Asymmetric Multi-Axes Architecture via Sliced GridSpec Indexing</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> matplotlib.gridspec <span class="kw">import</span> GridSpec
+
+fig = plt.<span class="fn">figure</span>(figsize=(<span class="num">9</span>, <span class="num">6</span>), layout=<span class="str">'constrained'</span>)
+gs  = <span class="type">GridSpec</span>(nrows=<span class="num">2</span>, ncols=<span class="num">2</span>, height_ratios=[<span class="num">2</span>, <span class="num">1</span>], figure=fig)
+
+ax_main  = fig.<span class="fn">add_subplot</span>(gs[<span class="num">0</span>, :])  <span class="cm"># Spans both columns</span>
+ax_sub1  = fig.<span class="fn">add_subplot</span>(gs[<span class="num">1</span>, <span class="num">0</span>])  <span class="cm"># Bottom left</span>
+ax_sub2  = fig.<span class="fn">add_subplot</span>(gs[<span class="num">1</span>, <span class="num">1</span>])  <span class="cm"># Bottom right</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>layout='constrained':</strong> Modern Matplotlib recommends <code>layout='constrained'</code> over legacy <code>plt.tight_layout()</code>. It automatically adjusts padding around titles, legends, and colorbars without overlap.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Typography, Text & Coordinate Transforms -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Typography, Text & Coordinate Transforms</span>
+        <span class="card-tag">Annotations</span>
+      </div>
+      <p class="def-text">Text placement relies on coordinate transformation systems: <code>data</code> (values along plotted scales), <code>axes</code> (normalized $0.0-1.0$ fraction of subplots), and <code>figure</code> (overall canvas fraction). <code>ax.annotate()</code> draws connecting arrows between callouts and data.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="80" cy="45" r="4" fill="#ef4444"/>
+          <path d="M 140 22 L 90 42" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="145" y="12" width="105" height="24" rx="3" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="197" y="27" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Market Crash (-15%)</text>
+        </svg>
+        <div class="diagram-caption">Directed Annotation Vector Connecting Data Space to Text Box</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>ax.<span class="fn">annotate</span>(
+    text=<span class="str">'Structural Break'</span>,
+    xy=(<span class="num">2026.5</span>, <span class="num">450.0</span>),             <span class="cm"># Target data point</span>
+    xytext=(<span class="num">2025.0</span>, <span class="num">600.0</span>),         <span class="cm"># Text position</span>
+    arrowprops=<span class="fn">dict</span>(arrowstyle=<span class="str">'->'</span>, color=<span class="str">'#ef4444'</span>, lw=<span class="num">1.5</span>),
+    bbox=<span class="fn">dict</span>(boxstyle=<span class="str">'round,pad=0.3'</span>, fc=<span class="str">'#eff6ff'</span>, ec=<span class="str">'#3b82f6'</span>)
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Transform Spaces:</strong> Use <code>transform=ax.transAxes</code> inside <code>ax.text(0.05, 0.95, ...)</code> to lock watermarks or KPI metric callouts to the top-left corner regardless of axis scale changes.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Axis Limits, Scaling & Log Ticks -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Axis Limits, Scaling & Log Ticks</span>
+        <span class="card-tag">Scale Transforms</span>
+      </div>
+      <p class="def-text">Axis scales translate data coordinates into screen pixel positions. Non-linear scalers (<code>'log'</code>, <code>'symlog'</code>, <code>'logit'</code>) compress wide exponential ranges. Ticks are governed by decoupled <code>Locator</code> (where ticks land) and <code>Formatter</code> (what text displays) objects.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="40" x2="260" y2="40" stroke="#1e293b" stroke-width="1.5"/>
+          <line x1="30" y1="36" x2="30" y2="44" stroke="#1e293b"/>
+          <line x1="100" y1="36" x2="100" y2="44" stroke="#1e293b"/>
+          <line x1="170" y1="36" x2="170" y2="44" stroke="#1e293b"/>
+          <line x1="240" y1="36" x2="240" y2="44" stroke="#1e293b"/>
+          <text x="30" y="55" font-size="7" text-anchor="middle">10⁰ (1)</text>
+          <text x="100" y="55" font-size="7" text-anchor="middle">10¹ (10)</text>
+          <text x="170" y="55" font-size="7" text-anchor="middle">10² (100)</text>
+          <text x="240" y="55" font-size="7" text-anchor="middle">10³ (1k)</text>
+        </svg>
+        <div class="diagram-caption">Logarithmic Decade Tick Scaling: Equal Physical Spans per Magnitude Factor</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>ax.<span class="fn">set_xscale</span>(<span class="str">'log'</span>)  <span class="cm"># Decade logarithmic scaling</span>
+ax.<span class="fn">set_xlim</span>(<span class="num">1</span>, <span class="num">10000</span>)
+
+<span class="cm"># Currency string tick formatter</span>
+<span class="kw">import</span> matplotlib.ticker <span class="kw">as</span> ticker
+ax.yaxis.<span class="fn">set_major_formatter</span>(ticker.<span class="type">StrMethodFormatter</span>(<span class="str">'${x:,.0f}'</span>))
+ax.xaxis.<span class="fn">set_minor_locator</span>(ticker.<span class="type">AutoMinorLocator</span>())</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Log Zero Invalidation:</strong> Logarithmic scales cannot represent zero or negative values. If data contains zero or signed numbers, use <code>ax.set_yscale('symlog', linthresh=0.01)</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Grid Lines, Spines & Tufte Aesthetics -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Grid Lines, Spines & Tufte Aesthetics</span>
+        <span class="card-tag">Styling Elements</span>
+      </div>
+      <p class="def-text"><strong>Spines</strong> are the border lines connecting axis ticks that frame data regions. Modern data visualization practice (Tufte style) strips top and right spines to minimize non-data ink, while subtle background gridlines improve quantitative readability.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="15" x2="30" y2="55" stroke="#334155" stroke-width="1.5"/>
+          <line x1="30" y1="55" x2="250" y2="55" stroke="#334155" stroke-width="1.5"/>
+          <line x1="30" y1="35" x2="250" y2="35" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3"/>
+          <text x="140" y="48" font-size="7.5" fill="#64748b" text-anchor="middle">Top & Right Spines Hidden (Zero Clutter)</text>
+        </svg>
+        <div class="diagram-caption">Minimalist Tufte Spine Deconstruction with Subtle Horizontal Gridlines</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Deconstruct non-data chart junk</span>
+ax.spines[<span class="str">'top'</span>].<span class="fn">set_visible</span>(<span class="kw">False</span>)
+ax.spines[<span class="str">'right'</span>].<span class="fn">set_visible</span>(<span class="kw">False</span>)
+
+<span class="cm"># Subtle dashed horizontal reference grid</span>
+ax.<span class="fn">grid</span>(axis=<span class="str">'y'</span>, linestyle=<span class="str">'--'</span>, alpha=<span class="num">0.5</span>, color=<span class="str">'#cbd5e1'</span>)
+
+<span class="cm"># Highlight horizontal zero boundary threshold</span>
+ax.<span class="fn">axhline</span>(<span class="num">0</span>, color=<span class="str">'#94a3b8'</span>, linewidth=<span class="num">1.2</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Automated De-Spining:</strong> If using Seaborn alongside Matplotlib, call <code>sns.despine(ax=ax)</code> to cleanly remove top and right spines with a single line of code.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Fill Between & Confidence Envelopes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Fill Between & Confidence Envelopes</span>
+        <span class="card-tag">Polygons & Areas</span>
+      </div>
+      <p class="def-text"><code>ax.fill_between()</code> fills polygonal regions between two curves or bounding baselines ($y_1, y_2$). It is the foundational primitive for rendering bootstrap confidence intervals, forecast cones, and area-under-the-curve (AUC) regions.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 20 45 Q 80 20 140 35 T 260 25" fill="none" stroke="#059669" stroke-width="2"/>
+          <path d="M 20 35 Q 80 10 140 25 T 260 15 L 260 35 Q 200 45 140 45 T 20 55 Z" fill="#a7f3d0" fill-opacity="0.4"/>
+          <text x="140" y="60" font-size="7.5" fill="#047857" font-weight="bold" text-anchor="middle">95% Confidence Band (fill_between)</text>
+        </svg>
+        <div class="diagram-caption">Polygonal Area Shading Representing Uncertainty Envelopes</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>ax.<span class="fn">plot</span>(x, y_pred, color=<span class="str">'#059669'</span>, lw=<span class="num">2</span>, label=<span class="str">'Forecast'</span>)
+
+<span class="cm"># Shaded 95% Confidence Interval band</span>
+ax.<span class="fn">fill_between</span>(
+    x,
+    y_lower,
+    y_upper,
+    color=<span class="str">'#059669'</span>,
+    alpha=<span class="num">0.2</span>,
+    label=<span class="str">'95% Confidence Interval'</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Conditional Shading:</strong> Pass <code>where=(y_pred > 0)</code> into <code>fill_between()</code> to shade positive gains in green and negative drawdowns in red.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Twin Axes & Secondary Dimensions -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Twin Axes & Secondary Dimensions</span>
+        <span class="card-tag">Dual Scales</span>
+      </div>
+      <p class="def-text"><code>ax.twinx()</code> instantiates an overlaid second <code>Axes</code> sharing an identical X-coordinate axis while exposing an independent Y-scale on the right spine. This aligns heterogeneous metrics (e.g. price and volume) across a single temporal horizon.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="15" x2="30" y2="55" stroke="#2563eb" stroke-width="1.8"/>
+          <line x1="250" y1="15" x2="250" y2="55" stroke="#d97706" stroke-width="1.8"/>
+          <line x1="30" y1="55" x2="250" y2="55" stroke="#334155" stroke-width="1.5"/>
+          <text x="25" y="12" font-size="7" fill="#2563eb" font-weight="bold">Y1: Price</text>
+          <text x="255" y="12" font-size="7" fill="#d97706" font-weight="bold" text-anchor="end">Y2: Volume</text>
+          <text x="140" y="65" font-size="7" fill="#64748b" text-anchor="middle">Shared X-Axis Timeline</text>
+        </svg>
+        <div class="diagram-caption">Dual Independent Y-Axis Alignment over a Single Shared X-Axis</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>ax1 = fig.<span class="fn">add_subplot</span>(<span class="num">111</span>)
+ax1.<span class="fn">plot</span>(dates, prices, color=<span class="str">'#2563eb'</span>, label=<span class="str">'Stock Price'</span>)
+ax1.<span class="fn">set_ylabel</span>(<span class="str">'Price ($)'</span>, color=<span class="str">'#2563eb'</span>)
+
+<span class="cm"># Secondary y-axis sharing same time x-axis</span>
+ax2 = ax1.<span class="fn">twinx</span>()
+ax2.<span class="fn">bar</span>(dates, volume, color=<span class="str">'#d97706'</span>, alpha=<span class="num">0.3</span>, label=<span class="str">'Volume'</span>)
+ax2.<span class="fn">set_ylabel</span>(<span class="str">'Trading Volume'</span>, color=<span class="str">'#d97706'</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Layer Clashing:</strong> Secondary axes render on top of primary axes. Turn off the second axis grid (<code>ax2.grid(False)</code>) to avoid occluding primary traces.</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: Colorbar Calibration & Mappables -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> Colorbar Calibration & Mappables</span>
+        <span class="card-tag">Legend Mapping</span>
+      </div>
+      <p class="def-text"><code>plt.colorbar()</code> binds an external color legend bar to any <code>ScalarMappable</code> artist (such as <code>imshow</code> or <code>scatter</code>). It visually connects hue gradations to continuous real-world numerical values.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="30" y="25" width="180" height="15" fill="url(#cbarGrad)" stroke="#cbd5e1"/>
+          <line x1="30" y1="40" x2="30" y2="45" stroke="#1e293b"/>
+          <line x1="120" y1="40" x2="120" y2="45" stroke="#1e293b"/>
+          <line x1="210" y1="40" x2="210" y2="45" stroke="#1e293b"/>
+          <text x="30" y="55" font-size="7" text-anchor="middle">Min (0.0)</text>
+          <text x="120" y="55" font-size="7" text-anchor="middle">Mid (0.5)</text>
+          <text x="210" y="55" font-size="7" text-anchor="middle">Max (1.0)</text>
+          <defs>
+            <linearGradient id="cbarGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#3b82f6"/>
+              <stop offset="50%" stop-color="#10b981"/>
+              <stop offset="100%" stop-color="#d97706"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="diagram-caption">Horizontal ScalarMappable Continuous Color Bar</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>sc = ax.<span class="fn">scatter</span>(x, y, c=z, cmap=<span class="str">'viridis'</span>)
+cbar = fig.<span class="fn">colorbar</span>(
+    sc,
+    ax=ax,
+    orientation=<span class="str">'horizontal'</span>,
+    pad=<span class="num">0.15</span>,
+    shrink=<span class="num">0.7</span>,
+    ticks=[<span class="num">0.0</span>, <span class="num">0.5</span>, <span class="num">1.0</span>]
+)
+cbar.<span class="fn">set_label</span>(<span class="str">'Normalized Intensity'</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Shared Multi-Axes Colorbar:</strong> Pass an array of axes (<code>ax=[ax1, ax2]</code>) into <code>fig.colorbar()</code> to anchor a single consolidated colorbar across a grid of subplots.</span>
+      </div>
+    </div>
+
+    <!-- BOX 16: Saving Figures & Vector Export -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> Saving Figures & Vector Export</span>
+        <span class="card-tag">Serialization</span>
+      </div>
+      <p class="def-text"><code>plt.savefig()</code> serializes figures to raster (PNG, JPG) or resolution-independent vector formats (PDF, SVG, EPS). Passing <code>bbox_inches='tight'</code> recalculates canvas bounding boxes to prevent titles or external legends from being clipped.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="16" width="70" height="42" fill="#eff6ff" stroke="#3b82f6"/><text x="55" y="32" font-size="8" font-weight="bold" text-anchor="middle">PNG Raster</text><text x="55" y="44" font-size="7" fill="#64748b" text-anchor="middle">dpi=300</text>
+          <path d="M 105 37 L 135 37" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+          <rect x="145" y="16" width="115" height="42" rx="3" fill="#f0fdf4" stroke="#059669"/><text x="202" y="32" font-size="8.5" font-weight="bold" fill="#047857" text-anchor="middle">PDF / SVG Vector</text><text x="202" y="44" font-size="7" fill="#64748b" text-anchor="middle">Infinite Zoom Fidelity</text>
+        </svg>
+        <div class="diagram-caption">Pixel Raster vs Scalable Vector Curve Output Serialization</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>fig.<span class="fn">savefig</span>(
+    <span class="str">'production_figure.pdf'</span>,
+    dpi=<span class="num">300</span>,
+    bbox_inches=<span class="str">'tight'</span>,      <span class="cm"># Prevents cropped titles/labels</span>
+    transparent=<span class="kw">False</span>,
+    pad_inches=<span class="num">0.05</span>
+)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Publication Graphics:</strong> Always export scientific and presentation figures as <code>.pdf</code> or <code>.svg</code>. Text renders as real typography and lines scale smoothly without pixelation.</span>
+      </div>
+    </div>
+
+    <!-- BOX 17: Global Styles & rcParams Configuration -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Global Styles & rcParams Configuration</span>
+        <span class="card-tag">Design Tokens</span>
+      </div>
+      <p class="def-text"><code>matplotlib.rcParams</code> is the central dictionary holding global default visual properties (fonts, DPI, line weights, grid colors). <code>plt.style.use()</code> loads pre-packaged design sheets, while <code>plt.rc_context()</code> restricts styling to a scoped block.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="25" y="18" width="100" height="36" fill="#eff6ff" stroke="#3b82f6"/><text x="75" y="32" font-size="8" font-weight="bold" text-anchor="middle">rcParams Global</text><text x="75" y="44" font-size="7" fill="#64748b" text-anchor="middle">font, dpi, lines</text>
+          <path d="M 140 36 L 170 36" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+          <rect x="180" y="18" width="80" height="36" rx="3" fill="#f0fdf4" stroke="#10b981"/><text x="220" y="32" font-size="8" font-weight="bold" fill="#059669" text-anchor="middle">rc_context()</text><text x="220" y="44" font-size="6.5" fill="#64748b" text-anchor="middle">Thread-Safe Block</text>
+        </svg>
+        <div class="diagram-caption">Global Configuration Hierarchy and Scoped Context Overrides</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Scoped runtime styling context</span>
+<span class="kw">with</span> plt.<span class="fn">rc_context</span>({
+    <span class="str">'font.family'</span>: <span class="str">'sans-serif'</span>,
+    <span class="str">'axes.edgecolor'</span>: <span class="str">'#cbd5e1'</span>,
+    <span class="str">'axes.linewidth'</span>: <span class="num">1.2</span>,
+    <span class="str">'lines.linewidth'</span>: <span class="num">2.0</span>
+}):
+    fig, ax = plt.<span class="fn">subplots</span>()
+    ax.<span class="fn">plot</span>(data)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Context Manager Safety:</strong> Modifying <code>plt.rcParams</code> directly pollutes the global Python session. Use <code>with plt.rc_context():</code> to isolate theme adjustments.</span>
+      </div>
+    </div>
+
+    <!-- BOX 18: Interactive Animations (FuncAnimation) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> Interactive Animations (FuncAnimation)</span>
+        <span class="card-tag">Dynamic Rendering</span>
+      </div>
+      <p class="def-text"><code>FuncAnimation</code> drives real-time canvas updates by calling an update function iteratively across frames. Enabling <strong>blitting</strong> (<code>blit=True</code>) updates only modified Artist bounding boxes, skipping expensive full-canvas redraws.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="18" width="65" height="36" fill="#eff6ff" stroke="#3b82f6"/><text x="52" y="32" font-size="8" text-anchor="middle">Frame t</text><text x="52" y="44" font-size="7" fill="#64748b" text-anchor="middle">Line2D State</text>
+          <path d="M 95 36 L 125 36" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+          <text x="110" y="28" font-size="7" fill="#047857" text-anchor="middle">blit</text>
+          <rect x="135" y="18" width="125" height="36" rx="3" fill="#f0fdf4" stroke="#059669"/><text x="197" y="32" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">Frame t+1 (Dirty Region)</text><text x="197" y="44" font-size="6.5" fill="#64748b" text-anchor="middle">Zero Full-Canvas Repaint</text>
+        </svg>
+        <div class="diagram-caption">Blitting Optimization: Repainting Only Modified Artist Pixels</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> matplotlib.animation <span class="kw">import</span> FuncAnimation
+
+line, = ax.<span class="fn">plot</span>([], [], lw=<span class="num">2</span>)
+
+<span class="kw">def</span> <span class="fn">update</span>(frame):
+    line.<span class="fn">set_data</span>(x[:frame], y[:frame])
+    <span class="kw">return</span> line,  <span class="cm"># Comma required: returns iterable of modified artists</span>
+
+ani = <span class="type">FuncAnimation</span>(fig, update, frames=<span class="num">100</span>, blit=<span class="kw">True</span>, interval=<span class="num">20</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span><strong>Garbage Collection Bug:</strong> In Jupyter and Python scripts, you must assign the animation to a variable (<code>ani = ...</code>); otherwise, Python's GC reaps the animation object immediately.</span>
+      </div>
+    </div>
+
+    <!-- BOX 19: 3D Projections & Surface Meshes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> 3D Projections & Surface Meshes</span>
+        <span class="card-tag">3D Visualization</span>
+      </div>
+      <p class="def-text">Loading <code>mpl_toolkits.mplot3d</code> activates 3D projection axes (<code>projection='3d'</code>). <code>plot_surface()</code> projects 2D meshgrids into 3D manifolds, with perspective viewpoints configured via elevation and azimuth angles.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 40 55 L 140 20 L 240 55 L 140 68 Z" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <line x1="140" y1="20" x2="140" y2="5" stroke="#059669" stroke-width="1.5"/>
+          <text x="140" y="50" font-size="7.5" fill="#047857" font-weight="bold" text-anchor="middle">3D Surface Manifold Z = f(X, Y)</text>
+        </svg>
+        <div class="diagram-caption">Isometric 3D Projection Manifold with Azimuth Rotation</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> mpl_toolkits.mplot3d <span class="kw">import</span> Axes3D
+
+fig = plt.<span class="fn">figure</span>()
+ax = fig.<span class="fn">add_subplot</span>(projection=<span class="str">'3d'</span>)
+
+X, Y = np.<span class="fn">meshgrid</span>(x, y)
+Z = np.<span class="fn">sin</span>(np.<span class="fn">sqrt</span>(X**<span class="num">2</span> + Y**<span class="num">2</span>))
+surf = ax.<span class="fn">plot_surface</span>(X, Y, Z, cmap=<span class="str">'viridis'</span>)
+ax.<span class="fn">view_init</span>(elev=<span class="num">30</span>, azim=<span class="num">45</span>)  <span class="cm"># Perspective orientation</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>Elevation vs Azimuth:</strong> <code>elev</code> controls vertical viewing angle in degrees above the $(X, Y)$ plane; <code>azim</code> rotates azimuthally around the $Z$-axis.</span>
+      </div>
+    </div>
+
+    <!-- BOX 20: Datetime Axis Formatting (mdates) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">20</span> Datetime Axis Formatting (mdates)</span>
+        <span class="card-tag">Time Axis Tickers</span>
+      </div>
+      <p class="def-text"><code>matplotlib.dates</code> manages continuous time-series axes using automated ticker locators (<code>MonthLocator</code>, <code>DayLocator</code>) and formatters (<code>DateFormatter('%Y-%m')</code>), eliminating manual tick calculation for date indices.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="35" x2="260" y2="35" stroke="#1e293b" stroke-width="1.5"/>
+          <line x1="40" y1="31" x2="40" y2="39" stroke="#1e293b"/>
+          <line x1="110" y1="31" x2="110" y2="39" stroke="#1e293b"/>
+          <line x1="180" y1="31" x2="180" y2="39" stroke="#1e293b"/>
+          <line x1="250" y1="31" x2="250" y2="39" stroke="#1e293b"/>
+          <text x="40" y="52" font-size="7" text-anchor="middle">2026-01</text>
+          <text x="110" y="52" font-size="7" text-anchor="middle">2026-02</text>
+          <text x="180" y="52" font-size="7" text-anchor="middle">2026-03</text>
+          <text x="250" y="52" font-size="7" text-anchor="middle">2026-04</text>
+        </svg>
+        <div class="diagram-caption">Automatic DateLocator Tick Division and DateFormatter Date String Alignment</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> matplotlib.dates <span class="kw">as</span> mdates
+
+ax.<span class="fn">plot</span>(df[<span class="str">'date'</span>], df[<span class="str">'price'</span>])
+ax.xaxis.<span class="fn">set_major_locator</span>(mdates.<span class="type">MonthLocator</span>(interval=<span class="num">1</span>))
+ax.xaxis.<span class="fn">set_major_formatter</span>(mdates.<span class="type">DateFormatter</span>(<span class="str">'%b %Y'</span>))
+fig.<span class="fn">autofmt_xdate</span>(rotation=<span class="num">30</span>, ha=<span class="str">'right'</span>)  <span class="cm"># Clean diagonal labels</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span><strong>autofmt_xdate():</strong> Always call <code>fig.autofmt_xdate()</code> on time-series plots to rotate and right-align date labels, preventing horizontal overlap.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-56: MLOps Pipelines & CI/CD Reference Architecture</title>
+  
+  <!-- KaTeX for crisp LaTeX formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #6366f1;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #6366f1;
+      --code-bg: #f4f4f5;
+      --tag-bg: #e0e7ff;
+      --tag-color: #4338ca;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #4f46e5, #6366f1, #0891b2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #e0e7ff; color: #4338ca; border: 1px solid var(--border-color); }
+    .badge-code  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Spanning Classes */
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #6366f1;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #e0e7ff;
+      color: #4338ca;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #6366f1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw   { color: #db2777; font-weight: 600; }
+    .fn   { color: #2563eb; }
+    .str  { color: #059669; }
+    .cm   { color: #71717a; font-style: italic; }
+    .num  { color: #d97706; }
+    .type { color: #6366f1; }
+    .op   { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { 
+        border-bottom: 2px solid #000 !important; 
+        margin-bottom: 12px !important; 
+      }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #6366f1 !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .copy-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#6366f1" />
+      </marker>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#8b5cf6" />
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Sheet Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-56: MLOps Pipelines & CI/CD Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 7: Production MLOps • Maturity Levels • Experiment Tracking • DVC Data Versioning • DAG Orchestration • Continuous Training (CT) • Model Registry</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 7: Production MLOps</span>
+      <span class="badge badge-code">Ref: CS-56</span>
+      <span class="badge badge-boxes">6 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid -->
+  <div class="grid-container">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> MLOps Maturity Hierarchy (0 → 2)</span>
+        <span class="card-tag">Operational Maturity</span>
+      </div>
+      <p class="def-text">Enterprise MLOps evolves through three capability tiers: <strong>Level 0 (Manual):</strong> Ad-hoc local Jupyter notebooks, script-based handoffs to engineering, infrequent releases, and no automated feedback. <strong>Level 1 (Continuous Training - CT):</strong> Automated pipeline triggered by data drift or scheduling, modular reusable steps, and feature store integration. <strong>Level 2 (Full CI/CD/CT):</strong> Automated testing of code, data, and models; canary deployments; instant rollback; end-to-end lineage.</p>
+      <div class="formula-box">
+        $$\text{MLOps Cycle Time: } T_{\text{deploy}} = T_{\text{validate}}(\text{data}) + T_{\text{train}}(\text{model}) + T_{\text{audit}}(\text{fairness}) + T_{\text{canary}}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="14" width="75" height="38" rx="3" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="45" y="28" font-size="8" font-weight="bold" fill="#b91c1c" text-anchor="middle">Level 0: Manual</text>
+          <text x="45" y="42" font-size="6.5" fill="#7f1d1d" text-anchor="middle">Ad-hoc Notebooks</text>
+          <path d="M 85 33 L 100 33" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="103" y="14" width="75" height="38" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="140" y="28" font-size="8" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Level 1: Auto CT</text>
+          <text x="140" y="42" font-size="6.5" fill="#1e40af" text-anchor="middle">Pipeline Triggers</text>
+          <path d="M 180 33 L 195 33" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="198" y="14" width="75" height="38" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="235" y="28" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">Level 2: CI/CD/CT</text>
+          <text x="235" y="42" font-size="6.5" fill="#065f46" text-anchor="middle">Full Automation</text>
+        </svg>
+        <div class="diagram-caption">MLOps Automation and Operational Governance Roadmap</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Declarative CI/CD pipeline step (.github/workflows/mlops.yml)</span>
+name: <span class="str">MLOps-Promotion-Gate</span>
+on: [push]
+jobs:
+  validate:
+    runs-on: <span class="str">ubuntu-latest</span>
+    steps:
+      - uses: <span class="str">actions/checkout@v3</span>
+      - run: <span class="str">pytest tests/test_data_distribution.py</span>
+      - run: <span class="str">python evaluate_model.py --threshold=0.92</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Code CI ≠ MLOps CI:</strong> Passing unit tests verifies only code syntax. Production MLOps CI requires data schema assertion tests (Great Expectations) and model degradation gates.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Experiment Tracking & Lineage</span>
+        <span class="card-tag">Telemetry & MLflow</span>
+      </div>
+      <p class="def-text"><strong>Experiment Tracking</strong> provides reproducible governance across hundreds of training trials. Telemetry engines (MLflow, Weights & Biases) record: exact hyperparameter configurations, step-level scalar metrics (loss, F1), serialized artifacts (confusion matrices, ONNX models), and cryptographic provenance linking Git commit hashes, environment Docker digests, and dataset pointers.</p>
+      <div class="formula-box">
+        $$\text{Lineage Tuple: } \Lambda = \langle \text{Git}_{\text{SHA}}, \, \text{Data}_{\text{MD5}}, \, \text{Env}_{\text{Digest}}, \, \boldsymbol{\theta}_{\text{hyper}}, \, \mathcal{M}_{\text{eval}} \rangle$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="8" width="60" height="22" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="38" y="22" font-size="7.5" text-anchor="middle">Git: e3b0c44</text>
+          <rect x="8" y="34" width="60" height="22" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <text x="38" y="48" font-size="7.5" text-anchor="middle">Data: dvc:a8f2</text>
+          <path d="M 70 19 L 105 32" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <path d="M 70 45 L 105 32" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="110" y="14" width="70" height="38" rx="4" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.3"/>
+          <text x="145" y="29" font-size="8" font-weight="bold" fill="#4338ca" text-anchor="middle">MLflow Run</text>
+          <text x="145" y="41" font-size="6.5" fill="#4338ca" text-anchor="middle">Params & Metrics</text>
+          <path d="M 182 33 L 210 33" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="215" y="14" width="58" height="38" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="244" y="29" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">Artifact</text>
+          <text x="244" y="41" font-size="6.5" fill="#065f46" text-anchor="middle">model.onnx</text>
+        </svg>
+        <div class="diagram-caption">Complete Immutable Lineage Graph Linking Code, Data & Artifact</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> mlflow
+
+<span class="kw">with</span> mlflow.<span class="fn">start_run</span>(run_name=<span class="str">"dlrm_train_v2"</span>) <span class="kw">as</span> run:
+    mlflow.<span class="fn">log_params</span>({<span class="str">"lr"</span>: <span class="num">1e-3</span>, <span class="str">"batch_size"</span>: <span class="num">2048</span>, <span class="str">"embed_dim"</span>: <span class="num">64</span>})
+    mlflow.<span class="fn">log_metrics</span>({<span class="str">"auc"</span>: <span class="num">0.842</span>, <span class="str">"p99_latency_ms"</span>: <span class="num">12.4</span>})
+    mlflow.pytorch.<span class="fn">log_model</span>(model, artifact_path=<span class="str">"model"</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Unpinned Python Environments:</strong> Serializing PyTorch model weights without pinning exact CUDA runtime and wheel digests causes non-reproducible unpickling crashes. Always log conda.yaml.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Data Version Control (DVC)</span>
+        <span class="card-tag">Content Addressing</span>
+      </div>
+      <p class="def-text">Git cannot scale to gigabyte-sized dataset binaries or checkpoints. <strong>DVC</strong> decouples code versioning from data storage via content-addressable hashing. Small lightweight pointer files (e.g. `train.parquet.dvc`) storing MD5 hashes are tracked in Git, while physical bulk files reside in remote cloud object storage (S3, GCS, Azure Blob).</p>
+      <div class="formula-box">
+        $$\text{MD5}(D) = \text{Hash}(B_1 \mathbin{\Vert} B_2 \dots \mathbin{\Vert} B_n) \longrightarrow \text{s3://bucket/dvc-storage/a8/f2e...}$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="10" width="75" height="45" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="47" y="25" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Git Repo</text>
+          <text x="47" y="38" font-size="6.5" fill="#475569" text-anchor="middle">data.parquet.dvc</text>
+          <text x="47" y="48" font-size="6.5" fill="#64748b" text-anchor="middle">(2 KB pointer)</text>
+          <path d="M 87 32 L 125 32" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="106" y="26" font-size="7" fill="#6366f1" text-anchor="middle">Hash</text>
+          <rect x="130" y="10" width="140" height="45" rx="3" fill="#f8fafc" stroke="#10b981" stroke-width="1.3"/>
+          <text x="200" y="25" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">S3 Remote Object Store</text>
+          <text x="200" y="38" font-size="6.5" fill="#475569" text-anchor="middle">s3://lake/files/md5/a8/f2e8...</text>
+          <text x="200" y="48" font-size="6.5" fill="#059669" font-weight="bold" text-anchor="middle">Actual Dataset (18.4 GB)</text>
+        </svg>
+        <div class="diagram-caption">Content-Addressable Decoupling: Git Pointer vs S3 Binary Blob</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># dvc.yaml reproducible multi-stage DAG</span>
+stages:
+  featurize:
+    cmd: <span class="str">python src/featurize.py data/raw data/features</span>
+    deps:
+      - <span class="str">src/featurize.py</span>
+      - <span class="str">data/raw</span>
+    outs:
+      - <span class="str">data/features</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Desynchronized Pointer Pushes:</strong> Pushing a Git commit without running dvc push leaves colleagues and CI/CD pipelines with invalid dangling pointers, failing pipeline reproduction.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> Pipeline Orchestration (KFP & Airflow)</span>
+        <span class="card-tag">DAG Scheduling</span>
+      </div>
+      <p class="def-text">Production pipelines execute as <strong>Directed Acyclic Graphs (DAGs)</strong>. <strong>Apache Airflow</strong> provides scheduled batch orchestration, cron triggers, and rich operator libraries. <strong>Kubeflow Pipelines (KFP)</strong> offers Kubernetes-native containerized pipeline steps with granular GPU node scheduling, volume mounts, and automatic step artifact caching.</p>
+      <div class="formula-box">
+        $$\mathcal{G} = (V, E), \quad \text{Step Caching: } \text{Hash}(S_i) = \text{Hash}(\text{Image}_i \mathbin{\Vert} \text{Inputs}_i \mathbin{\Vert} \boldsymbol{\theta}_i)$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="18" width="55" height="30" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
+          <text x="35" y="36" font-size="7.5" font-weight="bold" text-anchor="middle">Data Valid</text>
+          <path d="M 65 33 L 85 33" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="90" y="14" width="60" height="38" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+          <text x="120" y="29" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Train GPU</text>
+          <text x="120" y="41" font-size="6" fill="#1e40af" text-anchor="middle">[Cached ✓]</text>
+          <path d="M 152 33 L 172 33" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="175" y="18" width="45" height="30" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="197" y="36" font-size="7.5" font-weight="bold" fill="#6b21a8" text-anchor="middle">Eval</text>
+          <path d="M 222 33 L 238 33" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <rect x="240" y="18" width="35" height="30" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="257" y="36" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Deploy</text>
+        </svg>
+        <div class="diagram-caption">Containerized Kubernetes Pod Execution DAG with Step Caching</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> kfp <span class="kw">import</span> dsl
+
+<span class="op">@dsl.component</span>(base_image=<span class="str">"python:3.11-slim"</span>)
+<span class="kw">def</span> <span class="fn">train_model</span>(data_path: str, model_output: dsl.Output[dsl.Model]):
+    <span class="cm"># Pass artifact paths, never serialized heavy data in XCom</span>
+    model = <span class="fn">fit</span>(data_path)
+    model.<span class="fn">save</span>(model_output.path)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Heavy XCom Serialization:</strong> Passing large tensors or DataFrames through Airflow XCom metadata databases causes database locking and out-of-memory crashes. Always pass S3 URIs.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Continuous Training (CT) Event Loops</span>
+        <span class="card-tag">Automated Triggers</span>
+      </div>
+      <p class="def-text"><strong>Continuous Training (CT)</strong> automates the retraining feedback loop. Triggers activate on: statistical drift alerts (PSI $>0.2$, KS-test $p < 0.01$), performance degradation (accuracy drop $>3\%$), fresh data availability (100k new verified labels), or scheduled calendar cadence. Automated validation gates guard against corrupt updates.</p>
+      <div class="formula-box">
+        $$\text{Trigger Condition: } \mathbb{I}\left( \text{PSI}(X_{\text{prod}}, X_{\text{train}}) > 0.20 \;\lor\; \text{Acc}_{\text{eval}} < \text{Threshold} \right) = 1$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="15" width="60" height="35" rx="3" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
+          <text x="38" y="30" font-size="7.5" font-weight="bold" fill="#b91c1c" text-anchor="middle">Drift Monitor</text>
+          <text x="38" y="42" font-size="6.5" fill="#ef4444" text-anchor="middle">PSI = 0.26 ⚠</text>
+          <path d="M 70 32 L 95 32" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="100" y="15" width="55" height="35" rx="3" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.2"/>
+          <text x="127" y="30" font-size="7.5" font-weight="bold" text-anchor="middle">Webhook</text>
+          <text x="127" y="42" font-size="6.5" fill="#64748b" text-anchor="middle">Trigger API</text>
+          <path d="M 157 32 L 180 32" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="185" y="10" width="85" height="45" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.3"/>
+          <text x="227" y="26" font-size="7.5" font-weight="bold" fill="#047857" text-anchor="middle">Automated CT</text>
+          <text x="227" y="38" font-size="6.5" fill="#065f46" text-anchor="middle">Retrain & Validate</text>
+          <text x="227" y="48" font-size="6" fill="#059669" text-anchor="middle">Pass → Stage</text>
+        </svg>
+        <div class="diagram-caption">Event-Driven Closed-Loop Automated Retraining Architecture</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># FastApi webhook receiver triggering an Airflow DAG run</span>
+<span class="op">@app.post</span>(<span class="str">"/triggers/retrain"</span>)
+<span class="kw">async def</span> <span class="fn">trigger_dag</span>(payload: DriftAlert):
+    <span class="kw">if</span> payload.psi >= <span class="num">0.20</span>:
+        response = requests.<span class="fn">post</span>(
+            f<span class="str">"{AIRFLOW_URL}/api/v1/dags/retrain_ct/dagRuns"</span>,
+            json={<span class="str">"conf"</span>: {<span class="str">"reason"</span>: payload.metric, <span class="str">"value"</span>: payload.psi}}
+        )
+        <span class="kw">return</span> {<span class="str">"status"</span>: <span class="str">"CT_DAG_TRIGGERED"</span>}</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Feedback Runaway:</strong> Training on unverified automated predictions causes model collapse. Always gate retraining data behind label verification and human-in-the-loop review.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Model Registry & Promotion Gates</span>
+        <span class="card-tag">Governance Lifecycle</span>
+      </div>
+      <p class="def-text">The <strong>Model Registry</strong> serves as the centralized catalog for production model assets. It enforces deterministic state machine transitions: <strong>Candidate</strong> $	o$ <strong>Staging</strong> $	o$ <strong>Production</strong> $	o$ <strong>Archived</strong>. Promotions require automated verification: latency benchmark checks, demographic fairness audits, and cryptographic signing.</p>
+      <div class="formula-box">
+        $$\text{Promotion Gate: } \text{Pass} \iff \text{AUC} \ge 0.85 \;\land\; \text{P99} \le 25\text{ms} \;\land\; \text{DI Ratio} \in [0.8, 1.25]$$
+      </div>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="15" width="60" height="35" rx="3" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="40" y="30" font-size="7.5" font-weight="bold" fill="#1d4ed8" text-anchor="middle">Staging</text>
+          <text x="40" y="42" font-size="6.5" fill="#475569" text-anchor="middle">v2.1.0-rc1</text>
+          <path d="M 72 32 L 98 32" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow-emerald)"/>
+          <text x="85" y="25" font-size="6.5" fill="#059669" text-anchor="middle">Audit ✓</text>
+          <rect x="102" y="10" width="75" height="45" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="139" y="27" font-size="8" font-weight="bold" fill="#047857" text-anchor="middle">Production</text>
+          <text x="139" y="39" font-size="6.5" fill="#065f46" text-anchor="middle">Serving Live 100%</text>
+          <text x="139" y="48" font-size="6" fill="#047857" text-anchor="middle">Alias: @champion</text>
+          <path d="M 180 32 L 205 32" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="210" y="15" width="60" height="35" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+          <text x="240" y="30" font-size="7.5" font-weight="bold" fill="#64748b" text-anchor="middle">Archived</text>
+          <text x="240" y="42" font-size="6.5" fill="#64748b" text-anchor="middle">v2.0.4-retired</text>
+        </svg>
+        <div class="diagram-caption">Finite State Machine Transitions in Enterprise Model Registries</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> mlflow.tracking <span class="kw">import</span> MlflowClient
+
+client = <span class="fn">MlflowClient</span>()
+<span class="cm"># Transition model version with approval metadata</span>
+client.<span class="fn">transition_model_version_stage</span>(
+    name=<span class="str">"CreditRiskModel"</span>, version=<span class="num">3</span>, stage=<span class="str">"Production"</span>,
+    archive_existing_versions=<span class="kw">True</span>
+)
+client.<span class="fn">set_model_version_tag</span>(<span class="str">"CreditRiskModel"</span>, <span class="num">3</span>, <span class="str">"auditor"</span>, <span class="str">"automated_ci_gate"</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Manual Promotion Hazards:</strong> Promoting models directly to Production via GUI clicks bypasses staging canary tests and signature verification, creating production outage risks. Enforce RBAC.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS-01: Python Core Architecture Cheat Sheet</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --border-accent: #8b5cf6;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-accent: #7c3aed;
+      --code-bg: #f4f4f5;
+      --tag-bg: #f3e8ff;
+      --tag-color: #6b21a8;
+      --gotcha-bg: #fef2f2;
+      --gotcha-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-amber: #d97706;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding: 24px;
+      font-size: 12.5px;
+    }
+
+    /* Top Bar / Header */
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .sheet-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #7e22ce, #9333ea, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-phase { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-code { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-boxes { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-print {
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    .badge-print:hover { opacity: 0.85; }
+
+    /* Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+
+    /* Topic Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card:hover {
+      border-color: #c4b5fd;
+      background-color: var(--bg-card-hover);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 7px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .box-num {
+      background: #faf5ff;
+      color: #9333ea;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e9d5ff;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tag-color);
+      background: var(--tag-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Content Typography */
+    .def-text {
+      color: #475569;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .def-text strong {
+      color: #0f172a;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--border-accent);
+      padding: 5px 8px;
+      border-radius: 0 4px 4px 0;
+      font-size: 11.5px;
+      color: #7e22ce;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diagram Styles */
+    .diagram-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .diagram-wrap svg text {
+      fill: #1e293b !important;
+    }
+    .diagram-wrap svg rect[fill="#0f172a"],
+    .diagram-wrap svg rect[fill="#080d1a"],
+    .diagram-wrap svg rect[fill="#070a11"],
+    .diagram-wrap svg rect[fill="#1e1b4b"] {
+      fill: #ffffff !important;
+      stroke: #cbd5e1 !important;
+    }
+    .diagram-wrap svg rect[fill="#1e293b"],
+    .diagram-wrap svg rect[fill="#111827"],
+    .diagram-wrap svg rect[fill="#2e1065"] {
+      fill: #f1f5f9 !important;
+      stroke: #94a3b8 !important;
+    }
+    .diagram-wrap svg path,
+    .diagram-wrap svg line {
+      stroke: #64748b !important;
+    }
+    .diagram-caption {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #3f3f46;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ffffff;
+      color: #71717a;
+      border: 1px solid #d4d4d8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .code-block:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: #374151; color: #fff; }
+    .kw { color: #db2777; font-weight: 600; }
+    .fn { color: #2563eb; }
+    .str { color: #059669; }
+    .cm { color: #71717a; font-style: italic; }
+    .num { color: #d97706; }
+    .type { color: #7e22ce; }
+    .op { color: #0891b2; }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 6px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .callout-gotcha {
+      background: var(--gotcha-bg);
+      border-left: 3px solid var(--gotcha-border);
+      color: #b91c1c;
+    }
+    .callout-tip {
+      background: var(--tip-bg);
+      border-left: 3px solid var(--tip-border);
+      color: #047857;
+    }
+
+    /* Tables */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      text-align: left;
+    }
+    .compact-table th {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+    .compact-table td {
+      padding: 3px 6px;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .compact-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Print Optimization (@media print) */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+      .sheet-header { border-bottom: 2px solid #000 !important; margin-bottom: 12px !important; }
+      .sheet-title-group h1 {
+        -webkit-text-fill-color: #000 !important;
+        color: #000 !important;
+      }
+      .badge-print { display: none !important; }
+      .grid-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #111827 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        padding: 9px !important;
+      }
+      .card-title { color: #000 !important; }
+      .def-text { color: #374151 !important; }
+      .code-block {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .formula-box {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-left: 3px solid #7c3aed !important;
+      }
+      .diagram-wrap {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .diagram-wrap svg text { fill: #0f172a !important; }
+      .diagram-wrap svg rect[fill="#0f172a"] { fill: #f1f5f9 !important; stroke: #94a3b8 !important; }
+      .diagram-wrap svg rect[fill="#1e293b"] { fill: #e2e8f0 !important; stroke: #cbd5e1 !important; }
+      .compact-table th { background: #e2e8f0 !important; color: #0f172a !important; }
+      .compact-table td { color: #1e293b !important; border-color: #cbd5e1 !important; }
+      .copy-btn { display: none !important; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Global SVG Defs -->
+  <svg style="display:none">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" />
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Header -->
+  <header class="sheet-header">
+    <div class="sheet-title-group">
+      <h1>CS-01: Python Core Reference Architecture</h1>
+      <div class="sheet-subtitle">Phase 1: Programming & CS Foundations • Memory Models • Slicing • Iterators • Functional • Metaprogramming</div>
+    </div>
+    <div class="meta-badges">
+      <span class="badge badge-phase">Phase 1: CS Foundations</span>
+      <span class="badge badge-code">Ref: CS-01</span>
+      <span class="badge badge-boxes">33 Reference Units</span>
+      <button class="badge-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Content Grid: 33 Boxes -->
+  <div class="grid-container">
+
+    <!-- BOX 01: Data Types & Basic Concepts -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">01</span> Data Types & Basic Concepts</span>
+        <span class="card-tag">Types & Runtime</span>
+      </div>
+      <p class="def-text">Every value in Python is an object. Variables are references to these objects. Primitives like integers and strings are immutable.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 85" width="100%" height="75" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="20" width="80" height="40" rx="4" fill="#f8fafc" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="60" y="45" fill="#334155" font-size="12" text-anchor="middle" font-weight="bold">Variable 'a'</text>
+          
+          <path d="M 100 40 L 170 40" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow)"/>
+          
+          <circle cx="210" cy="40" r="25" fill="#f1f5f9" stroke="#10b981" stroke-width="1.5"/>
+          <text x="210" y="45" fill="#334155" font-size="12" text-anchor="middle" font-weight="bold">42 (int)</text>
+        </svg>
+        <div class="diagram-caption">Variables are References to Objects</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Fundamental primitive types</span>
+x: <span class="type">int</span> = <span class="num">42</span>             <span class="cm"># Arbitrary precision</span>
+y: <span class="type">float</span> = <span class="num">3.14159</span>      <span class="cm"># C 64-bit double</span>
+z: <span class="type">complex</span> = <span class="num">2</span> + <span class="num">3j</span>     <span class="cm"># Real + Imaginary</span>
+b: <span class="type">bytes</span> = <span class="str">b"\xde\xad"</span>  <span class="cm"># Immutable 8-bit ints</span>
+n: <span class="type">None</span> = <span class="kw">None</span>          <span class="cm"># Singleton object</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Small Int Caching:</strong> Integers in range <code>[-5, 256]</code> are pre-allocated singletons; <code>a = 256; b = 256; a is b</code> is True, but <code>257 is 257</code> may be False!</span>
+      </div>
+    </div>
+
+    <!-- BOX 02: Variables, Assignment & Walrus -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">02</span> Variables, Assignment & Walrus</span>
+        <span class="card-tag">Memory Binding</span>
+      </div>
+      <p class="def-text">Variables are name tags bound to heap objects via pointer references. Python supports augmented assignment, iterable unpacking, and the walrus expression operator <code>:=</code>.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="15" y="15" width="55" height="24" rx="4" fill="#1e293b" stroke="#64748b"/>
+          <text x="42" y="31" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Stack: a</text>
+          <rect x="15" y="44" width="55" height="24" rx="4" fill="#1e293b" stroke="#64748b"/>
+          <text x="42" y="60" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Stack: b</text>
+          <path d="M 70 27 L 175 38" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <path d="M 70 56 L 175 44" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <rect x="180" y="20" width="85" height="38" rx="6" fill="#1e3a8a" stroke="#3b82f6"/>
+          <text x="222" y="36" fill="#93c5fd" font-size="9.5" text-anchor="middle" font-weight="bold">Heap Object</text>
+          <text x="222" y="50" fill="#e2e8f0" font-size="8.5" text-anchor="middle">id() = 0x7ffd... ([1, 2])</text>
+        </svg>
+        <div class="diagram-caption">Shared Heap Object Pointer Binding</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Multiple assignment & extended unpacking</span>
+first, *middle, last = [<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>, <span class="num">5</span>]
+x, y = y, x  <span class="cm"># Swap via tuple packing without temp</span>
+
+<span class="cm"># Walrus operator := assigns within expressions</span>
+<span class="kw">if</span> (n := <span class="fn">len</span>(middle)) > <span class="num">2</span>:
+    <span class="fn">print</span>(<span class="str">f"Middle length: {n}"</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>In-Place vs Rebinding:</strong> <code>lst += [1]</code> calls <code>__iadd__</code> mutating the object in place, whereas <code>lst = lst + [1]</code> creates an entirely new object!</span>
+      </div>
+    </div>
+
+    <!-- BOX 03: Strings & Formatting -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">03</span> Strings & Formatting</span>
+        <span class="card-tag">Strings & Encoding</span>
+      </div>
+      <p class="def-text">Strings are immutable sequences of Unicode characters. Python provides powerful formatting options like f-strings for string interpolation.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="40" y="20" width="40" height="30" fill="#f1f5f9" stroke="#3b82f6"/>
+          <text x="60" y="40" fill="#334155" font-size="14" text-anchor="middle" font-weight="bold">P</text>
+          <rect x="80" y="20" width="40" height="30" fill="#f1f5f9" stroke="#3b82f6"/>
+          <text x="100" y="40" fill="#334155" font-size="14" text-anchor="middle" font-weight="bold">y</text>
+          <rect x="120" y="20" width="40" height="30" fill="#f1f5f9" stroke="#3b82f6"/>
+          <text x="140" y="40" fill="#334155" font-size="14" text-anchor="middle" font-weight="bold">t</text>
+          <rect x="160" y="20" width="40" height="30" fill="#f1f5f9" stroke="#3b82f6"/>
+          <text x="180" y="40" fill="#334155" font-size="14" text-anchor="middle" font-weight="bold">h</text>
+          <rect x="200" y="20" width="40" height="30" fill="#f1f5f9" stroke="#3b82f6"/>
+          <text x="220" y="40" fill="#334155" font-size="14" text-anchor="middle" font-weight="bold">o</text>
+          <rect x="240" y="20" width="40" height="30" fill="#f1f5f9" stroke="#3b82f6"/>
+          <text x="260" y="40" fill="#334155" font-size="14" text-anchor="middle" font-weight="bold">n</text>
+        </svg>
+        <div class="diagram-caption">Strings are Immutable Sequences</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># F-strings with precision & formatting flags</span>
+val, price = <span class="str">"NVDA"</span>, <span class="num">128.456</span>
+s = <span class="str">f"{val:&gt;8}: ${price:.2f}"</span>   <span class="cm"># '    NVDA: $128.46'</span>
+raw = <span class="str">r"C:\Users
+ame"</span>          <span class="cm"># Backslashes preserved</span>
+b = <span class="str">"€"</span>.<span class="fn">encode</span>(<span class="str">"utf-8"</span>)          <span class="cm"># b'\xe2\x82\xac' (3 bytes)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>String Immutability:</strong> Strings cannot be mutated in place. Repeated <code>+=</code> concatenation inside loops creates $O(N^2)$ temporary objects; use <code>''.join(list_of_strings)</code> for $O(N)$.</span>
+      </div>
+    </div>
+
+    <!-- BOX 04: String Methods & Slicing Coordinates -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">04</span> String Methods & Slicing Coordinates</span>
+        <span class="card-tag">String API</span>
+      </div>
+      <p class="def-text">Essential string manipulation primitives. Strings are zero-indexed with positive indices running from 0 to N-1 and negative indices running from -1 down to -N.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="24" width="40" height="26" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="40" y="41" fill="#fff" font-size="11" text-anchor="middle" font-weight="bold">P</text>
+          <text x="40" y="17" fill="#60a5fa" font-size="8.5" text-anchor="middle">+0</text>
+          <text x="40" y="62" fill="#f87171" font-size="8.5" text-anchor="middle">-6</text>
+          <rect x="60" y="24" width="40" height="26" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="80" y="41" fill="#fff" font-size="11" text-anchor="middle" font-weight="bold">Y</text>
+          <text x="80" y="17" fill="#60a5fa" font-size="8.5" text-anchor="middle">+1</text>
+          <text x="80" y="62" fill="#f87171" font-size="8.5" text-anchor="middle">-5</text>
+          <rect x="100" y="24" width="40" height="26" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="120" y="41" fill="#fff" font-size="11" text-anchor="middle" font-weight="bold">T</text>
+          <text x="120" y="17" fill="#60a5fa" font-size="8.5" text-anchor="middle">+2</text>
+          <text x="120" y="62" fill="#f87171" font-size="8.5" text-anchor="middle">-4</text>
+          <rect x="140" y="24" width="40" height="26" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="160" y="41" fill="#fff" font-size="11" text-anchor="middle" font-weight="bold">H</text>
+          <text x="160" y="17" fill="#60a5fa" font-size="8.5" text-anchor="middle">+3</text>
+          <text x="160" y="62" fill="#f87171" font-size="8.5" text-anchor="middle">-3</text>
+          <rect x="180" y="24" width="40" height="26" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="200" y="41" fill="#fff" font-size="11" text-anchor="middle" font-weight="bold">O</text>
+          <text x="200" y="17" fill="#60a5fa" font-size="8.5" text-anchor="middle">+4</text>
+          <text x="200" y="62" fill="#f87171" font-size="8.5" text-anchor="middle">-2</text>
+          <rect x="220" y="24" width="40" height="26" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="240" y="41" fill="#fff" font-size="11" text-anchor="middle" font-weight="bold">N</text>
+          <text x="240" y="17" fill="#60a5fa" font-size="8.5" text-anchor="middle">+5</text>
+          <text x="240" y="62" fill="#f87171" font-size="8.5" text-anchor="middle">-1</text>
+        </svg>
+        <div class="diagram-caption">Positive Index [0 to N-1] vs Negative Index [-N to -1]</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>s = <span class="str">"  aapl,msft,goog  "</span>
+tokens = s.<span class="fn">strip</span>().<span class="fn">split</span>(<span class="str">","</span>)   <span class="cm"># ['aapl', 'msft', 'goog']</span>
+joined = <span class="str">" | "</span>.<span class="fn">join</span>(tokens)       <span class="cm"># 'aapl | msft | goog'</span>
+rep    = s.<span class="fn">replace</span>(<span class="str">"goog"</span>, <span class="str">"nvda"</span>)<span class="cm"># Substring replacement</span>
+idx    = s.<span class="fn">find</span>(<span class="str">"msft"</span>)            <span class="cm"># Returns index or -1</span>
+padded = <span class="str">"42"</span>.<span class="fn">zfill</span>(<span class="num">5</span>)             <span class="cm"># '00042'</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>find() vs index():</strong> <code>str.find()</code> returns <code>-1</code> when the substring is missing, whereas <code>str.index()</code> raises a <code>ValueError</code> exception!</span>
+      </div>
+    </div>
+
+    <!-- BOX 05: Lists & Dynamic Arrays -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">05</span> Lists & Dynamic Arrays</span>
+        <span class="card-tag">Dynamic Array</span>
+      </div>
+      <p class="def-text">Lists are mutable, ordered sequences of elements. They can contain heterogeneous data types and automatically resize as items are added or removed.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="20" width="260" height="40" fill="#f8fafc" stroke="#3b82f6" rx="4"/>
+          <rect x="20" y="30" width="50" height="20" fill="#e2e8f0" stroke="#94a3b8"/>
+          <text x="45" y="44" fill="#334155" font-size="10" text-anchor="middle">ptr to 1</text>
+          <rect x="80" y="30" width="50" height="20" fill="#e2e8f0" stroke="#94a3b8"/>
+          <text x="105" y="44" fill="#334155" font-size="10" text-anchor="middle">ptr to 'a'</text>
+          <rect x="140" y="30" width="50" height="20" fill="#e2e8f0" stroke="#94a3b8"/>
+          <text x="165" y="44" fill="#334155" font-size="10" text-anchor="middle">ptr to []</text>
+          <rect x="200" y="30" width="50" height="20" fill="#e2e8f0" stroke="#94a3b8" stroke-dasharray="2"/>
+          <text x="225" y="44" fill="#64748b" font-size="10" text-anchor="middle">empty</text>
+        </svg>
+        <div class="diagram-caption">Lists Store References to Objects</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>lst = [<span class="str">"a"</span>, <span class="str">"b"</span>]
+lst.<span class="fn">append</span>(<span class="str">"c"</span>)         <span class="cm"># O(1) amortized append</span>
+lst.<span class="fn">extend</span>([<span class="str">"d"</span>, <span class="str">"e"</span>])   <span class="cm"># Batch unpack append</span>
+item = lst.<span class="fn">pop</span>()         <span class="cm"># O(1) pop from end</span>
+lst.<span class="fn">insert</span>(<span class="num">0</span>, <span class="str">"z"</span>)       <span class="cm"># O(N) right shift all elements!</span>
+lst.<span class="fn">remove</span>(<span class="str">"b"</span>)          <span class="cm"># O(N) search and left shift</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>insert(0, val) Anti-Pattern:</strong> Inserting at index 0 shifts all $N$ pointers rightwards in memory ($O(N)$). Use <code>collections.deque</code> for $O(1)$ bidirectional pops and appends!</span>
+      </div>
+    </div>
+
+    <!-- BOX 06: Slicing Protocols & Strides -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">06</span> Slicing Protocols & Strides</span>
+        <span class="card-tag">Sequence Protocol</span>
+      </div>
+      <p class="def-text">Sequence slicing returns shallow copies extracted via <code>[start:stop:step]</code>. If <code>step &lt; 0</code>, traversal reverses direction and defaults swap to endpoints.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="20" y="22" width="38" height="26" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2" rx="3"/>
+          <text x="39" y="38" fill="#f1f5f9" font-size="10" text-anchor="middle" font-weight="bold">A</text>
+          <text x="39" y="16" fill="#94a3b8" font-size="8.5" text-anchor="middle">i=0</text>
+          <rect x="62" y="22" width="38" height="26" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.5" rx="3"/>
+          <text x="81" y="38" fill="#93c5fd" font-size="10" text-anchor="middle" font-weight="bold">B</text>
+          <text x="81" y="16" fill="#60a5fa" font-size="8.5" text-anchor="middle">start=1</text>
+          <rect x="104" y="22" width="38" height="26" fill="#1e293b" stroke="#475569" stroke-width="1.2" rx="3"/>
+          <text x="123" y="38" fill="#64748b" font-size="10" text-anchor="middle">C</text>
+          <text x="123" y="16" fill="#94a3b8" font-size="8.5" text-anchor="middle">i=2</text>
+          <rect x="146" y="22" width="38" height="26" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.5" rx="3"/>
+          <text x="165" y="38" fill="#93c5fd" font-size="10" text-anchor="middle" font-weight="bold">D</text>
+          <text x="165" y="16" fill="#60a5fa" font-size="8.5" text-anchor="middle">i=3</text>
+          <rect x="188" y="22" width="38" height="26" fill="#1e293b" stroke="#475569" stroke-width="1.2" rx="3"/>
+          <text x="207" y="38" fill="#64748b" font-size="10" text-anchor="middle">E</text>
+          <text x="207" y="16" fill="#94a3b8" font-size="8.5" text-anchor="middle">i=4</text>
+          <line x1="230" y1="18" x2="230" y2="52" stroke="#ef4444" stroke-width="2" stroke-dasharray="3"/>
+          <text x="230" y="63" fill="#fca5a5" font-size="8" text-anchor="middle">stop=5</text>
+          <path d="M 81 48 Q 123 68 165 48" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <text x="123" y="69" fill="#fbbf24" font-size="8.5" text-anchor="middle">step = +2</text>
+        </svg>
+        <div class="diagram-caption">1D Slicing: arr[1:5:2] selects indices 1 and 3 (stops before 5)</div>
+      </div>
+      <div class="formula-box">$$\text{slice} = \text{arr}[\text{start} : \text{stop} : \text{step}] \quad (\text{half-open: } [\text{start}, \text{stop}))$$</div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>nums = [<span class="num">0</span>, <span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>, <span class="num">5</span>, <span class="num">6</span>, <span class="num">7</span>, <span class="num">8</span>, <span class="num">9</span>]
+nums[<span class="num">2</span>:<span class="num">7</span>]        <span class="cm"># [2, 3, 4, 5, 6] (exclusive of 7)</span>
+nums[::<span class="num">2</span>]        <span class="cm"># [0, 2, 4, 6, 8] (every 2nd element)</span>
+nums[::-<span class="num">1</span>]       <span class="cm"># [9, 8, 7, ..., 0] (reverse sequence)</span>
+nums[:<span class="num">3</span>] = [<span class="num">99</span>]  <span class="cm"># Slice mutation: replaces first 3 items</span>
+clone = nums[:]  <span class="cm"># Fast shallow list copy</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Slice Assignment Resizing:</strong> Slicing on the left side of an assignment (<code>lst[1:3] = [10, 20, 30, 40]</code>) dynamically expands or contracts the list length in place!</span>
+      </div>
+    </div>
+
+    <!-- BOX 07: Tuple Immutability & namedtuple -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">07</span> Tuple Immutability & namedtuple</span>
+        <span class="card-tag">Immutable Sequence</span>
+      </div>
+      <p class="def-text">Tuples are immutable ordered sequences. They are typically used to store collections of heterogeneous data, like returning multiple values from a function.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <rect x="50" y="20" width="180" height="30" fill="#f8fafc" stroke="#10b981" stroke-width="2" rx="15"/>
+          <text x="140" y="40" fill="#334155" font-size="12" text-anchor="middle" font-weight="bold">( 1, 'apple', 3.14 )</text>
+        </svg>
+        <div class="diagram-caption">Tuples are Immutable Containers</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> collections <span class="kw">import</span> namedtuple
+
+<span class="cm"># Single element tuple requires trailing comma</span>
+single = (<span class="num">42</span>,)   <span class="cm"># Note: (42) is just an integer!</span>
+
+Point = namedtuple(<span class="str">"Point"</span>, [<span class="str">"x"</span>, <span class="str">"y"</span>])
+pt = Point(x=<span class="num">10</span>, y=<span class="num">20</span>)
+<span class="fn">print</span>(pt.x, pt[<span class="num">1</span>])  <span class="cm"># Access via name or tuple index</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Tuple Mutation Myth:</strong> A tuple is immutable, but its <em>elements</em> can be mutable! If <code>t = ([1, 2], 3)</code>, <code>t[0].append(99)</code> succeeds because the list object reference remains identical!</span>
+      </div>
+    </div>
+
+    <!-- BOX 08: Dictionaries & Hashing -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">08</span> Dictionaries & Hashing</span>
+        <span class="card-tag">Hash Map</span>
+      </div>
+      <p class="def-text">Dictionaries are mutable key-value stores. They provide average O(1) time complexity for lookups, insertions, and deletions using hashing.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="10" width="100" height="20" fill="#f8fafc" stroke="#f59e0b"/>
+          <text x="70" y="24" fill="#334155" font-size="10" text-anchor="middle">'AAPL' : 220</text>
+          
+          <rect x="20" y="35" width="100" height="20" fill="#f8fafc" stroke="#f59e0b"/>
+          <text x="70" y="49" fill="#334155" font-size="10" text-anchor="middle">'MSFT' : 440</text>
+          
+          <rect x="160" y="22" width="100" height="20" fill="#f1f5f9" stroke="#10b981"/>
+          <text x="210" y="36" fill="#334155" font-size="10" text-anchor="middle">Key-Value Map</text>
+          
+          <path d="M 125 20 L 155 32" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <path d="M 125 45 L 155 32" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+        </svg>
+        <div class="diagram-caption">Dictionaries Map Keys to Values</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>d = {<span class="str">"AAPL"</span>: <span class="num">220</span>, <span class="str">"GOOG"</span>: <span class="num">175</span>}
+d.<span class="fn">update</span>({<span class="str">"MSFT"</span>: <span class="num">440</span>, <span class="str">"NVDA"</span>: <span class="num">125</span>})
+price = d.<span class="fn">get</span>(<span class="str">"TSLA"</span>, <span class="num">0.0</span>)  <span class="cm"># Safe default fallback</span>
+
+<span class="cm"># setdefault inserts key only if absent</span>
+d.<span class="fn">setdefault</span>(<span class="str">"META"</span>, []).<span class="fn">append</span>(<span class="num">500</span>)
+<span class="kw">for</span> k, v <span class="kw">in</span> d.<span class="fn">items</span>(): ...  <span class="cm"># Guaranteed insertion order</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>RuntimeError in Iteration:</strong> Mutating dictionary keys during active iteration (<code>for k in d: del d[k]</code>) raises <code>RuntimeError: dictionary changed size during iteration</code>!</span>
+      </div>
+    </div>
+
+    <!-- BOX 09: Set Theory & Bitwise Set Operators -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">09</span> Set Theory & Bitwise Set Operators</span>
+        <span class="card-tag">Hash Set</span>
+      </div>
+      <p class="def-text">Sets are mutable collections of distinct hashable elements implemented as open-addressed hash tables with dummy tombstone markers for removed items.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="110" cy="35" r="28" fill="rgba(59, 130, 246, 0.35)" stroke="#3b82f6" stroke-width="1.5"/>
+          <circle cx="170" cy="35" r="28" fill="rgba(168, 85, 247, 0.35)" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="95" y="38" fill="#93c5fd" font-size="8.5" font-weight="bold">A - B</text>
+          <text x="140" y="38" fill="#fff" font-size="8.5" font-weight="bold" text-anchor="middle">A &amp; B</text>
+          <text x="185" y="38" fill="#fbcfe8" font-size="8.5" font-weight="bold">B - A</text>
+          <text x="140" y="70" fill="#94a3b8" font-size="7.5" text-anchor="middle">Union A | B (Outer Perimeter) • SymDiff A ^ B</text>
+        </svg>
+        <div class="diagram-caption">Set Mathematical Venn Operations</div>
+      </div>
+      <div class="formula-box">$$A \Delta B = (A \cup B) \setminus (A \cap B) = A \;\hat{}\; B$$</div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>a, b = {<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>}, {<span class="num">3</span>, <span class="num">4</span>, <span class="num">5</span>, <span class="num">6</span>}
+union_set = a | b          <span class="cm"># {1, 2, 3, 4, 5, 6}</span>
+inter_set = a & b          <span class="cm"># {3, 4}</span>
+diff_set  = a - b          <span class="cm"># {1, 2}</span>
+sym_diff  = a ^ b          <span class="cm"># {1, 2, 5, 6}</span>
+a.<span class="fn">discard</span>(<span class="num">99</span>)              <span class="cm"># Safe remove (no KeyError)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>remove() vs discard():</strong> <code>set.remove(x)</code> raises a <code>KeyError</code> if element $x$ is not present; <code>set.discard(x)</code> silently does nothing.</span>
+      </div>
+    </div>
+
+    <!-- BOX 10: Comprehensions & Generator Expressions -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">10</span> Comprehensions & Generator Expressions</span>
+        <span class="card-tag">Syntax Pipelines</span>
+      </div>
+      <p class="def-text">Syntactic expressions executing loop construction at high speed. List, dict, and set comprehensions eagerly evaluate; generator expressions evaluate lazily on-demand.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 70" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="18" width="60" height="30" rx="3" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="40" y="32" fill="#93c5fd" font-size="8" text-anchor="middle">Source Iter</text>
+          <text x="40" y="42" fill="#cbd5e1" font-size="7" text-anchor="middle">for x in src</text>
+          <path d="M 70 33 L 95 33" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="100" y="18" width="65" height="30" rx="3" fill="#1e293b" stroke="#f59e0b"/>
+          <text x="132" y="32" fill="#fde68a" font-size="8" text-anchor="middle">Filter Predicate</text>
+          <text x="132" y="42" fill="#cbd5e1" font-size="7" text-anchor="middle">if predicate(x)</text>
+          <path d="M 165 33 L 190 33" stroke="#f59e0b" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="195" y="18" width="75" height="30" rx="3" fill="#065f46" stroke="#10b981"/>
+          <text x="232" y="32" fill="#a7f3d0" font-size="8" text-anchor="middle">Transform Output</text>
+          <text x="232" y="42" fill="#d1fae5" font-size="7" text-anchor="middle">expr(x) emitted</text>
+        </svg>
+        <div class="diagram-caption">Dataflow: [expr for item in src if condition]</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># List, Dict, and Set Comprehensions</span>
+sq = [x**<span class="num">2</span> <span class="kw">for</span> x <span class="kw">in</span> <span class="fn">range</span>(<span class="num">10</span>) <span class="kw">if</span> x % <span class="num">2</span> == <span class="num">0</span>]
+d  = {s: <span class="fn">len</span>(s) <span class="kw">for</span> s <span class="kw">in</span> [<span class="str">"AAPL"</span>, <span class="str">"MSFT"</span>]}
+st = {x % <span class="num">5</span> <span class="kw">for</span> x <span class="kw">in</span> <span class="fn">range</span>(<span class="num">20</span>)}
+
+<span class="cm"># Generator Expression (evaluated lazily on next())</span>
+gen = (x**<span class="num">2</span> <span class="kw">for</span> x <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1_000_000</span>)) <span class="cm"># ~100 bytes!</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Comprehension Scope Isolation:</strong> Python 3 comprehensions execute in their own isolated local scope; the loop iteration variable does not leak into outer local variables.</span>
+      </div>
+    </div>
+
+    <!-- BOX 11: Control Flow & Pattern Matching (match-case) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">11</span> Control Flow & Pattern Matching (match-case)</span>
+        <span class="card-tag">Branching & PEP 634</span>
+      </div>
+      <p class="def-text">Structural Pattern Matching (Python 3.10+) tests subjects against hierarchical patterns, unpacking sequence components and mapping keys with optional guard conditions.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="22" width="60" height="30" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/>
+          <text x="40" y="40" fill="#93c5fd" font-size="8.5" font-weight="bold" text-anchor="middle">match val</text>
+          <path d="M 70 32 L 105 18" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="110" y="8" width="80" height="20" rx="3" fill="#064e3b" stroke="#10b981"/>
+          <text x="150" y="21" fill="#a7f3d0" font-size="8" text-anchor="middle">case [x, y] if x&gt;0</text>
+          <path d="M 70 37 L 105 37" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="110" y="30" width="80" height="18" rx="3" fill="#1e3a8a" stroke="#60a5fa"/>
+          <text x="150" y="42" fill="#bfdbfe" font-size="8" text-anchor="middle">case {"status": 200}</text>
+          <path d="M 70 42 L 105 56" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="110" y="51" width="80" height="18" rx="3" fill="#374151" stroke="#9ca3af"/>
+          <text x="150" y="63" fill="#e5e7eb" font-size="8" text-anchor="middle">case _ (wildcard)</text>
+          <rect x="205" y="8" width="65" height="61" rx="3" fill="#0f172a" stroke="#334155"/>
+          <text x="237" y="28" fill="#34d399" font-size="7.5" text-anchor="middle">Destructuring</text>
+          <text x="237" y="42" fill="#60a5fa" font-size="7.5" text-anchor="middle">Guard Checks</text>
+          <text x="237" y="56" fill="#cbd5e1" font-size="7.5" text-anchor="middle">Fallback _</text>
+        </svg>
+        <div class="diagram-caption">Pattern Matching: Structural Evaluation Tree with Guards</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">match</span> command.<span class="fn">split</span>():
+    <span class="kw">case</span> [<span class="str">"buy"</span>, ticker, qty] <span class="kw">if</span> <span class="fn">int</span>(qty) &gt; <span class="num">0</span>:
+        order(ticker, <span class="fn">int</span>(qty))
+    <span class="kw">case</span> [<span class="str">"quote"</span>, ticker]:
+        get_price(ticker)
+    <span class="kw">case</span> _:
+        <span class="fn">print</span>(<span class="str">"Unknown command fallback"</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Variable Capture in Patterns:</strong> In a case pattern like <code>case [x, 200]</code>, <code>x</code> is an assignment target capturing the first element, NOT a value equality comparison!</span>
+      </div>
+    </div>
+
+    <!-- BOX 12: Loops & The for-else Lifecycle -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">12</span> Loops & The for-else Lifecycle</span>
+        <span class="card-tag">Iteration Control</span>
+      </div>
+      <p class="def-text">The <code>else</code> clause of a loop triggers ONLY if the loop exits naturally without encountering a <code>break</code> statement. Essential for search loops without flags.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="20" width="75" height="35" rx="4" fill="#1e3a8a" stroke="#3b82f6"/>
+          <text x="47" y="35" fill="#93c5fd" font-size="8.5" text-anchor="middle" font-weight="bold">Loop Iteration</text>
+          <text x="47" y="46" fill="#cbd5e1" font-size="7.5" text-anchor="middle">for item in seq</text>
+          <path d="M 85 30 L 140 18" stroke="#10b981" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="110" y="20" fill="#34d399" font-size="7.5">Exhausted</text>
+          <path d="M 85 45 L 140 55" stroke="#ef4444" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="110" y="58" fill="#f87171" font-size="7.5">break</text>
+          <rect x="145" y="8" width="125" height="26" rx="3" fill="#065f46" stroke="#10b981"/>
+          <text x="207" y="24" fill="#a7f3d0" font-size="8" text-anchor="middle" font-weight="bold">else: Block Triggers!</text>
+          <rect x="145" y="42" width="125" height="26" rx="3" fill="#450a0a" stroke="#ef4444"/>
+          <text x="207" y="58" fill="#fca5a5" font-size="8" text-anchor="middle">else: Skipped Completely</text>
+        </svg>
+        <div class="diagram-caption">Loop Termination &amp; Else Execution Path</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">for</span> item <span class="kw">in</span> [<span class="num">2</span>, <span class="num">4</span>, <span class="num">6</span>, <span class="num">8</span>]:
+    <span class="kw">if</span> item % <span class="num">2</span> != <span class="num">0</span>:
+        <span class="kw">break</span>
+<span class="kw">else</span>:
+    <span class="fn">print</span>(<span class="str">"All items are even! (No break triggered)"</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Clean Search Loops:</strong> Avoid boolean status flags (<code>found = False</code>); use <code>for-else</code> to handle 'item not found' logic cleanly and idiomatically.</span>
+      </div>
+    </div>
+
+    <!-- BOX 13: Functions & LEGB Scope Resolution -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">13</span> Functions & LEGB Scope Resolution</span>
+        <span class="card-tag">Scope & Arguments</span>
+      </div>
+      <p class="def-text">Identifier resolution traverses concentric environments: Local -> Enclosing -> Global -> Built-in. Arguments support positional-only (/) and keyword-only (*) barriers.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="140" cy="38" r="35" fill="#0f172a" stroke="#475569" stroke-width="1.2"/>
+          <text x="140" y="12" fill="#94a3b8" font-size="7.5" text-anchor="middle">Built-in (B)</text>
+          <circle cx="140" cy="40" r="26" fill="#1e293b" stroke="#3b82f6" stroke-width="1.2"/>
+          <text x="140" y="22" fill="#60a5fa" font-size="7.5" text-anchor="middle">Global (G)</text>
+          <circle cx="140" cy="42" r="17" fill="#312e81" stroke="#818cf8" stroke-width="1.2"/>
+          <text x="140" y="33" fill="#c7d2fe" font-size="7.5" text-anchor="middle">Enclosing (E)</text>
+          <circle cx="140" cy="45" r="8" fill="#065f46" stroke="#10b981" stroke-width="1.2"/>
+          <text x="140" y="48" fill="#a7f3d0" font-size="6.5" text-anchor="middle">L</text>
+        </svg>
+        <div class="diagram-caption">LEGB Scope Resolution Concentric Layers</div>
+      </div>
+      <div class="formula-box">$$\text{Local} \rightarrow \text{Enclosing (nonlocal)} \rightarrow \text{Global (global)} \rightarrow \text{Built-in}$$</div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">fn</span>(pos_only, /, standard, *, kw_only, **kw):
+    <span class="kw">global</span> g_var
+    <span class="kw">return</span> pos_only + standard + kw_only
+
+<span class="cm"># Call enforce constraints</span>
+res = fn(<span class="num">1</span>, standard=<span class="num">2</span>, kw_only=<span class="num">3</span>) <span class="cm"># fn(pos_only=1) -> TypeError!</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Mutable Default Argument Trap:</strong> <code>def append_to(val, lst=[])</code> evaluates <code>[]</code> once at function definition time! Subsequent calls share the exact same list instance; use <code>lst=None</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 14: Lambda Expressions & Closures -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">14</span> Lambda Expressions & Closures</span>
+        <span class="card-tag">Functional & Scope</span>
+      </div>
+      <p class="def-text">Anonymous single-expression callables. Closures retain references to free variables in enclosing scopes via Python cell objects, evaluating them at execution time.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 70" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="12" width="75" height="46" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/>
+          <text x="47" y="27" fill="#93c5fd" font-size="8.5" font-weight="bold" text-anchor="middle">Enclosing Frame</text>
+          <text x="47" y="42" fill="#e2e8f0" font-size="8" text-anchor="middle">make_adder(n=10)</text>
+          <path d="M 85 35 L 115 35" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="120" y="12" width="65" height="46" rx="4" fill="#312e81" stroke="#818cf8" stroke-width="1.2"/>
+          <text x="152" y="27" fill="#c7d2fe" font-size="8" font-weight="bold" text-anchor="middle">Cell Object</text>
+          <text x="152" y="44" fill="#a5b4fc" font-size="8" text-anchor="middle">val: 10</text>
+          <path d="M 185 35 L 205 35" stroke="#818cf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="210" y="12" width="60" height="46" rx="4" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.2"/>
+          <text x="240" y="27" fill="#bfdbfe" font-size="8" font-weight="bold" text-anchor="middle">Lambda</text>
+          <text x="240" y="42" fill="#93c5fd" font-size="7.5" text-anchor="middle">__closure__[0]</text>
+        </svg>
+        <div class="diagram-caption">Closure Scope: Free Variable Captured via Cell Pointer</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>add = <span class="kw">lambda</span> x, y: x + y
+pairs = [(<span class="str">"AAPL"</span>, <span class="num">220</span>), (<span class="str">"MSFT"</span>, <span class="num">440</span>), (<span class="str">"NVDA"</span>, <span class="num">125</span>)]
+pairs.<span class="fn">sort</span>(key=<span class="kw">lambda</span> item: item[<span class="num">1</span>]) <span class="cm"># Sort by price</span>
+
+<span class="cm"># Late-binding loop gotcha fix via default argument</span>
+funcs = [<span class="kw">lambda</span> x, i=i: x + i <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">3</span>)]</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Late Binding Gotcha:</strong> Closures look up free variables when called, not when created. In <code>[lambda: i for i in range(3)]</code>, all lambdas return 2 unless bound with <code>i=i</code>!</span>
+      </div>
+    </div>
+
+    <!-- BOX 15: map, filter & functools.reduce -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">15</span> map, filter & functools.reduce</span>
+        <span class="card-tag">Functional Streams</span>
+      </div>
+      <p class="def-text">Higher-order functional sequence transformation tools. <code>map</code> and <code>filter</code> return lazy memory-efficient iterators; <code>reduce</code> folds items cumulatively into a scalar.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="55" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="15" width="60" height="30" rx="3" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="40" y="32" fill="#93c5fd" font-size="8" text-anchor="middle">Sequence [X]</text>
+          <path d="M 70 30 L 95 30" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="100" y="15" width="70" height="30" rx="3" fill="#1e3a8a" stroke="#60a5fa"/>
+          <text x="135" y="27" fill="#bfdbfe" font-size="7.5" font-weight="bold" text-anchor="middle">filter(pred)</text>
+          <text x="135" y="38" fill="#93c5fd" font-size="7" text-anchor="middle">Discards False</text>
+          <path d="M 170 30 L 195 30" stroke="#60a5fa" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="200" y="15" width="70" height="30" rx="3" fill="#065f46" stroke="#10b981"/>
+          <text x="235" y="27" fill="#a7f3d0" font-size="7.5" font-weight="bold" text-anchor="middle">map(fn)</text>
+          <text x="235" y="38" fill="#6ee7b7" font-size="7" text-anchor="middle">Transforms</text>
+        </svg>
+        <div class="diagram-caption">Pipeline Stream: Sequence -&gt; Filter -&gt; Map -&gt; Output</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> functools <span class="kw">import</span> reduce
+
+data = [<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>, <span class="num">5</span>]
+evens = <span class="fn">list</span>(<span class="fn">filter</span>(<span class="kw">lambda</span> x: x % <span class="num">2</span> == <span class="num">0</span>, data))  <span class="cm"># [2, 4]</span>
+sq    = <span class="fn">list</span>(<span class="fn">map</span>(<span class="kw">lambda</span> x: x**<span class="num">2</span>, evens))           <span class="cm"># [4, 16]</span>
+total = reduce(<span class="kw">lambda</span> acc, x: acc + x, data, <span class="num">0</span>)    <span class="cm"># 15</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Comprehensions vs map/filter:</strong> List and generator comprehensions are almost universally preferred in modern Python due to superior readability and faster execution without lambda call overhead.</span>
+      </div>
+    </div>
+
+    <!-- BOX 16: zip, zip_longest & enumerate -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">16</span> zip, zip_longest & enumerate</span>
+        <span class="card-tag">Parallel Iteration</span>
+      </div>
+      <p class="def-text">Combines multiple iterables lockstep into tuples. <code>zip</code> stops at shortest iterable; <code>itertools.zip_longest</code> fills missing slots with <code>fillvalue</code>.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 70" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="10" width="75" height="22" rx="3" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="47" y="24" fill="#93c5fd" font-size="8" text-anchor="middle">Iter A: ['A', 'B', 'C']</text>
+          <rect x="10" y="38" width="75" height="22" rx="3" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="47" y="52" fill="#93c5fd" font-size="8" text-anchor="middle">Iter B: [10, 20, 30]</text>
+          <path d="M 85 21 L 115 32" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <path d="M 85 49 L 115 38" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="120" y="18" width="55" height="34" rx="4" fill="#065f46" stroke="#10b981"/>
+          <text x="147" y="33" fill="#a7f3d0" font-size="8" font-weight="bold" text-anchor="middle">zip()</text>
+          <text x="147" y="44" fill="#6ee7b7" font-size="7" text-anchor="middle">lockstep pair</text>
+          <path d="M 175 35 L 195 35" stroke="#10b981" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="200" y="10" width="72" height="50" rx="3" fill="#0f172a" stroke="#334155"/>
+          <text x="236" y="24" fill="#cbd5e1" font-size="7.5" text-anchor="middle">('A', 10)</text>
+          <text x="236" y="38" fill="#cbd5e1" font-size="7.5" text-anchor="middle">('B', 20)</text>
+          <text x="236" y="52" fill="#cbd5e1" font-size="7.5" text-anchor="middle">('C', 30)</text>
+        </svg>
+        <div class="diagram-caption">Lockstep Stream Coupling &amp; Tuple Emission</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> itertools <span class="kw">import</span> zip_longest
+
+tickers = [<span class="str">"AAPL"</span>, <span class="str">"MSFT"</span>]
+prices  = [<span class="num">220.5</span>, <span class="num">445.0</span>, <span class="num">125.0</span>]
+
+<span class="cm"># zip stops at shortest; strict=True raises on mismatch (3.10+)</span>
+pairs = <span class="fn">list</span>(<span class="fn">zip</span>(tickers, prices)) <span class="cm"># 2 pairs</span>
+full  = <span class="fn">list</span>(zip_longest(tickers, prices, fillvalue=<span class="num">0.0</span>))
+
+<span class="kw">for</span> idx, (tick, pr) <span class="kw">in</span> <span class="fn">enumerate</span>(pairs, start=<span class="num">1</span>): ...</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Silent Data Truncation:</strong> In Python &lt; 3.10, <code>zip()</code> silently truncates elements if inputs differ in length. In Python 3.10+, pass <code>strict=True</code> to catch bugs early!</span>
+      </div>
+    </div>
+
+    <!-- BOX 17: Sorting Semantics & Timsort -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">17</span> Sorting Semantics & Timsort</span>
+        <span class="card-tag">Algorithms & Sorting</span>
+      </div>
+      <p class="def-text">Python uses Timsort (adaptive, stable natural merge sort, $O(N \log N)$ worst-case, $O(N)$ best-case). Identifies already sorted runs and merges them using a stack balance invariant.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 70" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="10" width="80" height="24" rx="3" fill="#1e3a8a" stroke="#3b82f6"/>
+          <text x="50" y="25" fill="#93c5fd" font-size="8" text-anchor="middle">Natural Run A (Asc)</text>
+          <rect x="95" y="10" width="80" height="24" rx="3" fill="#4c1d95" stroke="#8b5cf6"/>
+          <text x="135" y="25" fill="#ddd6fe" font-size="8" text-anchor="middle">Natural Run B (Desc)</text>
+          <path d="M 50 34 L 100 48" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <path d="M 135 34 L 100 48" stroke="#8b5cf6" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="70" y="44" width="140" height="22" rx="3" fill="#065f46" stroke="#10b981"/>
+          <text x="140" y="58" fill="#a7f3d0" font-size="8" font-weight="bold" text-anchor="middle">Stack Balanced Merge Pass</text>
+        </svg>
+        <div class="diagram-caption">Timsort Decomposes Data into Natural Runs Before Merging</div>
+      </div>
+      <div class="formula-box">$$\text{Time: } O(N) \text{ (Best)} \;\rightarrow\; O(N \log N) \text{ (Worst)} \quad \text{Space: } O(N)$$</div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> operator <span class="kw">import</span> itemgetter, attrgetter
+
+data = [{<span class="str">"ticker"</span>: <span class="str">"AAPL"</span>, <span class="str">"p"</span>: <span class="num">220</span>}, {<span class="str">"ticker"</span>: <span class="str">"MSFT"</span>, <span class="str">"p"</span>: <span class="num">440</span>}]
+<span class="cm"># itemgetter is implemented in C and runs faster than lambda</span>
+sorted_data = <span class="fn">sorted</span>(data, key=itemgetter(<span class="str">"p"</span>), reverse=<span class="kw">True</span>)
+<span class="cm"># In-place list mutation</span>
+data.<span class="fn">sort</span>(key=itemgetter(<span class="str">"ticker"</span>))</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Stable Sorting Benefit:</strong> Timsort is guaranteed stable. If sorting by secondary key then primary key, secondary ordering is preserved without complex tie-breakers.</span>
+      </div>
+    </div>
+
+    <!-- BOX 18: File I/O & Stream Buffer Lifecycle -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">18</span> File I/O & Stream Buffer Lifecycle</span>
+        <span class="card-tag">I/O & OS Kernel</span>
+      </div>
+      <p class="def-text">Python stream wrappers interface user-space buffers with OS kernel buffers. Context managers guarantee deterministic flush and file descriptor cleanup.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="55" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="15" width="70" height="32" rx="3" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="45" y="28" fill="#93c5fd" font-size="8" font-weight="bold" text-anchor="middle">User Space</text>
+          <text x="45" y="39" fill="#cbd5e1" font-size="7" text-anchor="middle">io.BufferedWriter</text>
+          <path d="M 80 31 L 105 31" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="110" y="15" width="70" height="32" rx="3" fill="#1e3a8a" stroke="#60a5fa"/>
+          <text x="145" y="28" fill="#bfdbfe" font-size="8" font-weight="bold" text-anchor="middle">Kernel Buffer</text>
+          <text x="145" y="39" fill="#93c5fd" font-size="7" text-anchor="middle">OS page cache</text>
+          <path d="M 180 31 L 205 31" stroke="#60a5fa" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="210" y="15" width="60" height="32" rx="3" fill="#065f46" stroke="#10b981"/>
+          <text x="240" y="28" fill="#a7f3d0" font-size="8" font-weight="bold" text-anchor="middle">Storage</text>
+          <text x="240" y="39" fill="#6ee7b7" font-size="7" text-anchor="middle">NVMe / SSD</text>
+        </svg>
+        <div class="diagram-caption">Kernel to User-Space Stream Buffering Pipeline</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Context manager handles flush and close automatically</span>
+<span class="kw">with</span> <span class="fn">open</span>(<span class="str">"quotes.csv"</span>, mode=<span class="str">"r"</span>, encoding=<span class="str">"utf-8"</span>) <span class="kw">as</span> f:
+    <span class="kw">for</span> line <span class="kw">in</span> f:  <span class="cm"># Memory-efficient line streaming iterator</span>
+        process(line.<span class="fn">strip</span>())
+
+<span class="kw">with</span> <span class="fn">open</span>(<span class="str">"dump.bin"</span>, mode=<span class="str">"wb"</span>) <span class="kw">as</span> f:
+    f.<span class="fn">write</span>(<span class="str">b"\x00\xFF"</span>) <span class="cm"># Raw byte output</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Encoding Gotcha:</strong> Always specify explicit <code>encoding='utf-8'</code> when opening text files; omitting it uses platform-dependent defaults (e.g. CP1252 on Windows) causing subtle decode crashes!</span>
+      </div>
+    </div>
+
+    <!-- BOX 19: Exception Handling & Hierarchy -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">19</span> Exception Handling & Hierarchy</span>
+        <span class="card-tag">Error Handling</span>
+      </div>
+      <p class="def-text">All exceptions inherit from <code>BaseException</code>. Application exceptions inherit from <code>Exception</code>. Catching <code>BaseException</code> unintentionally traps Ctrl+C and process kill signals.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="90" y="8" width="100" height="20" rx="3" fill="#450a0a" stroke="#ef4444"/>
+          <text x="140" y="21" fill="#fca5a5" font-size="8" font-weight="bold" text-anchor="middle">BaseException</text>
+          <path d="M 115 28 L 50 42" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <path d="M 165 28 L 220 42" stroke="#64748b" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="10" y="42" width="105" height="24" rx="3" fill="#1e293b" stroke="#64748b"/>
+          <text x="62" y="54" fill="#cbd5e1" font-size="7.5" text-anchor="middle">SystemExit / KeyboardInterrupt</text>
+          <text x="62" y="62" fill="#94a3b8" font-size="6.5" text-anchor="middle">(System signals)</text>
+          <rect x="160" y="42" width="110" height="24" rx="3" fill="#1e3a8a" stroke="#3b82f6"/>
+          <text x="215" y="54" fill="#93c5fd" font-size="8" font-weight="bold" text-anchor="middle">Exception (Standard)</text>
+          <text x="215" y="62" fill="#bfdbfe" font-size="6.5" text-anchor="middle">ValueError, LookupError, OSError</text>
+        </svg>
+        <div class="diagram-caption">BaseException vs Standard Exception Subtree</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">try</span>:
+    res = <span class="num">10</span> / divisor
+<span class="kw">except</span> <span class="type">ZeroDivisionError</span> <span class="kw">as</span> err:
+    <span class="kw">raise</span> <span class="type">ValueError</span>(<span class="str">"Invalid divisor"</span>) <span class="kw">from</span> err <span class="cm"># Chaining</span>
+<span class="kw">else</span>:
+    <span class="fn">print</span>(<span class="str">f"Success: {res}"</span>) <span class="cm"># Executes only if no exception</span>
+<span class="kw">finally</span>:
+    cleanup()             <span class="cm"># Always executes unconditionally</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Bare except: Trap:</strong> <code>except:</code> catches <code>KeyboardInterrupt</code> and <code>SystemExit</code>, preventing users from aborting hung processes via Ctrl+C. Always use <code>except Exception:</code>!</span>
+      </div>
+    </div>
+
+    <!-- BOX 20: Iterator Protocol & Generators -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">20</span> Iterator Protocol & Generators</span>
+        <span class="card-tag">Coroutines & Frames</span>
+      </div>
+      <p class="def-text">Iterators implement <code>__iter__()</code> and <code>__next__()</code>, raising <code>StopIteration</code> when exhausted. Generators yield values lazily, suspending and resuming stack frames.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="20" width="70" height="35" rx="3" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="45" y="34" fill="#93c5fd" font-size="8" font-weight="bold" text-anchor="middle">Caller next()</text>
+          <text x="45" y="46" fill="#cbd5e1" font-size="7" text-anchor="middle">Requests item</text>
+          <path d="M 80 30 L 115 30" stroke="#10b981" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="98" y="24" fill="#34d399" font-size="7">Resume</text>
+          <rect x="120" y="15" width="75" height="45" rx="4" fill="#064e3b" stroke="#10b981"/>
+          <text x="157" y="30" fill="#a7f3d0" font-size="8" font-weight="bold" text-anchor="middle">Gen Frame</text>
+          <text x="157" y="42" fill="#6ee7b7" font-size="7.5" text-anchor="middle">yield item</text>
+          <text x="157" y="52" fill="#d1fae5" font-size="6.5" text-anchor="middle">Frame Suspends</text>
+          <path d="M 120 48 L 80 48" stroke="#f59e0b" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="98" y="58" fill="#fbbf24" font-size="7">Yield val</text>
+          <rect x="205" y="20" width="65" height="35" rx="3" fill="#450a0a" stroke="#ef4444"/>
+          <text x="237" y="34" fill="#fca5a5" font-size="7.5" font-weight="bold" text-anchor="middle">Exhaustion</text>
+          <text x="237" y="46" fill="#f87171" font-size="6.5" text-anchor="middle">StopIteration</text>
+        </svg>
+        <div class="diagram-caption">Frame Execution Pause &amp; Resume Lifecycle</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">def</span> <span class="fn">fibonacci_stream</span>():
+    a, b = <span class="num">0</span>, <span class="num">1</span>
+    <span class="kw">while</span> <span class="kw">True</span>:
+        <span class="kw">yield</span> a
+        a, b = b, a + b
+
+fib = fibonacci_stream()
+first_5 = [<span class="fn">next</span>(fib) <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="num">5</span>)] <span class="cm"># [0, 1, 1, 2, 3]</span>
+
+<span class="kw">def</span> <span class="fn">sub_gen</span>(): <span class="kw">yield from</span> [<span class="str">"A"</span>, <span class="str">"B"</span>] <span class="cm"># Delegating generator</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Infinite Streams with Zero Memory:</strong> Generators produce elements one-by-one on demand, allowing infinite sequence generation with an $O(1)$ constant memory footprint.</span>
+      </div>
+    </div>
+
+    <!-- BOX 21: Decorators & Metaprogramming -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">21</span> Decorators & Metaprogramming</span>
+        <span class="card-tag">Higher-Order Functions</span>
+      </div>
+      <p class="def-text">Decorators wrap functions to extend behavior dynamically. <code>@functools.wraps</code> copies docstrings, name, and signatures from wrapped functions.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="10" width="75" height="55" rx="4" fill="#1e293b" stroke="#a855f7" stroke-width="1.2"/>
+          <text x="47" y="25" fill="#c084fc" font-size="8" font-weight="bold" text-anchor="middle">@decorator_two</text>
+          <text x="47" y="38" fill="#e9d5ff" font-size="7.5" text-anchor="middle">Outer Wrapper</text>
+          <text x="47" y="52" fill="#94a3b8" font-size="7" text-anchor="middle">Pre / Post Hook 2</text>
+          <path d="M 85 37 L 105 37" stroke="#c084fc" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="110" y="10" width="75" height="55" rx="4" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.2"/>
+          <text x="147" y="25" fill="#93c5fd" font-size="8" font-weight="bold" text-anchor="middle">@decorator_one</text>
+          <text x="147" y="38" fill="#bfdbfe" font-size="7.5" text-anchor="middle">Inner Wrapper</text>
+          <text x="147" y="52" fill="#94a3b8" font-size="7" text-anchor="middle">Pre / Post Hook 1</text>
+          <path d="M 185 37 L 205 37" stroke="#60a5fa" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="210" y="15" width="60" height="45" rx="4" fill="#065f46" stroke="#10b981" stroke-width="1.2"/>
+          <text x="240" y="32" fill="#a7f3d0" font-size="8" font-weight="bold" text-anchor="middle">Core Fn</text>
+          <text x="240" y="47" fill="#6ee7b7" font-size="7" text-anchor="middle">func(*a, **kw)</text>
+        </svg>
+        <div class="diagram-caption">Decorator Chaining: Onion-Layer Invocation &amp; Unwinding</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> functools, time
+
+<span class="kw">def</span> <span class="fn">timing_logger</span>(func):
+    <span class="op">@functools.wraps</span>(func)
+    <span class="kw">def</span> <span class="fn">wrapper</span>(*args, **kwargs):
+        t0 = time.perf_counter()
+        result = func(*args, **kwargs)
+        <span class="fn">print</span>(<span class="str">f"{func.__name__} took {time.perf_counter() - t0:.4f}s"</span>)
+        <span class="kw">return</span> result
+    <span class="kw">return</span> wrapper</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Always use @functools.wraps:</strong> Omitting <code>@functools.wraps(func)</code> replaces the original function's <code>__name__</code> and <code>__doc__</code> with the wrapper's, breaking debugging and inspection tools.</span>
+      </div>
+    </div>
+
+    <!-- BOX 22: Context Managers & with Statement -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">22</span> Context Managers & with Statement</span>
+        <span class="card-tag">Resource Lifecycle</span>
+      </div>
+      <p class="def-text">Ensures deterministic resource allocation and release via <code>__enter__</code> and <code>__exit__</code> hooks, or with the <code>@contextlib.contextmanager</code> generator decorator.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="20" width="55" height="35" rx="3" fill="#1e293b" stroke="#38bdf8"/>
+          <text x="37" y="35" fill="#93c5fd" font-size="7.5" font-weight="bold" text-anchor="middle">with expr:</text>
+          <text x="37" y="47" fill="#cbd5e1" font-size="7" text-anchor="middle">__enter__()</text>
+          <path d="M 65 37 L 85 37" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="90" y="15" width="80" height="45" rx="3" fill="#1e3a8a" stroke="#60a5fa"/>
+          <text x="130" y="30" fill="#bfdbfe" font-size="8" font-weight="bold" text-anchor="middle">Suite Execution</text>
+          <text x="130" y="42" fill="#93c5fd" font-size="7" text-anchor="middle">Exception Raised?</text>
+          <text x="130" y="53" fill="#cbd5e1" font-size="6.5" text-anchor="middle">Yes / No branch</text>
+          <path d="M 170 30 L 195 22" stroke="#ef4444" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <path d="M 170 45 L 195 52" stroke="#10b981" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="200" y="8" width="72" height="26" rx="3" fill="#450a0a" stroke="#ef4444"/>
+          <text x="236" y="21" fill="#fca5a5" font-size="7" text-anchor="middle">__exit__(*exc_info)</text>
+          <text x="236" y="29" fill="#f87171" font-size="6.5" text-anchor="middle">Return True to suppress</text>
+          <rect x="200" y="41" width="72" height="26" rx="3" fill="#064e3b" stroke="#10b981"/>
+          <text x="236" y="53" fill="#a7f3d0" font-size="7" text-anchor="middle">__exit__(None, None)</text>
+          <text x="236" y="62" fill="#6ee7b7" font-size="6.5" text-anchor="middle">Normal cleanup</text>
+        </svg>
+        <div class="diagram-caption">Context Protocol: Deterministic Resource Acquisition &amp; Release</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> contextlib <span class="kw">import</span> contextmanager
+
+<span class="op">@contextmanager</span>
+<span class="kw">def</span> <span class="fn">database_tx</span>(conn):
+    cursor = conn.<span class="fn">cursor</span>()
+    <span class="kw">try</span>:
+        <span class="kw">yield</span> cursor
+        conn.<span class="fn">commit</span>()
+    <span class="kw">except</span> <span class="type">Exception</span>:
+        conn.<span class="fn">rollback</span>()
+        <span class="kw">raise</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Suppressing Exceptions:</strong> If <code>__exit__()</code> returns <code>True</code>, the caught exception is suppressed and execution resumes smoothly after the <code>with</code> block.</span>
+      </div>
+    </div>
+
+    <!-- BOX 23: Type Annotations & Static Typing -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">23</span> Type Annotations & Static Typing</span>
+        <span class="card-tag">Static Analysis</span>
+      </div>
+      <p class="def-text">Type annotations (PEP 484/585) provide compile-time verification for mypy without runtime performance penalty. Native generics (<code>list[str]</code>) available in 3.9+.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="65" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="105" y="8" width="70" height="20" rx="3" fill="#1e293b" stroke="#94a3b8"/>
+          <text x="140" y="21" fill="#e2e8f0" font-size="8" font-weight="bold" text-anchor="middle">object / Any (Top)</text>
+          <path d="M 125 28 L 60 40" stroke="#64748b" stroke-width="1" marker-end="url(#arrow)"/>
+          <path d="M 140 28 L 140 40" stroke="#64748b" stroke-width="1" marker-end="url(#arrow)"/>
+          <path d="M 155 28 L 220 40" stroke="#64748b" stroke-width="1" marker-end="url(#arrow)"/>
+          <rect x="20" y="42" width="75" height="24" rx="3" fill="#1e3a8a" stroke="#3b82f6"/>
+          <text x="57" y="54" fill="#93c5fd" font-size="7.5" text-anchor="middle">Iterable[T]</text>
+          <text x="57" y="63" fill="#bfdbfe" font-size="6.5" text-anchor="middle">Sequence &gt; list[T]</text>
+          <rect x="105" y="42" width="70" height="24" rx="3" fill="#4c1d95" stroke="#8b5cf6"/>
+          <text x="140" y="54" fill="#ddd6fe" font-size="7.5" text-anchor="middle">Union[int, str]</text>
+          <text x="140" y="63" fill="#ede9fe" font-size="6.5" text-anchor="middle">Optional[T] (T | None)</text>
+          <rect x="185" y="42" width="75" height="24" rx="3" fill="#065f46" stroke="#10b981"/>
+          <text x="222" y="54" fill="#a7f3d0" font-size="7.5" text-anchor="middle">Callable[..., R]</text>
+          <text x="222" y="63" fill="#d1fae5" font-size="6.5" text-anchor="middle">TypeVar("T")</text>
+        </svg>
+        <div class="diagram-caption">Python Typing Subtype Lattice &amp; Variance Hierarchy</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> typing <span class="kw">import</span> TypeVar, Callable
+
+T = TypeVar(<span class="str">"T"</span>)
+
+<span class="kw">def</span> <span class="fn">search</span>(items: <span class="type">list[T]</span>, predicate: <span class="type">Callable[[T], bool]</span>) -&gt; <span class="type">T | None</span>:
+    <span class="kw">for</span> item <span class="kw">in</span> items:
+        <span class="kw">if</span> predicate(item):
+            <span class="kw">return</span> item
+    <span class="kw">return</span> <span class="kw">None</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Zero Runtime Enforcement:</strong> Python annotations are ignored at runtime. Calling <code>search([1, 2], 'invalid')</code> will execute until an attribute lookup fails unless validated with Pydantic.</span>
+      </div>
+    </div>
+
+    <!-- BOX 24: Essential Built-in Functions -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">24</span> Essential Built-in Functions</span>
+        <span class="card-tag">Core Built-ins</span>
+      </div>
+      <p class="def-text">Globally available interpreter primitives categorised by role: reflection, iteration, mathematics, and I/O streams.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="55" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="8" width="58" height="48" rx="3" fill="#1e293b" stroke="#38bdf8"/>
+          <text x="39" y="22" fill="#38bdf8" font-size="8" font-weight="bold" text-anchor="middle">Reflection</text>
+          <text x="39" y="34" fill="#cbd5e1" font-size="7" text-anchor="middle">type, id, dir</text>
+          <text x="39" y="46" fill="#cbd5e1" font-size="7" text-anchor="middle">getattr, vars</text>
+          <rect x="76" y="8" width="58" height="48" rx="3" fill="#1e293b" stroke="#a855f7"/>
+          <text x="105" y="22" fill="#c084fc" font-size="8" font-weight="bold" text-anchor="middle">Iteration</text>
+          <text x="105" y="34" fill="#cbd5e1" font-size="7" text-anchor="middle">len, range, zip</text>
+          <text x="105" y="46" fill="#cbd5e1" font-size="7" text-anchor="middle">map, filter, all</text>
+          <rect x="142" y="8" width="62" height="48" rx="3" fill="#1e293b" stroke="#10b981"/>
+          <text x="173" y="22" fill="#34d399" font-size="8" font-weight="bold" text-anchor="middle">Math / Agg</text>
+          <text x="173" y="34" fill="#cbd5e1" font-size="7" text-anchor="middle">min, max, sum</text>
+          <text x="173" y="46" fill="#cbd5e1" font-size="7" text-anchor="middle">abs, round, div</text>
+          <rect x="212" y="8" width="58" height="48" rx="3" fill="#1e293b" stroke="#f59e0b"/>
+          <text x="241" y="22" fill="#fbbf24" font-size="8" font-weight="bold" text-anchor="middle">I/O &amp; Conv</text>
+          <text x="241" y="34" fill="#cbd5e1" font-size="7" text-anchor="middle">print, input</text>
+          <text x="241" y="46" fill="#cbd5e1" font-size="7" text-anchor="middle">open, repr, chr</text>
+        </svg>
+        <div class="diagram-caption">CPython Built-in Namespace Functional Taxonomy</div>
+      </div>
+      <table class="compact-table">
+        <thead><tr><th>Function</th><th>Operation</th></tr></thead>
+        <tbody>
+          <tr><td><code>len, type, isinstance</code></td><td>Object length, class type, inheritance verification</td></tr>
+          <tr><td><code>min, max, sum, abs</code></td><td>Mathematical aggregations across iterables</td></tr>
+          <tr><td><code>all, any</code></td><td>Short-circuit evaluation of boolean truths</td></tr>
+          <tr><td><code>dir, getattr, hasattr</code></td><td>Runtime introspection and attribute access</td></tr>
+        </tbody>
+      </table>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="cm"># Short-circuiting boolean verification</span>
+<span class="kw">assert</span> <span class="fn">all</span>([<span class="num">10</span> &gt; <span class="num">0</span>, <span class="str">"yes"</span>, [<span class="num">1</span>]])  <span class="cm"># True if all truthy</span>
+<span class="kw">assert</span> <span class="fn">any</span>([<span class="num">0</span>, <span class="str">""</span>, <span class="kw">None</span>, <span class="num">42</span>])       <span class="cm"># True if at least one</span>
+
+<span class="cm"># Dynamic introspection</span>
+obj = [<span class="num">1</span>, <span class="num">2</span>]
+method = <span class="fn">getattr</span>(obj, <span class="str">"append"</span>)
+method(<span class="num">3</span>) <span class="cm"># Dynamic invocation equivalent to obj.append(3)</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>isinstance vs type:</strong> Prefer <code>isinstance(x, MyClass)</code> over <code>type(x) is MyClass</code> to properly support inheritance and subclass relationships.</span>
+      </div>
+    </div>
+
+    <!-- BOX 25: collections Module Data Structures -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">25</span> collections Module Data Structures</span>
+        <span class="card-tag">High-Performance Containers</span>
+      </div>
+      <p class="def-text">Specialized container alternatives to built-in dict, list, and tuple: <code>defaultdict</code>, <code>Counter</code>, <code>OrderedDict</code>, <code>deque</code>, and <code>ChainMap</code>.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="55" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="15" width="40" height="30" fill="#1e3a8a" stroke="#3b82f6"/>
+          <text x="35" y="32" fill="#93c5fd" font-size="8" text-anchor="middle">Block 0</text>
+          <line x1="55" y1="30" x2="80" y2="30" stroke="#64748b" stroke-width="1.5"/>
+          <rect x="80" y="15" width="40" height="30" fill="#1e3a8a" stroke="#3b82f6"/>
+          <text x="100" y="32" fill="#93c5fd" font-size="8" text-anchor="middle">Block 1</text>
+          <line x1="120" y1="30" x2="145" y2="30" stroke="#64748b" stroke-width="1.5"/>
+          <rect x="145" y="15" width="40" height="30" fill="#1e3a8a" stroke="#3b82f6"/>
+          <text x="165" y="32" fill="#93c5fd" font-size="8" text-anchor="middle">Block 2</text>
+          <path d="M 25 45 Q 100 65 175 45" stroke="#10b981" stroke-width="1.2" fill="none" stroke-dasharray="3"/>
+          <text x="230" y="32" fill="#34d399" font-size="8" font-weight="bold">O(1) Ends</text>
+        </svg>
+        <div class="diagram-caption">deque: Doubly-linked 64-element block buffer</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> collections <span class="kw">import</span> defaultdict, Counter, deque
+
+counts = Counter([<span class="str">"AAPL"</span>, <span class="str">"GOOG"</span>, <span class="str">"AAPL"</span>])  <span class="cm"># {"AAPL": 2, "GOOG": 1}</span>
+top_1  = counts.<span class="fn">most_common</span>(<span class="num">1</span>)             <span class="cm"># [('AAPL', 2)]</span>
+
+adj = defaultdict(<span class="fn">list</span>)                     <span class="cm"># Auto-inits absent keys</span>
+adj[<span class="str">"node1"</span>].<span class="fn">append</span>(<span class="str">"node2"</span>)
+
+dq = deque(maxlen=<span class="num">3</span>)                        <span class="cm"># Bounded circular ring</span>
+dq.<span class="fn">appendleft</span>(<span class="num">10</span>); dq.<span class="fn">append</span>(<span class="num">20</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Bounded deque for Rolling Windows:</strong> A <code>deque(maxlen=K)</code> automatically discards items from the opposite end when full, making it ideal for streaming moving averages.</span>
+      </div>
+    </div>
+
+    <!-- BOX 26: Regular Expressions (re module) -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">26</span> Regular Expressions (re module)</span>
+        <span class="card-tag">Pattern Matching</span>
+      </div>
+      <p class="def-text">Compiles string regex patterns into deterministic automata. <code>search</code> scans for matches, <code>match</code> anchors to start, and <code>sub</code> executes substitutions.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="55" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <circle cx="25" cy="32" r="14" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/>
+          <text x="25" y="36" fill="#93c5fd" font-size="8" font-weight="bold" text-anchor="middle">S0</text>
+          <path d="M 39 32 L 68 32" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <text x="54" y="25" fill="#f59e0b" font-size="7.5" text-anchor="middle">^\w+</text>
+          <circle cx="85" cy="32" r="14" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/>
+          <text x="85" y="36" fill="#93c5fd" font-size="8" font-weight="bold" text-anchor="middle">S1</text>
+          <path d="M 99 32 L 138 32" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <text x="118" y="25" fill="#f59e0b" font-size="7.5" text-anchor="middle">@</text>
+          <circle cx="155" cy="32" r="14" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/>
+          <text x="155" y="36" fill="#93c5fd" font-size="8" font-weight="bold" text-anchor="middle">S2</text>
+          <path d="M 169 32 L 218 32" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <text x="193" y="25" fill="#f59e0b" font-size="7.5" text-anchor="middle">\.[a-z]{2,}$</text>
+          <circle cx="235" cy="32" r="15" fill="#064e3b" stroke="#10b981" stroke-width="1.8"/>
+          <circle cx="235" cy="32" r="11" fill="none" stroke="#10b981" stroke-width="1"/>
+          <text x="235" y="35" fill="#a7f3d0" font-size="7" font-weight="bold" text-anchor="middle">MATCH</text>
+        </svg>
+        <div class="diagram-caption">Regex DFA Finite Automaton State Transitions</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> re
+
+pattern = re.<span class="fn">compile</span>(<span class="str">r"([A-Z]{1,5})\s*:\s*\$([0-9]+\.[0-9]{2})"</span>)
+text    = <span class="str">"Quotes AAPL: $220.50, MSFT: $440.00"</span>
+
+<span class="kw">for</span> match <span class="kw">in</span> pattern.<span class="fn">finditer</span>(text):
+    ticker, price = match.<span class="fn">groups</span>()
+    <span class="fn">print</span>(<span class="str">f"{ticker} -&gt; {price}"</span>)
+
+clean = re.<span class="fn">sub</span>(<span class="str">r"\s+"</span>, <span class="str">" "</span>, text) <span class="cm"># Normalize multiple whitespaces</span></code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>re.compile() in Hot Loops:</strong> Compiling regular expressions once via <code>re.compile()</code> avoids recompiling regex bytecode inside high-frequency loops.</span>
+      </div>
+    </div>
+
+    <!-- BOX 27: Filesystem & pathlib.Path -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">27</span> Filesystem & pathlib.Path</span>
+        <span class="card-tag">Filesystem OOP</span>
+      </div>
+      <p class="def-text">Object-oriented filesystem paths (PEP 428) providing intuitive path traversal via the <code>/</code> division operator, replacing legacy <code>os.path</code> procedural calls.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 70" width="100%" height="60" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="20" width="60" height="28" rx="3" fill="#1e293b" stroke="#38bdf8"/>
+          <text x="40" y="33" fill="#93c5fd" font-size="8" font-weight="bold" text-anchor="middle">Path.home()</text>
+          <text x="40" y="43" fill="#94a3b8" font-size="7" text-anchor="middle">root / base</text>
+          <path d="M 70 34 L 95 34" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <text x="83" y="27" fill="#f59e0b" font-size="8" text-anchor="middle">/</text>
+          <rect x="100" y="20" width="65" height="28" rx="3" fill="#1e3a8a" stroke="#60a5fa"/>
+          <text x="132" y="33" fill="#bfdbfe" font-size="8" font-weight="bold" text-anchor="middle">"project"</text>
+          <text x="132" y="43" fill="#93c5fd" font-size="7" text-anchor="middle">.is_dir()</text>
+          <path d="M 165 34 L 190 34" stroke="#60a5fa" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <text x="178" y="27" fill="#f59e0b" font-size="8" text-anchor="middle">/</text>
+          <rect x="195" y="10" width="75" height="48" rx="3" fill="#065f46" stroke="#10b981"/>
+          <text x="232" y="24" fill="#a7f3d0" font-size="8" font-weight="bold" text-anchor="middle">"data.csv"</text>
+          <text x="232" y="35" fill="#d1fae5" font-size="7" text-anchor="middle">stem: "data"</text>
+          <text x="232" y="46" fill="#6ee7b7" font-size="7" text-anchor="middle">suffix: ".csv"</text>
+        </svg>
+        <div class="diagram-caption">pathlib: Operator-Overloaded Path Traversal &amp; Parts</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> pathlib <span class="kw">import</span> Path
+
+base_dir = Path.home() / <span class="str">"workspace"</span> / <span class="str">"data"</span>
+base_dir.<span class="fn">mkdir</span>(parents=<span class="kw">True</span>, exist_ok=<span class="kw">True</span>)
+
+csv_files = <span class="fn">list</span>(base_dir.<span class="fn">glob</span>(<span class="str">"**/*.csv"</span>))
+target = base_dir / <span class="str">"report.json"</span>
+target.<span class="fn">write_text</span>(<span class="str">'{"status": "ok"}'</span>, encoding=<span class="str">"utf-8"</span>)</code></pre>
+      </div>
+      <div class="callout callout-tip">
+        <span>💡 <strong>Path Division Operator:</strong> <code>Path('a') / 'b' / 'c'</code> creates OS-native paths automatically (forward slashes on Linux/macOS, backslashes on Windows).</span>
+      </div>
+    </div>
+
+    <!-- BOX 28: sys Module & Python Runtime -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">28</span> sys Module & Python Runtime</span>
+        <span class="card-tag">Runtime Environment</span>
+      </div>
+      <p class="def-text">Direct interface to interpreter parameters: argument vectors, exit codes, memory sizing, and the module search path hierarchy.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="55" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="10" width="58" height="42" rx="3" fill="#1e293b" stroke="#38bdf8"/>
+          <text x="39" y="24" fill="#93c5fd" font-size="7.5" font-weight="bold" text-anchor="middle">1. sys.path[0]</text>
+          <text x="39" y="38" fill="#cbd5e1" font-size="7" text-anchor="middle">Script Dir</text>
+          <path d="M 68 31 L 78 31" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="80" y="10" width="58" height="42" rx="3" fill="#1e293b" stroke="#818cf8"/>
+          <text x="109" y="24" fill="#c7d2fe" font-size="7.5" font-weight="bold" text-anchor="middle">2. PYTHONPATH</text>
+          <text x="109" y="38" fill="#cbd5e1" font-size="7" text-anchor="middle">Env Paths</text>
+          <path d="M 138 31 L 148 31" stroke="#818cf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="150" y="10" width="58" height="42" rx="3" fill="#1e293b" stroke="#f59e0b"/>
+          <text x="179" y="24" fill="#fde68a" font-size="7.5" font-weight="bold" text-anchor="middle">3. Stdlib</text>
+          <text x="179" y="38" fill="#cbd5e1" font-size="7" text-anchor="middle">Python/Lib</text>
+          <path d="M 208 31 L 218 31" stroke="#f59e0b" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="220" y="10" width="52" height="42" rx="3" fill="#064e3b" stroke="#10b981"/>
+          <text x="246" y="24" fill="#a7f3d0" font-size="7.5" font-weight="bold" text-anchor="middle">4. Site-pkgs</text>
+          <text x="246" y="38" fill="#6ee7b7" font-size="7" text-anchor="middle">pip pkgs</text>
+        </svg>
+        <div class="diagram-caption">CPython sys.path Module Resolution Sequence Order</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> sys
+
+script_name = sys.argv[<span class="num">0</span>]   <span class="cm"># Executed script path</span>
+cli_args    = sys.argv[<span class="num">1</span>:]  <span class="cm"># Remaining commandline flags</span>
+
+
+<span class="kw">if</span> <span class="kw">not</span> valid:
+    sys.<span class="fn">exit</span>(<span class="num">1</span>)             <span class="cm"># Exit with non-zero status error</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>sys.path Mutation:</strong> Appending to <code>sys.path.append('..')</code> affects runtime import resolution across the entire process, creating potential version collisions.</span>
+      </div>
+    </div>
+
+    <!-- BOX 29: datetime & Timezone Management -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">29</span> datetime & Timezone Management</span>
+        <span class="card-tag">Time & Calendar</span>
+      </div>
+      <p class="def-text">Provides date and time objects. <code>datetime.timezone.utc</code> ensures timezone awareness to prevent silent UTC offset comparison errors.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="55" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <line x1="20" y1="32" x2="260" y2="32" stroke="#475569" stroke-width="1.8"/>
+          <circle cx="140" cy="32" r="5" fill="#3b82f6"/>
+          <text x="140" y="20" fill="#60a5fa" font-size="8" font-weight="bold" text-anchor="middle">UTC (00:00)</text>
+          <circle cx="50" cy="32" r="4" fill="#f59e0b"/>
+          <text x="50" y="20" fill="#fbbf24" font-size="7.5" font-weight="bold" text-anchor="middle">UTC - 5h (EST)</text>
+          <path d="M 135 27 Q 92 8 55 27" fill="none" stroke="#f59e0b" stroke-width="1" stroke-dasharray="2" marker-end="url(#arrow)"/>
+          <circle cx="230" cy="32" r="4" fill="#10b981"/>
+          <text x="230" y="20" fill="#34d399" font-size="7.5" font-weight="bold" text-anchor="middle">UTC + 5:30 (IST)</text>
+          <path d="M 145 27 Q 188 8 225 27" fill="none" stroke="#10b981" stroke-width="1" stroke-dasharray="2" marker-end="url(#arrow)"/>
+        </svg>
+        <div class="diagram-caption">Temporal Coordinates: UTC Baseline &amp; Timezone Offsets</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> datetime <span class="kw">import</span> datetime, timedelta, timezone
+
+<span class="cm"># Always prefer timezone-aware datetimes</span>
+now_utc = datetime.<span class="fn">now</span>(timezone.utc)
+future  = now_utc + timedelta(days=<span class="num">7</span>, hours=<span class="num">3</span>)
+
+<span class="cm"># Formatting and parsing ISO-8601 strings</span>
+iso_str = now_utc.<span class="fn">isoformat</span>()
+parsed  = datetime.<span class="fn">strptime</span>(<span class="str">"2026-09-16"</span>, <span class="str">"%Y-%m-%d"</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Naive vs Aware Comparison:</strong> Comparing naive datetime (no timezone) with an aware datetime raises a <code>TypeError: can't compare offset-naive and offset-aware datetimes</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 30: json Serialization & Deserialization -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">30</span> json Serialization & Deserialization</span>
+        <span class="card-tag">Data Formats</span>
+      </div>
+      <p class="def-text">Serializes Python objects to JSON (RFC 8259). Supports custom type encoders via <code>default=</code> callable to serialize unsupported primitives like <code>datetime</code> or <code>Decimal</code>.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="55" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="10" width="80" height="45" rx="3" fill="#1e293b" stroke="#38bdf8"/>
+          <text x="50" y="24" fill="#93c5fd" font-size="8" font-weight="bold" text-anchor="middle">Python Memory</text>
+          <text x="50" y="36" fill="#cbd5e1" font-size="7" text-anchor="middle">dict, list, int</text>
+          <text x="50" y="47" fill="#cbd5e1" font-size="7" text-anchor="middle">None, True/False</text>
+          <path d="M 95 24 L 175 24" stroke="#10b981" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="135" y="18" fill="#34d399" font-size="7.5" text-anchor="middle">dumps() &gt;&gt;</text>
+          <path d="M 175 42 L 95 42" stroke="#60a5fa" stroke-width="1.3" marker-end="url(#arrow)"/>
+          <text x="135" y="53" fill="#93c5fd" font-size="7.5" text-anchor="middle">&lt;&lt; loads()</text>
+          <rect x="185" y="10" width="85" height="45" rx="3" fill="#0f172a" stroke="#10b981"/>
+          <text x="227" y="24" fill="#a7f3d0" font-size="8" font-weight="bold" text-anchor="middle">JSON String / File</text>
+          <text x="227" y="36" fill="#cbd5e1" font-size="7" text-anchor="middle">{"k": [1, 2]}</text>
+          <text x="227" y="47" fill="#cbd5e1" font-size="7" text-anchor="middle">null, true/false</text>
+        </svg>
+        <div class="diagram-caption">Two-Way Python Object to JSON RFC-8259 Serialization</div>
+      </div>
+      <table class="compact-table">
+        <thead><tr><th>Python Type</th><th>JSON Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>dict</code></td><td><code>object {}</code></td><td>Keys coerced to strings</td></tr>
+          <tr><td><code>list, tuple</code></td><td><code>array []</code></td><td>Tuple becomes array</td></tr>
+          <tr><td><code>True, False, None</code></td><td><code>true, false, null</code></td><td>Exact mapping</td></tr>
+        </tbody>
+      </table>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> json
+
+payload = {<span class="str">"ticker"</span>: <span class="str">"AAPL"</span>, <span class="str">"active"</span>: <span class="kw">True</span>, <span class="str">"peers"</span>: (<span class="str">"MSFT"</span>, <span class="str">"GOOG"</span>)}
+json_str = json.<span class="fn">dumps</span>(payload, indent=<span class="num">2</span>)
+recovered = json.<span class="fn">loads</span>(json_str) <span class="cm"># Peers deserialized as list!</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Tuple Loss:</strong> Tuples are serialized to JSON arrays. Deserializing with <code>json.loads()</code> returns them as <code>list</code>, NOT <code>tuple</code>!</span>
+      </div>
+    </div>
+
+    <!-- BOX 31: Shallow vs Deep Copy Mechanics -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">31</span> Shallow vs Deep Copy Mechanics</span>
+        <span class="card-tag">Memory Duplication</span>
+      </div>
+      <p class="def-text"><code>copy.copy()</code> constructs a new compound container but references child objects. <code>copy.deepcopy()</code> recursively clones every object in the hierarchy.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 75" width="100%" height="68" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="10" width="70" height="24" rx="3" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="45" y="25" fill="#93c5fd" font-size="8" text-anchor="middle">Orig List</text>
+          <rect x="10" y="44" width="70" height="24" rx="3" fill="#1e293b" stroke="#3b82f6"/>
+          <text x="45" y="59" fill="#93c5fd" font-size="8" text-anchor="middle">Shallow Copy</text>
+          <path d="M 80 22 L 130 38" stroke="#f59e0b" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <path d="M 80 56 L 130 38" stroke="#f59e0b" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="135" y="24" width="60" height="30" rx="3" fill="#451a03" stroke="#f59e0b"/>
+          <text x="165" y="38" fill="#fde68a" font-size="7.5" text-anchor="middle">Shared Child</text>
+          <text x="165" y="48" fill="#fbbf24" font-size="7" text-anchor="middle">[1, 2]</text>
+          <rect x="205" y="24" width="65" height="30" rx="3" fill="#065f46" stroke="#10b981"/>
+          <text x="237" y="38" fill="#a7f3d0" font-size="7.5" text-anchor="middle">Deep Clone</text>
+          <text x="237" y="48" fill="#6ee7b7" font-size="7" text-anchor="middle">New [1, 2]</text>
+        </svg>
+        <div class="diagram-caption">Shallow Points to Common Child; Deep Clones Complete Tree</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> copy
+
+orig = [[<span class="num">1</span>, <span class="num">2</span>], [<span class="num">3</span>, <span class="num">4</span>]]
+shallow = copy.<span class="fn">copy</span>(orig)
+deep    = copy.<span class="fn">deepcopy</span>(orig)
+
+orig[<span class="num">0</span>].<span class="fn">append</span>(<span class="num">99</span>)
+<span class="cm"># shallow[0] is now [1, 2, 99] (shared reference!)</span>
+<span class="cm"># deep[0] remains [1, 2] (completely isolated)</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Slice Copying is Shallow:</strong> <code>b = a[:]</code> or <code>b = list(a)</code> creates a shallow copy. If elements inside <code>a</code> are mutable collections, mutating them in <code>b</code> mutates <code>a</code>!</span>
+      </div>
+    </div>
+
+    <!-- BOX 32: functools: Caching & Currying -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">32</span> functools: Caching & Currying</span>
+        <span class="card-tag">Higher-Order Functions</span>
+      </div>
+      <p class="def-text">Provides functional metaprogramming utilities: <code>lru_cache</code> memoizes calls with bounded capacity; <code>partial</code> freezes a subset of arguments.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="55" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" /></marker></defs>
+          <rect x="10" y="10" width="70" height="45" rx="3" fill="#1e293b" stroke="#38bdf8"/>
+          <text x="45" y="24" fill="#93c5fd" font-size="8" font-weight="bold" text-anchor="middle">Hash Map O(1)</text>
+          <text x="45" y="37" fill="#cbd5e1" font-size="7" text-anchor="middle">args -&gt; NodePtr</text>
+          <text x="45" y="48" fill="#cbd5e1" font-size="7" text-anchor="middle">lookup key</text>
+          <path d="M 80 32 L 105 32" stroke="#38bdf8" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="110" y="10" width="72" height="45" rx="3" fill="#1e3a8a" stroke="#60a5fa"/>
+          <text x="146" y="24" fill="#bfdbfe" font-size="8" font-weight="bold" text-anchor="middle">MRU (Head)</text>
+          <text x="146" y="37" fill="#93c5fd" font-size="7" text-anchor="middle">Most Recent</text>
+          <text x="146" y="48" fill="#cbd5e1" font-size="7" text-anchor="middle">hits touch front</text>
+          <path d="M 182 32 L 200 32" stroke="#60a5fa" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="205" y="10" width="65" height="45" rx="3" fill="#450a0a" stroke="#ef4444"/>
+          <text x="237" y="24" fill="#fca5a5" font-size="8" font-weight="bold" text-anchor="middle">LRU (Tail)</text>
+          <text x="237" y="37" fill="#f87171" font-size="7" text-anchor="middle">Oldest Node</text>
+          <text x="237" y="48" fill="#fecaca" font-size="7" text-anchor="middle">evicted on full</text>
+        </svg>
+        <div class="diagram-caption">functools.lru_cache: O(1) Hash Map + Doubly Linked List</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">from</span> functools <span class="kw">import</span> lru_cache, partial
+
+<span class="op">@lru_cache</span>(maxsize=<span class="num">128</span>)
+<span class="kw">def</span> <span class="fn">expensive_db_fetch</span>(symbol: <span class="type">str</span>, date: <span class="type">str</span>):
+    <span class="kw">return</span> query(symbol, date)
+
+<span class="cm"># Partial argument freezing</span>
+base_log = partial(<span class="fn">print</span>, <span class="str">"[SYSTEM LOG]"</span>, end=<span class="str">"
+"</span>)
+base_log(<span class="str">"Engine initialized"</span>)</code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>Unhashable Arguments Crash:</strong> <code>@lru_cache</code> generates cache keys directly from argument hashes. Passing a mutable <code>list</code> or <code>dict</code> raises <code>TypeError: unhashable type</code>.</span>
+      </div>
+    </div>
+
+    <!-- BOX 33: itertools: Combinatorics & Infinite Iterators -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="box-num">33</span> itertools: Combinatorics & Infinite Iterators</span>
+        <span class="card-tag">Iterator Combinatorics</span>
+      </div>
+      <p class="def-text">High-performance memory-efficient C-based iterator building blocks for infinite sequences, Cartesian products, permutations, combinations, and grouping.</p>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 280 65" width="100%" height="55" xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="10" width="40" height="20" rx="3" fill="#1e293b" stroke="#38bdf8"/>
+          <text x="35" y="23" fill="#93c5fd" font-size="8" font-weight="bold" text-anchor="middle">Set A</text>
+          <text x="65" y="24" fill="#fbbf24" font-size="10" font-weight="bold" text-anchor="middle">X</text>
+          <rect x="75" y="10" width="40" height="20" rx="3" fill="#1e293b" stroke="#38bdf8"/>
+          <text x="95" y="23" fill="#93c5fd" font-size="8" font-weight="bold" text-anchor="middle">Set B</text>
+          <line x1="125" y1="8" x2="125" y2="56" stroke="#334155" stroke-width="1"/>
+          <rect x="135" y="8" width="60" height="20" rx="2" fill="#0f172a" stroke="#10b981"/>
+          <text x="165" y="21" fill="#a7f3d0" font-size="7.5" text-anchor="middle">('A', 1)</text>
+          <rect x="200" y="8" width="60" height="20" rx="2" fill="#0f172a" stroke="#10b981"/>
+          <text x="230" y="21" fill="#a7f3d0" font-size="7.5" text-anchor="middle">('A', 2)</text>
+          <rect x="135" y="34" width="60" height="20" rx="2" fill="#0f172a" stroke="#10b981"/>
+          <text x="165" y="47" fill="#a7f3d0" font-size="7.5" text-anchor="middle">('B', 1)</text>
+          <rect x="200" y="34" width="60" height="20" rx="2" fill="#0f172a" stroke="#10b981"/>
+          <text x="230" y="47" fill="#a7f3d0" font-size="7.5" text-anchor="middle">('B', 2)</text>
+        </svg>
+        <div class="diagram-caption">itertools.product: Cartesian Coordinate Cross-Product Matrix</div>
+      </div>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code><span class="kw">import</span> itertools
+
+<span class="cm"># Cartesian Product [A,B] x [1,2]</span>
+prod = <span class="fn">list</span>(itertools.<span class="fn">product</span>([<span class="str">"A"</span>, <span class="str">"B"</span>], [<span class="num">1</span>, <span class="num">2</span>]))
+<span class="cm"># Combinations (order ignored) vs Permutations (order matters)</span>
+comb = <span class="fn">list</span>(itertools.<span class="fn">combinations</span>([<span class="str">"AAPL"</span>, <span class="str">"MSFT"</span>, <span class="str">"NVDA"</span>], <span class="num">2</span>))
+perm = <span class="fn">list</span>(itertools.<span class="fn">permutations</span>([<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>], <span class="num">2</span>))
+
+chained = itertools.<span class="fn">chain</span>([<span class="num">1</span>, <span class="num">2</span>], [<span class="num">3</span>, <span class="num">4</span>])
+chunk   = <span class="fn">list</span>(itertools.<span class="fn">islice</span>(itertools.<span class="fn">count</span>(<span class="num">10</span>, <span class="num">2</span>), <span class="num">4</span>)) <span class="cm"># [10, 12, 14, 16]</span></code></pre>
+      </div>
+      <div class="callout callout-gotcha">
+        <span>⚠️ <strong>groupby Sorting Prerequisite:</strong> <code>itertools.groupby()</code> only groups consecutive identical keys! Always sort the iterable by the key function prior to grouping.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeBlock = btn.closest('.code-block');
+      const codeElem = codeBlock.querySelector('pre code') || codeBlock.querySelector('code');
+      const text = codeElem ? codeElem.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopied(btn);
+        }).catch(() => {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+    function fallbackCopy(text, btn) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(btn);
+      } catch (e) {
+        console.error('Copy failed', e);
+      }
+    }
+    function showCopied(btn) {
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      btn.style.color = '#34d399';
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
+
