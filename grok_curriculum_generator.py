@@ -19,7 +19,7 @@ import urllib.request
 from pathlib import Path
 
 XAI_API_URL = "https://api.x.ai/v1/chat/completions"
-DEFAULT_MODEL = os.getenv("XAI_MODEL", "grok-3")
+DEFAULT_MODEL = os.getenv("XAI_MODEL", "grok-4.7")
 
 
 def generate_math_companion_chapter(topic: str, out_path: Path, model: str = DEFAULT_MODEL) -> str:

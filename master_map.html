@@ -6312,7 +6312,7 @@ DATA QUALITY                             MODEL
 <button id="grok-tutor-fab" onclick="toggleGrokTutor()">⚡ Ask Grok AI Tutor</button>
 <div id="grok-tutor-drawer">
   <div id="grok-tutor-header">
-    <span>⚡ Grok AI ML Tutor (grok-3-mini)</span>
+    <span>⚡ Grok AI ML Tutor (grok-4.3)</span>
     <button onclick="toggleGrokTutor()" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;">✕</button>
   </div>
   <div id="grok-tutor-body">
@@ -6359,7 +6359,7 @@ DATA QUALITY                             MODEL
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
         body: JSON.stringify({
-          model: 'grok-3-mini',
+          model: 'grok-4.3',
           temperature: 0.2,
           messages: [
             { role: 'system', content: 'You are an expert ML tutor helping a student exploring: ' + activeNode },
