@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ML, GenAI, Data Engineering &amp; AWS 5-Portal Suite — Visual Tour</title>
+  <style>
+:root {
+  --bg: #070b14;
+  --panel: #0f172a;
+  --panel-2: #111b33;
+  --border: #233152;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-2: #818cf8;
+  --green: #34d399;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: radial-gradient(circle at top center, #131f3b 0%, var(--bg) 60%);
+  color: var(--text);
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+  line-height: 1.6;
+  padding-bottom: 72px;
+}
+.top-nav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(7, 11, 20, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-inner {
+  max-width: 1220px; margin: 0 auto; padding: 12px 20px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+}
+.nav-brand { font-weight: 800; font-size: 14px; color: #f8fafc; letter-spacing: -0.01em; }
+.nav-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.nav-link {
+  text-decoration: none; font-size: 12.5px; font-weight: 600; color: #cbd5e1;
+  padding: 6px 11px; border-radius: 8px; border: 1px solid transparent; transition: all 0.15s;
+}
+.nav-link:hover { background: #1e293b; color: #fff; border-color: #334155; }
+.nav-link.active { background: rgba(56,189,248,0.16); color: #38bdf8; border-color: rgba(56,189,248,0.4); }
+.nav-link.x-link { color: #93c5fd; border-color: rgba(147,197,253,0.25); }
+.container { max-width: 1180px; margin: 0 auto; padding: 34px 20px 0; display: flex; flex-direction: column; gap: 36px; }
+.hero {
+  background: linear-gradient(135deg, rgba(17,27,51,0.94), rgba(15,23,42,0.92));
+  border: 1px solid var(--border); border-radius: 22px; padding: 32px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+}
+.badge {
+  display: inline-block; padding: 5px 13px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: rgba(56,189,248,0.14); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); margin-bottom: 12px;
+}
+.hero h1 { font-size: clamp(26px, 3.4vw, 40px); font-weight: 800; color: #f8fafc; letter-spacing: -0.025em; line-height: 1.18; }
+.hero p.lead { margin-top: 12px; font-size: 16px; color: #cbd5e1; max-width: 920px; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.btn {
+  text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 18px; border-radius: 10px; font-size: 13.5px; font-weight: 700;
+  background: #1e293b; color: #f8fafc; border: 1px solid #334155; transition: transform 0.12s, background 0.15s;
+}
+.btn:hover { background: #334155; transform: translateY(-1px); }
+.btn.primary { background: linear-gradient(135deg, #2563eb, #4f46e5); border-color: #60a5fa; }
+.btn.emerald { background: linear-gradient(135deg, #059669, #0d9488); border-color: #34d399; }
+.privacy-note {
+  margin-top: 18px; padding: 12px 16px; border-radius: 12px; font-size: 13px; color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.85); border: 1px solid #334155;
+}
+.metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.metric-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px;
+}
+.metric-card .k { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+.metric-card .v { font-size: 24px; font-weight: 800; color: #f8fafc; margin-top: 4px; }
+.metric-card .s { font-size: 12.5px; color: var(--green); margin-top: 2px; }
+.sec-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.sec-head h2 { font-size: 23px; font-weight: 800; color: #f8fafc; }
+.sec-head p { font-size: 13.5px; color: var(--muted); }
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 20px; }
+.shot-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
+  display: flex; flex-direction: column; cursor: zoom-in; transition: border-color 0.15s, transform 0.15s;
+}
+.shot-card:hover { border-color: #60a5fa; transform: translateY(-2px); }
+.shot-card img { width: 100%; display: block; background: #050810; border-bottom: 1px solid var(--border); }
+.shot-body { padding: 16px 18px; }
+.shot-body h3 { font-size: 16px; font-weight: 700; color: #f8fafc; }
+.shot-body p { font-size: 13.5px; color: #cbd5e1; margin-top: 6px; }
+.flow-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.flow-step {
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+}
+.flow-step .step-num { font-size: 11.5px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
+.flow-step h3 { font-size: 15.5px; font-weight: 700; color: #f8fafc; margin: 6px 0; }
+.flow-step p { font-size: 13px; color: #cbd5e1; }
+.deep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.deep-card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+.deep-card h3 { font-size: 15.5px; font-weight: 700; color: #93c5fd; margin-bottom: 8px; }
+.deep-card p, .deep-card li { font-size: 13.5px; color: #cbd5e1; }
+.deep-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.lightbox {
+  display: none; position: fixed; inset: 0; z-index: 100; background: rgba(2,6,14,0.92);
+  align-items: center; justify-content: center; padding: 24px; cursor: zoom-out;
+}
+.lightbox.open { display: flex; }
+.lightbox img { max-width: 95vw; max-height: 92vh; border-radius: 12px; border: 1px solid #334155; box-shadow: 0 25px 80px rgba(0,0,0,0.85); }
+.page-footer {
+  margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border);
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted);
+}
+@media (max-width: 640px) { .gallery { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+  <nav class="top-nav"><div class="nav-inner"><span class="nav-brand">Raja (@A-Raja)</span><div class="nav-links"><a class="nav-link" href="https://a-raja.github.io/pg-admin-suite/">PG Admin &amp; Tenant Suite</a><a class="nav-link" href="https://a-raja.github.io/quant-catalyst/">Quant Catalyst</a><a class="nav-link" href="https://a-raja.github.io/cineflow-ai-studio/">CineFlow 1080p AI Film</a><a class="nav-link active" href="https://a-raja.github.io/ml-master-map/">ML/DE/AWS 5 Portals</a><a class="nav-link" href="https://a-raja.github.io/pulse-realtime-chat/">Pulse Live Chat</a><a class="nav-link" href="https://a-raja.github.io/zero-dep-sql-agent/">Zero-Dep SQL Agent</a><a class="nav-link x-link" href="https://x.com/RajaForge/status/2129643084875276293" target="_blank" rel="noopener">𝕏 Pinned Film (@RajaForge)</a></div></div></nav>
+  <main class="container">
+    <section class="hero">
+      <span class="badge">Open-Access Interactive Knowledge Platform • 5 Live Web Portals</span>
+      <h1>Interactive ML, GenAI &amp; Data Engineering 5-Portal Learning Suite</h1>
+      <p class="lead">A comprehensive zero-login interactive engineering education ecosystem deployed live on GitHub Pages—combining a 9 MB interactive ML/DL/Math Knowledge Graph with an embedded Ask Grok AI Tutor (grok-4.3), a 19-Part Data Engineering Syllabus, a GenAI & AI Agents Syllabus, a 16-Service AWS Console Simulator, and 4 Enterprise DE Production Projects.</p>
+      <div class="cta-row"><a class="btn primary" href="https://a-raja.github.io/ml-master-map/">Launch Portal #1: ML Master Map (v35)</a><a class="btn emerald" href="https://a-raja.github.io/ml-master-map/aws-console-guide/">Launch AWS Console Simulator</a><a class="btn " href="https://a-raja.github.io/ml-master-map/de-syllabus/">Launch DE &amp; GenAI Portals</a></div>
+      <div class="privacy-note"><strong>Zero-Backend Client Architecture:</strong> Every portal runs client-side with zero tracking, zero ads, and optional BYOK integration for the embedded ⚡ Ask Grok AI Tutor. All 5 live portals are cross-linked and return HTTP 200 OK.</div>
+    </section>
+
+    <section class="metrics-grid"><div class="metric-card"><div class="k">Live Portals</div><div class="v">5 Web Apps Live</div><div class="s">Unified navigation bar across all 5 URLs</div></div><div class="metric-card"><div class="k">Reference Guides</div><div class="v">63 HTML Cheatsheets</div><div class="s">Plus companion KaTeX math &amp; Jupyter notebooks</div></div><div class="metric-card"><div class="k">Embedded AI</div><div class="v">Ask Grok AI Tutor</div><div class="s">Powered by grok-4.3 + BYOK modal</div></div><div class="metric-card"><div class="k">Cloud Lab</div><div class="v">16 AWS Services</div><div class="s">Interactive serverless &amp; streaming console UI</div></div></section>
+
+    
+
+    <section>
+      <div class="sec-head">
+        <div><h2>Multi-Page Visual Walkthrough (Click Any Screen to Zoom)</h2><p>End-to-end visual tour of the production user experience &amp; system states</p></div>
+      </div>
+      <div class="gallery"><article class="shot-card"><img src="../docs/screenshots/01_ml_master_map_tutor.png" alt="1. Machine Learning Master Map (v35) + Ask Grok AI Tutor" loading="lazy"/><div class="shot-body"><h3>1. Machine Learning Master Map (v35) + Ask Grok AI Tutor</h3><p>Live capture of <code>a-raja.github.io/ml-master-map/</code> showcasing interactive ML/DL/Math nodes, unified top portal navigation, and the floating ⚡ Ask Grok AI Tutor button.</p></div></article><article class="shot-card"><img src="../docs/screenshots/02_de_master_syllabus.png" alt="2. Data Engineering Master Syllabus (19 Parts • 60 Sections)" loading="lazy"/><div class="shot-body"><h3>2. Data Engineering Master Syllabus (19 Parts • 60 Sections)</h3><p>Live capture covering Distributed Systems, Lakehouse Storage, Spark Internals, Streaming, Orchestration & 53+ architectural diagrams.</p></div></article><article class="shot-card"><img src="../docs/screenshots/03_genai_agents_syllabus.png" alt="3. GenAI, LLMs &amp; Autonomous AI Agents Syllabus" loading="lazy"/><div class="shot-body"><h3>3. GenAI, LLMs &amp; Autonomous AI Agents Syllabus</h3><p>Covers Transformer attention math, Fine-Tuning, Vector RAG pipelines, Tool-Calling Agents, Structured Outputs & Guardrail Evaluation.</p></div></article><article class="shot-card"><img src="../docs/screenshots/04_aws_console_simulator.png" alt="4. Interactive 16-Service AWS Data Engineering Console Guide" loading="lazy"/><div class="shot-body"><h3>4. Interactive 16-Service AWS Data Engineering Console Guide</h3><p>Hands-on visual walkthrough of Glue, EMR, Kinesis, Redshift, Athena, Lake Formation, Step Functions, S3 & IAM security topologies.</p></div></article><article class="shot-card"><img src="../docs/screenshots/05_de_production_projects.png" alt="5. Enterprise DE Production Projects Hub (4 Flagship Blueprints)" loading="lazy"/><div class="shot-body"><h3>5. Enterprise DE Production Projects Hub (4 Flagship Blueprints)</h3><p>End-to-end production blueprints for Real-Time Clickstream, FinTech CDC Pipelines, Medallion Lakehouses & Automated Data Quality.</p></div></article></div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <div><h2>How It Works &mdash; End-to-End Architecture</h2><p>Data flow, concurrency guarantees, and production AI/automation subsystems</p></div>
+      </div>
+      <div class="flow-grid"><div class="flow-step"><div class="step-num">Portal 1 • Core ML</div><h3>ML Master Map (v35)</h3><p>9.0 MB single-file interactive knowledge graph spanning linear algebra, deep learning, transformers & classical ML.</p></div><div class="flow-step"><div class="step-num">Portal 2 &amp; 3 • Curriculum</div><h3>DE + GenAI Syllabi</h3><p>Deep structured engineering guides pairing theoretical intuition with system-design failure modes.</p></div><div class="flow-step"><div class="step-num">Portal 4 &amp; 5 • Applied</div><h3>AWS Console + DE Projects</h3><p>16-service AWS visual simulator and 4 multi-stage enterprise production blueprints.</p></div><div class="flow-step"><div class="step-num">Embedded Copilot</div><h3>Ask Grok Tutor + CLI</h3><p>In-page <code>grok-4.3</code> AI Tutor floating widget plus <code>grok-4.7</code> Python chapter generator.</p></div></div>
+    </section>
+
+    <section class="deep-grid"><div class="deep-card"><h3>Direct Portal Launchpad</h3><ul><li>Portal 1: <a style="color:#38bdf8;" href="https://a-raja.github.io/ml-master-map/">Machine Learning Master Map (v35)</a></li><li>Portal 2: <a style="color:#38bdf8;" href="https://a-raja.github.io/ml-master-map/de-syllabus/">Data Engineering Master Syllabus</a></li><li>Portal 3: <a style="color:#38bdf8;" href="https://a-raja.github.io/ml-master-map/genai-syllabus/">GenAI, LLMs &amp; Agents Syllabus</a></li><li>Portal 4: <a style="color:#38bdf8;" href="https://a-raja.github.io/ml-master-map/aws-console-guide/">16-Service AWS Console Guide</a></li><li>Portal 5: <a style="color:#38bdf8;" href="https://a-raja.github.io/ml-master-map/de-projects/">Enterprise DE Production Projects</a></li></ul></div><div class="deep-card"><h3>Engineering Design Goals</h3><ul><li>Fast static GitHub Pages delivery with zero build-tool fragility and consistent dark/readable typography.</li><li>Paired with KaTeX math notebooks and CLI automation for synthesizing new curriculum chapters cleanly.</li></ul></div></section>
+
+    <footer class="page-footer">
+      <span>Built by Raja Sekhar Avatala &bull; <a style="color:#38bdf8;" href="https://github.com/A-Raja">Portfolio Hub</a> &bull; <a style="color:#38bdf8;" href="https://x.com/RajaForge">@RajaForge</a></span>
+      <span>Visual Showcase Portal &mdash; Proprietary Core Source Code Protected</span>
+    </footer>
+  </main>
+  
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
+  <img id="lightbox-img" src="" alt="Expanded Screenshot"/>
+</div>
+<script>
+document.querySelectorAll('.shot-card img').forEach(img => {
+  img.addEventListener('click', () => {
+    document.getElementById('lightbox-img').src = img.src;
+    document.getElementById('lightbox').classList.add('open');
+  });
+});
+</script>
+
+</body>
+</html>
