@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enterprise Data Engineering Production Projects Hub</title>
+  <meta name="description" content="4 Real-World Enterprise Production Data Engineering Projects: Interactive Architecture Animations, Project-Specific AWS Console Clicks, Docker Compose Sandboxes, Terraform IaC, Full PySpark/dbt Codebases, Test Suites & Interview Playbooks.">
+  <link rel="stylesheet" href="css/projects.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Unified Top Navigation Bar -->
+    <header class="top-navbar">
+      <div class="brand-area">
+        <a href="/ml-master-map/" class="brand-badge">Ramethi</a>
+        <div class="academy-switcher">
+          <a href="/ml-master-map/" class="acad-link">🗺️ ML &amp; DS Map</a>
+          <a href="/ml-master-map/genai-syllabus/" class="acad-link">🤖 GenAI Syllabus</a>
+          <a href="/ml-master-map/de-syllabus/" class="acad-link">🏗️ DE Master Syllabus</a>
+          <a href="/ml-master-map/aws-console-guide/" class="acad-link">☁️ AWS Console Guide</a>
+          <span class="acad-link active">🚀 Enterprise Production Projects (4 Complete Builds)</span>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button id="btn-search-modal" class="btn" title="Search all projects, code files, AWS steps & Q&As (Ctrl+K)">
+          🔍 Search Projects <kbd style="background:rgba(255,255,255,0.1); padding:1px 5px; border-radius:3px; font-size:0.7rem;">Ctrl+K</kbd>
+        </button>
+        <button id="btn-export-markdown" class="btn" title="Download Complete Project README & Documentation (.md)">
+          📥 Export Docs (.md)
+        </button>
+        <button id="btn-print-project" class="btn" title="Print Current Project Guide">
+          🖨️ Print
+        </button>
+        <button id="btn-toggle-theme" class="btn" title="Toggle Dark / Light Theme">
+          🌓 Theme
+        </button>
+      </div>
+    </header>
+
+    <!-- Dedicated Project Selector Strip -->
+    <nav class="project-selector-bar" id="project-selector-bar" aria-label="Production Projects Selector">
+      <span class="project-selector-label">Dedicated Project Pages:</span>
+      <!-- Dynamically populated by js/app.js -->
+    </nav>
+
+    <!-- Main Workspace Layout -->
+    <div class="workspace-container">
+      <!-- 8-Module Navigation Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-section-title">Project 8-Module Guide</div>
+        <ul class="module-nav-list" id="module-nav-list">
+          <!-- Dynamically populated by js/app.js -->
+        </ul>
+
+        <div class="sidebar-stack-box" id="sidebar-stack-box">
+          <div style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px;">
+            Production Tech Stack
+          </div>
+          <div class="stack-chip-wrap" id="sidebar-stack-chips">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Project Workspace Canvas -->
+      <main class="main-content">
+        <!-- Hero Banner -->
+        <section id="project-hero-banner" class="project-hero">
+          <!-- Populated dynamically -->
+        </section>
+
+        <!-- Active Module Content Container -->
+        <section id="module-content-area">
+          <!-- Populated dynamically -->
+        </section>
+      </main>
+    </div>
+
+    <!-- Global Search Modal -->
+    <div id="search-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Search Projects">
+      <div class="search-modal-card">
+        <div class="search-input-wrap">
+          <span>🔍</span>
+          <input id="search-modal-input" class="search-input-field" type="text" placeholder="Search code, AWS console steps, Terraform, Docker, Iceberg, dbt, or Q&As...">
+          <button id="btn-close-search" class="btn" style="padding:2px 8px;">Esc</button>
+        </div>
+        <div id="search-results-list" class="search-results-list">
+          <div style="padding:1.25rem; text-align:center; color:var(--text-muted); font-size:0.86rem;">
+            Type keywords such as <code>RocksDB</code>, <code>SCD2</code>, <code>Partition Projection</code>, <code>waitForTaskToken</code>, or <code>Limited LOB</code>.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="app-toast" class="toast-notice">Copied!</div>
+  </div>
+
+  <!-- Registry & Sequential Project Datasets -->
+  <script src="js/data/registry.js"></script>
+  <script src="js/data/project1_fintech_cdc.js"></script>
+  <script src="js/data/project2_medallion_dbt.js"></script>
+  <script src="js/data/project3_clickstream_100k.js"></script>
+  <script src="js/data/project4_self_healing_dq.js"></script>
+  <!-- Interactive UI Controller -->
+  <script src="js/app.js"></script>
+
+<!-- === Grok AI Tutor Floating Drawer === -->
+<style>
+  #grok-tutor-fab {
+    position: fixed; bottom: 24px; right: 24px; z-index: 99999;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: #f8fafc; border: 1px solid #334155; border-radius: 9999px;
+    padding: 12px 18px; font-weight: 700; font-size: 13px; cursor: pointer;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25); display: flex; align-items: center; gap: 8px;
+  }
+  #grok-tutor-fab:hover { transform: translateY(-2px); background: #0f172a; }
+  #grok-tutor-drawer {
+    position: fixed; bottom: 80px; right: 24px; width: 380px; max-width: calc(100vw - 32px);
+    max-height: 72vh; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 14px;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2); z-index: 99999;
+    display: none; flex-direction: column; overflow: hidden; font-family: 'Inter', sans-serif;
+  }
+  #grok-tutor-header {
+    background: #0f172a; color: #ffffff; padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: center; font-weight: 700;
+  }
+  #grok-tutor-body { padding: 12px; overflow-y: auto; flex: 1; font-size: 13px; color: #1e293b; }
+  .grok-msg { padding: 10px; border-radius: 8px; margin-bottom: 8px; white-space: pre-wrap; line-height: 1.45; }
+  .grok-user { background: #eff6ff; border: 1px solid #bfdbfe; }
+  .grok-ai { background: #f8fafc; border: 1px solid #e2e8f0; }
+  #grok-tutor-footer { padding: 10px; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px; }
+  #grok-tutor-footer input, #grok-tutor-footer textarea {
+    width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;
+  }
+  #grok-send-btn {
+    background: #2563eb; color: #fff; border: none; border-radius: 6px; padding: 8px 12px;
+    font-weight: 600; cursor: pointer;
+  }
+</style>
+<button id="grok-tutor-fab" onclick="toggleGrokTutor()">⚡ Ask Grok AI Tutor</button>
+<div id="grok-tutor-drawer">
+  <div id="grok-tutor-header">
+    <span>⚡ Grok AI ML Tutor (grok-4.3)</span>
+    <button onclick="toggleGrokTutor()" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;">✕</button>
+  </div>
+  <div id="grok-tutor-body">
+    <div class="grok-msg grok-ai">Click any node on the Master Map or ask a question below. Enter your xAI API key once (stored only in your browser localStorage).</div>
+  </div>
+  <div id="grok-tutor-footer">
+    <input id="grok-api-key" type="password" placeholder="Optional: xai-... API key (saved in localStorage)" />
+    <textarea id="grok-question" rows="2" placeholder="Ask Grok to explain a formula, trade-off, or NumPy snippet..."></textarea>
+    <button id="grok-send-btn" onclick="askGrokTutor()">Ask Grok</button>
+  </div>
+</div>
+<script>
+  (function() {
+    const k = localStorage.getItem('xai_tutor_api_key');
+    if (k) { const el = document.getElementById('grok-api-key'); if (el) el.value = k; }
+  })();
+  function toggleGrokTutor() {
+    const d = document.getElementById('grok-tutor-drawer');
+    d.style.display = d.style.display === 'flex' ? 'none' : 'flex';
+  }
+  async function askGrokTutor() {
+    const keyEl = document.getElementById('grok-api-key');
+    const qEl = document.getElementById('grok-question');
+    const body = document.getElementById('grok-tutor-body');
+    const apiKey = keyEl.value.trim();
+    const q = qEl.value.trim();
+    if (!q) return;
+    if (apiKey) localStorage.setItem('xai_tutor_api_key', apiKey);
+    const activeNode = document.querySelector('.drawer-title, #drawerTitle, h2')?.textContent?.trim() || 'Machine Learning';
+    body.innerHTML += '<div class="grok-msg grok-user">' + q.replace(/</g, '&lt;') + '</div>';
+    qEl.value = '';
+    if (!apiKey) {
+      body.innerHTML += '<div class="grok-msg grok-ai">Offline mode: paste an xAI API key (xai-...) above to query live Grok reasoning.</div>';
+      body.scrollTop = body.scrollHeight;
+      return;
+    }
+    const statusDiv = document.createElement('div');
+    statusDiv.className = 'grok-msg grok-ai';
+    statusDiv.textContent = 'Thinking with Grok...';
+    body.appendChild(statusDiv);
+    body.scrollTop = body.scrollHeight;
+    try {
+      const resp = await fetch('https://api.x.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+        body: JSON.stringify({
+          model: 'grok-4.3',
+          temperature: 0.2,
+          messages: [
+            { role: 'system', content: 'You are an expert ML tutor helping a student exploring: ' + activeNode },
+            { role: 'user', content: q }
+          ]
+        })
+      });
+      const data = await resp.json();
+      statusDiv.textContent = data?.choices?.[0]?.message?.content || ('API Error: ' + JSON.stringify(data));
+    } catch (err) {
+      statusDiv.textContent = 'Network/CORS error calling xAI API: ' + err.message;
+    }
+    body.scrollTop = body.scrollHeight;
+  }
+</script>
+
+</body>
+</html>

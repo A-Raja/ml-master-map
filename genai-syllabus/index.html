@@ -1,0 +1,4051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master GenAI, LLMs & AI Agents Syllabus | AI & Data Engineering Hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- KaTeX for high-performance math rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-base: #0b0d14;
+            --bg-surface: #121521;
+            --bg-card: #171b2a;
+            --bg-card-hover: #1e2438;
+            --border-subtle: #242a42;
+            --border-accent: #374163;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #38bdf8;
+            --accent-cyan: #22d3ee;
+            --accent-purple: #c084fc;
+            --accent-emerald: #34d399;
+            --accent-amber: #fbbf24;
+            --accent-rose: #fb7185;
+            --code-bg: #0e111a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            line-height: 1.65;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Header Bar */
+        .top-navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(11, 13, 20, 0.94);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 0.75rem 1.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .brand-area {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .brand-badge {
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+            color: #fff;
+            padding: 0.35rem 0.65rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .brand-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-link-btn {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            padding: 0.45rem 0.85rem;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .nav-link-btn:hover {
+            background: var(--bg-card);
+            color: #fff;
+            border-color: var(--accent-blue);
+        }
+
+        .nav-link-btn.primary {
+            background: linear-gradient(135deg, #0284c7, #6366f1);
+            color: #fff;
+            border: none;
+            font-weight: 600;
+        }
+
+        /* Secondary Filter Bar */
+        .filter-bar {
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 0.85rem 1.75rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1;
+            min-width: 260px;
+            max-width: 480px;
+        }
+
+        .search-input {
+            width: 100%;
+            background: var(--bg-base);
+            border: 1px solid var(--border-accent);
+            color: #fff;
+            padding: 0.55rem 1rem 0.55rem 2.2rem;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            pointer-events: none;
+        }
+
+        .role-filters {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        .role-pill {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .role-pill:hover {
+            background: var(--bg-card-hover);
+            color: #fff;
+        }
+
+        .role-pill.active {
+            background: rgba(56, 189, 248, 0.18);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+            font-weight: 600;
+        }
+
+        /* App Layout with Sticky Sidebar */
+        .app-body {
+            display: flex;
+            flex: 1;
+            max-width: 1680px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .sidebar {
+            width: 310px;
+            flex-shrink: 0;
+            position: sticky;
+            top: 55px;
+            height: calc(100vh - 55px);
+            overflow-y: auto;
+            border-right: 1px solid var(--border-subtle);
+            padding: 1.25rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .sidebar-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            font-weight: 700;
+            padding: 0 0.5rem 0.25rem;
+        }
+
+        .toc-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .toc-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.45rem 0.65rem;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            text-decoration: none;
+            line-height: 1.35;
+            transition: all 0.15s;
+        }
+
+        .toc-link:hover {
+            background: var(--bg-card);
+            color: #fff;
+        }
+
+        .toc-link.active {
+            background: rgba(56, 189, 248, 0.12);
+            color: var(--accent-blue);
+            font-weight: 600;
+            border-left: 3px solid var(--accent-blue);
+        }
+
+        .toc-badge {
+            font-size: 0.68rem;
+            background: var(--bg-surface);
+            padding: 0.1rem 0.4rem;
+            border-radius: 4px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        /* Main Content Container */
+        .content-area {
+            flex: 1;
+            min-width: 0;
+            padding: 2.25rem 3.5rem 5rem;
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar { display: none; }
+            .content-area { padding: 1.5rem 1.25rem 3rem; }
+        }
+
+        /* Typography & Headings */
+        h1 {
+            font-size: 2.35rem;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.5px;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #ffffff 40%, var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        h2 {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: #fff;
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        h3 {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--accent-cyan);
+            margin-top: 1.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        p {
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+        }
+
+        strong {
+            color: #fff;
+        }
+
+        
+        
+        /* Role Track Banner & Filter Badges */
+        .role-track-banner {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98));
+            border: 1.5px solid var(--accent-cyan);
+            border-radius: 14px;
+            padding: 1.5rem 1.75rem;
+            margin-bottom: 2.25rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(34, 211, 238, 0.15);
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        .track-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .track-title-group {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .track-icon {
+            font-size: 2rem;
+            background: rgba(34, 211, 238, 0.12);
+            border: 1px solid rgba(34, 211, 238, 0.35);
+            border-radius: 10px;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .track-title {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #fff;
+            margin: 0;
+            letter-spacing: -0.3px;
+        }
+
+        .track-counts-row {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .track-badge {
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .track-badge.core {
+            background: rgba(34, 211, 238, 0.16);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(34, 211, 238, 0.45);
+        }
+        .track-badge.foundation {
+            background: rgba(192, 132, 252, 0.16);
+            color: var(--accent-purple);
+            border: 1px solid rgba(192, 132, 252, 0.45);
+        }
+        .track-badge.excluded {
+            background: rgba(100, 116, 139, 0.15);
+            color: var(--text-muted);
+            border: 1px solid rgba(100, 116, 139, 0.3);
+        }
+
+        .track-desc {
+            color: var(--text-secondary);
+            font-size: 0.92rem;
+            line-height: 1.55;
+            margin: 0.35rem 0 0.85rem;
+        }
+
+        .track-interview-focus {
+            background: rgba(0, 0, 0, 0.3);
+            border-left: 3px solid var(--accent-cyan);
+            padding: 0.75rem 1rem;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.86rem;
+            color: #cbd5e1;
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+
+        .track-controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            padding-top: 0.85rem;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        /* Role Badges on Module Cards */
+        .role-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            width: fit-content;
+        }
+        .role-status-badge.core {
+            background: rgba(34, 211, 238, 0.18);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.55);
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+        }
+        .role-status-badge.foundation {
+            background: rgba(192, 132, 252, 0.18);
+            color: #c084fc;
+            border: 1px solid rgba(192, 132, 252, 0.5);
+        }
+        .role-status-badge.dimmed {
+            background: rgba(100, 116, 139, 0.15);
+            color: #94a3b8;
+            border: 1px solid rgba(100, 116, 139, 0.3);
+        }
+
+        /* Module Card Container */
+        .module-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 2rem 2.25rem;
+            margin-bottom: 2.5rem;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+            transition: border-color 0.2s, box-shadow 0.2s;
+            scroll-margin-top: 110px;
+        }
+
+        .module-card:hover {
+            border-color: var(--border-accent);
+        }
+
+        .module-card-header {
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .module-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .badge-time {
+            background: rgba(56, 189, 248, 0.12);
+            color: var(--accent-blue);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+        }
+
+        .badge-roles {
+            background: rgba(192, 132, 252, 0.12);
+            color: var(--accent-purple);
+            border: 1px solid rgba(192, 132, 252, 0.25);
+        }
+
+        /* Callouts / Alerts */
+        .callout {
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin: 1.25rem 0;
+            border-left: 4px solid;
+            background: var(--bg-card);
+        }
+
+        .callout-title {
+            font-weight: 700;
+            font-size: 0.85rem;
+            margin-bottom: 0.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .callout.alert-note {
+            border-left-color: var(--accent-blue);
+            background: rgba(56, 189, 248, 0.07);
+        }
+        .callout.alert-note .callout-title { color: var(--accent-blue); }
+
+        .callout.alert-important {
+            border-left-color: var(--accent-amber);
+            background: rgba(251, 191, 36, 0.08);
+        }
+        .callout.alert-important .callout-title { color: var(--accent-amber); }
+
+        .callout.alert-tip {
+            border-left-color: var(--accent-emerald);
+            background: rgba(52, 211, 153, 0.08);
+        }
+        .callout.alert-tip .callout-title { color: var(--accent-emerald); }
+
+        .callout.alert-warning {
+            border-left-color: var(--accent-rose);
+            background: rgba(251, 113, 133, 0.08);
+        }
+        .callout.alert-warning .callout-title { color: var(--accent-rose); }
+
+        .callout p {
+            margin-bottom: 0;
+            font-size: 0.92rem;
+            color: var(--text-primary);
+        }
+
+        /* Table Styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.25rem 0 1.75rem;
+            font-size: 0.88rem;
+            background: var(--bg-card);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-subtle);
+        }
+
+        th {
+            background: #141724;
+            color: #fff;
+            text-align: left;
+            padding: 0.75rem 1rem;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-subtle);
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid rgba(45, 51, 77, 0.5);
+            color: var(--text-primary);
+            vertical-align: top;
+            line-height: 1.55;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        td:first-child {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            color: var(--accent-blue);
+            font-weight: 500;
+            width: 48px;
+        }
+
+        /* Code Blocks & Inline Code */
+        code {
+            font-family: 'Fira Code', monospace;
+            background: var(--code-bg);
+            color: #e2e8f0;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.85em;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        pre {
+            background: var(--code-bg);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            overflow-x: auto;
+            margin: 1rem 0;
+        }
+
+        pre code {
+            background: none;
+            border: none;
+            padding: 0;
+            font-size: 0.86rem;
+            color: #cbd5e1;
+        }
+
+        /* Lists & Blockquotes */
+        ul, ol {
+            margin: 0.75rem 0 1.25rem 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        li {
+            margin-bottom: 0.4rem;
+        }
+
+        blockquote {
+            border-left: 3px solid var(--accent-purple);
+            padding-left: 1rem;
+            margin: 1rem 0;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* Floating Back to Top Button */
+        .back-to-top {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-accent);
+            color: #fff;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.25s ease;
+            z-index: 99;
+        }
+
+        .back-to-top.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .back-to-top:hover {
+            background: var(--accent-blue);
+            color: #000;
+        }
+
+        /* Reading Progress Bar */
+        .reading-progress-bar {
+            position: fixed;
+            top: 50px;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc);
+            width: 0%;
+            z-index: 101;
+            transition: width 0.1s;
+        }
+
+        /* Print Media Style */
+        @media print {
+            body { background: #fff; color: #000; }
+            .top-navbar, .filter-bar, .sidebar, .back-to-top, .reading-progress-bar { display: none !important; }
+            .content-area { padding: 0; }
+            .module-card { border: 1px solid #ccc; box-shadow: none; break-inside: avoid; margin-bottom: 1.5rem; }
+            table { border: 1px solid #ddd; }
+            th, td { color: #000; border-color: #eee; }
+        }
+    </style>
+</head>
+<body>
+    <div class="reading-progress-bar" id="progressBar"></div>
+
+    <!-- Top Navbar -->
+    <header class="top-navbar">
+        <div class="brand-area">
+            <a href="/ml-master-map/" style="text-decoration:none;"><span class="brand-badge">Ramethi</span></a>
+            <!-- Dual Switcher: ML Master Map vs GenAI Syllabus -->
+            <div style="display:inline-flex; background:rgba(0,0,0,0.3); border:1px solid var(--border-subtle); border-radius:8px; padding:3px; gap:4px; margin-left:0.5rem;">
+                <a href="/ml-master-map/" style="color:var(--accent-cyan); text-decoration:none; padding:5px 12px; border-radius:6px; font-size:0.82rem; font-weight:600; display:inline-flex; align-items:center; gap:5px; transition:all 0.2s;" onmouseover="this.style.background='rgba(34,211,238,0.12)'" onmouseout="this.style.background='transparent'">
+                    &larr; 🗺️ ML & Data Science Map (v35)
+                </a>
+                <span style="background:linear-gradient(135deg, #0284c7, #8b5cf6); color:#fff; padding:5px 12px; border-radius:6px; font-size:0.82rem; font-weight:700; display:inline-flex; align-items:center; gap:5px; box-shadow:0 2px 8px rgba(139,92,246,0.35);">
+                    🤖 GenAI & Agents Syllabus
+                </span>
+                <a href="/ml-master-map/de-syllabus/" style="color:var(--accent-emerald); text-decoration:none; padding:5px 12px; border-radius:6px; font-size:0.82rem; font-weight:600; display:inline-flex; align-items:center; gap:5px; transition:all 0.2s;" onmouseover="this.style.background='rgba(52,211,153,0.12)'" onmouseout="this.style.background='transparent'">
+                    🏗️ Data Engineering Syllabus &rarr;
+                </a>
+            </div>
+        </div>
+
+        <div class="nav-actions">
+            
+            
+            
+            <button class="nav-link-btn primary" onclick="window.print()">🖨️ Print / PDF</button>
+        </div>
+    </header>
+
+    <!-- Secondary Sticky Filter & Search Bar -->
+    <div class="filter-bar">
+        <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="topicSearch" class="search-input" placeholder="Search 200+ topics, formulas, or Q&A (e.g. LoRA, GRPO, Bedrock, PPO)...">
+        </div>
+
+        <div class="role-filters" id="roleFilters">
+            <button class="role-pill active" data-role="all" type="button">🗺️ All Modules (21)</button>
+            <button class="role-pill" data-role="genai" type="button">⚡ GenAI Engineer (11)</button>
+            <button class="role-pill" data-role="agent" type="button">🤖 Agent Engineer (10)</button>
+            <button class="role-pill" data-role="data" type="button">📊 Data Engineer (6)</button>
+            <button class="role-pill" data-role="applied" type="button">🔬 Applied Scientist (8)</button>
+            <button class="role-pill" data-role="mlops" type="button">⚙️ MLOps Engineer (6)</button>
+            <button class="role-pill" data-role="architect" type="button">🏛️ Solutions Architect (9)</button>
+        </div>
+    </div>
+
+    <!-- Layout Container -->
+    <div class="app-body">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-title">CURRICULUM MODULES</div>
+            <ul class="toc-list" id="tocList">
+                <li class="toc-item" data-mod-key="module-0"><a href="#module-0-mathematical-foundations-for-deep-learning" class="toc-link" data-target="module-0-mathematical-foundations-for-deep-learning"><span>0. MATHEMATICAL FOUNDATIO...</span><span class="toc-badge">1 week</span></a></li>
+<li class="toc-item" data-mod-key="module-1"><a href="#module-1-deep-learning-architectures-the-building-blocks" class="toc-link" data-target="module-1-deep-learning-architectures-the-building-blocks"><span>1. DEEP LEARNING ARCHITEC...</span><span class="toc-badge">2 weeks</span></a></li>
+<li class="toc-item" data-mod-key="module-2"><a href="#module-2-large-language-models-how-they-work" class="toc-link" data-target="module-2-large-language-models-how-they-work"><span>2. LARGE LANGUAGE MODELS ...</span><span class="toc-badge">2 weeks</span></a></li>
+<li class="toc-item" data-mod-key="module-3"><a href="#module-3-prompt-engineering-amp-structured-interactions" class="toc-link" data-target="module-3-prompt-engineering-amp-structured-interactions"><span>3. PROMPT ENGINEERING &amp;am...</span><span class="toc-badge">1 week</span></a></li>
+<li class="toc-item" data-mod-key="module-4"><a href="#module-4-embeddings-amp-vector-databases" class="toc-link" data-target="module-4-embeddings-amp-vector-databases"><span>4. EMBEDDINGS &amp;amp; VECTO...</span><span class="toc-badge">1 week</span></a></li>
+<li class="toc-item" data-mod-key="module-5"><a href="#module-5-rag-retrieval-augmented-generation" class="toc-link" data-target="module-5-rag-retrieval-augmented-generation"><span>5. RAG (RETRIEVAL-AUGMENT...</span><span class="toc-badge">2 weeks</span></a></li>
+<li class="toc-item" data-mod-key="module-6"><a href="#module-6-fine-tuning-llms" class="toc-link" data-target="module-6-fine-tuning-llms"><span>6. FINE-TUNING LLMs</span><span class="toc-badge">2 weeks</span></a></li>
+<li class="toc-item" data-mod-key="module-7"><a href="#module-7-llm-serving-optimization-amp-cost-control" class="toc-link" data-target="module-7-llm-serving-optimization-amp-cost-control"><span>7. LLM SERVING, OPTIMIZAT...</span><span class="toc-badge">1.5 weeks</span></a></li>
+<li class="toc-item" data-mod-key="module-8"><a href="#module-8-tool-use-amp-function-calling" class="toc-link" data-target="module-8-tool-use-amp-function-calling"><span>8. TOOL USE &amp;amp; FUNCTIO...</span><span class="toc-badge">1 week</span></a></li>
+<li class="toc-item" data-mod-key="module-9"><a href="#module-9-ai-agents-architecture-amp-patterns" class="toc-link" data-target="module-9-ai-agents-architecture-amp-patterns"><span>9. AI AGENTS  -  ARCHITEC...</span><span class="toc-badge">2.5 weeks</span></a></li>
+<li class="toc-item" data-mod-key="module-10"><a href="#module-10-agents-in-data-engineering-amp-aws" class="toc-link" data-target="module-10-agents-in-data-engineering-amp-aws"><span>10. AGENTS IN DATA ENGINEE...</span><span class="toc-badge">2 weeks</span></a></li>
+<li class="toc-item" data-mod-key="module-11"><a href="#module-11-llm-security-safety-amp-guardrails" class="toc-link" data-target="module-11-llm-security-safety-amp-guardrails"><span>11. LLM SECURITY, SAFETY &amp;...</span><span class="toc-badge">1 week</span></a></li>
+<li class="toc-item" data-mod-key="module-12"><a href="#module-12-llm-evaluation-amp-observability" class="toc-link" data-target="module-12-llm-evaluation-amp-observability"><span>12. LLM EVALUATION &amp;amp; O...</span><span class="toc-badge">1.5 weeks</span></a></li>
+<li class="toc-item" data-mod-key="module-13"><a href="#module-13-end-to-end-genai-system-design" class="toc-link" data-target="module-13-end-to-end-genai-system-design"><span>13. END-TO-END GenAI SYSTE...</span><span class="toc-badge">2 weeks</span></a></li>
+<li class="toc-item" data-mod-key="module-14"><a href="#module-14-hands-on-projects-build-your-portfolio" class="toc-link" data-target="module-14-hands-on-projects-build-your-portfolio"><span>14. HANDS-ON PROJECTS (BUI...</span><span class="toc-badge">3-4 weeks</span></a></li>
+<li class="toc-item" data-mod-key="module-15"><a href="#module-15-interview-preparation" class="toc-link" data-target="module-15-interview-preparation"><span>15. INTERVIEW PREPARATION</span><span class="toc-badge">Ongoing</span></a></li>
+<li class="toc-item" data-mod-key="module-16"><a href="#module-16-multimodal-amp-vision-language-models-vlms" class="toc-link" data-target="module-16-multimodal-amp-vision-language-models-vlms"><span>16. MULTIMODAL &amp;amp; VISIO...</span><span class="toc-badge">1.5 weeks</span></a></li>
+<li class="toc-item" data-mod-key="module-17"><a href="#module-17-reasoning-models-amp-inference-time-compute-scaling" class="toc-link" data-target="module-17-reasoning-models-amp-inference-time-compute-scaling"><span>17. REASONING MODELS &amp;amp;...</span><span class="toc-badge">1 week</span></a></li>
+<li class="toc-item" data-mod-key="module-18"><a href="#module-18-llmops-amp-ci-cd-for-genai-production" class="toc-link" data-target="module-18-llmops-amp-ci-cd-for-genai-production"><span>18. LLMOps &amp;amp; CI/CD FOR...</span><span class="toc-badge">1.5 weeks</span></a></li>
+<li class="toc-item" data-mod-key="appendix"><a href="#appendix-canonical-papers-benchmarks-amp-study-resources" class="toc-link" data-target="appendix-canonical-papers-benchmarks-amp-study-resources"><span>Appendix: Papers &amp; Benchmarks</span></a></li>
+<li class="toc-item" data-mod-key="study-timeline"><a href="#study-timeline-12-20-week-plan" class="toc-link" data-target="study-timeline-12-20-week-plan"><span>Study Plan (20 Wks)</span></a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="content-area" id="mainContent">
+            <!-- Hero Cross-Link Banner -->
+            <div style="background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(99, 102, 241, 0.18)); border: 1.5px solid rgba(56, 189, 248, 0.5); border-radius: 12px; padding: 1.25rem 1.75rem; margin-bottom: 2.25rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; box-shadow: 0 4px 20px rgba(0,0,0,0.35);">
+                <div>
+                    <div style="font-weight: 800; color: #fff; font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <span>🗺️ Looking for Classical Machine Learning & Data Science?</span>
+                    </div>
+                    <div style="color: #94a3b8; font-size: 0.9rem; margin-top: 0.35rem;">
+                        Access the complete <strong>40-Section ML Master Map</strong> (Sections 1–40 with 574 interactive sidebars, mathematical proofs & playbooks).
+                    </div>
+                </div>
+                <a href="/ml-master-map/" style="background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; text-decoration: none; padding: 0.7rem 1.4rem; border-radius: 8px; font-weight: 700; font-size: 0.92rem; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: 0 4px 15px rgba(2, 132, 199, 0.45); transition: transform 0.15s;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='none'">
+                    🗺️ Open ML & Data Science Map (v35) &rarr;
+                </a>
+            </div>
+
+            <!-- Dynamic Role Track Banner -->
+            <div id="roleTrackBanner" class="role-track-banner" style="display:none;"></div>
+
+            <h1>🎯 COMPLETE GenAI, LLMs &amp; AI AGENTS MASTER SYLLABUS</h1>
+<h3>From Zero to Interview-Ready for All Hot Tech Roles (2025-2026)</h3>
+<blockquote>
+<p><strong>Prerequisite:</strong> Your ML/DS Master Map (Sections 1-40) covers classical ML, statistics, feature engineering, model selection, evaluation, MLOps and A/B testing. This syllabus builds on top of that foundation.</p>
+<p><strong>How to use:</strong> Go module by module in order. Each module lists <strong>what to learn</strong>, <strong>what to build</strong>, and <strong>what interviewers ask</strong>. Modules marked with role tags show which roles care most, but every role benefits from all modules.</p>
+</blockquote>
+<hr />
+
+
+<section class="module-card" id="module-0-mathematical-foundations-for-deep-learning" data-module="module-0-mathematical-foundations-for-deep-learning" data-mod-key="module-0">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 0: MATHEMATICAL FOUNDATIONS FOR DEEP LEARNING</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 1 week</span>
+            <span class="badge badge-roles">🎯 All</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 1 week | 🎯 Roles: All</strong></p>
+<div class="callout alert-note"><div class="callout-title">ℹ️ NOTE</div><p>You already covered linear algebra, calculus and probability in your ML map. This module fills the specific gaps that deep learning and LLMs need.</p></div>
+
+<h3>Topics</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+<th>Interview angle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td><strong>Vectors, matrices, tensors</strong></td>
+<td>Shapes, broadcasting, batched matrix multiply. Think in tensors, not loops.</td>
+<td>"What shape is the attention matrix for batch=8, heads=12, seq=512?" → <code>[8, 12, 512, 512]</code></td>
+</tr>
+<tr>
+<td>0.2</td>
+<td><strong>Softmax &amp; temperature</strong></td>
+<td>$\text{softmax}(z_i / T)$. Low $T$ → sharp (greedy). High $T$ → flat (creative).</td>
+<td>"What happens to softmax output as temperature → 0?" → One-hot on the argmax.</td>
+</tr>
+<tr>
+<td>0.3</td>
+<td><strong>Cross-entropy loss</strong></td>
+<td>$\mathcal{L} = -\sum y_i \log \hat{y}_i$. For language models: next-token prediction loss averaged over sequence.</td>
+<td>"Why cross-entropy and not MSE for classification?" → CE has stronger gradients for wrong predictions.</td>
+</tr>
+<tr>
+<td>0.4</td>
+<td><strong>Gradient descent variants</strong></td>
+<td>SGD, momentum, Adam, AdamW (decoupled weight decay). Learning rate warmup + cosine decay.</td>
+<td>"What does AdamW fix over Adam?" → Decouples weight decay from the adaptive learning rate.</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td><strong>Numerical stability</strong></td>
+<td>Mixed precision (FP16/BF16), gradient scaling, loss scaling, overflow/underflow.</td>
+<td>"Why BF16 over FP16?" → Same exponent range as FP32 (no overflow), just less mantissa precision.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-1-deep-learning-architectures-the-building-blocks" data-module="module-1-deep-learning-architectures-the-building-blocks" data-mod-key="module-1">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 1: DEEP LEARNING ARCHITECTURES (THE BUILDING BLOCKS)</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 2 weeks</span>
+            <span class="badge badge-roles">🎯 All</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 2 weeks | 🎯 Roles: All</strong></p>
+<h3>1A: Neural network fundamentals</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.1</td>
+<td><strong>Feedforward / MLP</strong></td>
+<td>Layers, activations (ReLU, GELU, SiLU/Swish), weight initialization (He, Xavier).</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td><strong>Backpropagation</strong></td>
+<td>Chain rule through the computational graph. Vanishing gradients (sigmoid/tanh) vs. exploding gradients.</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td><strong>Regularization</strong></td>
+<td>Dropout, weight decay ($L_2$), layer norm, batch norm, early stopping.</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td><strong>Optimization in practice</strong></td>
+<td>Learning rate finder, warmup, cosine annealing, gradient clipping, gradient accumulation for large batches.</td>
+</tr>
+</tbody>
+</table>
+<h3>1B: Convolutional Neural Networks (CNN)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.5</td>
+<td><strong>Conv layers</strong></td>
+<td>Kernel, stride, padding, receptive field, feature maps.</td>
+</tr>
+<tr>
+<td>1.6</td>
+<td><strong>Architectures</strong></td>
+<td>ResNet (skip connections), EfficientNet, ConvNeXt.</td>
+</tr>
+<tr>
+<td>1.7</td>
+<td><strong>Transfer learning</strong></td>
+<td>Freeze backbone → train head → unfreeze top layers → fine-tune with low LR.</td>
+</tr>
+<tr>
+<td>1.8</td>
+<td><strong>Object detection</strong></td>
+<td>YOLO (single-shot), Faster R-CNN (two-stage), anchor boxes, IoU, NMS.</td>
+</tr>
+</tbody>
+</table>
+<h3>1C: Recurrent &amp; Sequence models</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.9</td>
+<td><strong>RNN / LSTM / GRU</strong></td>
+<td>Hidden state, gates (forget, input, output), why LSTM beats vanilla RNN (gradient flow).</td>
+</tr>
+<tr>
+<td>1.10</td>
+<td><strong>Bidirectional &amp; stacking</strong></td>
+<td>BiLSTM for classification, stacked for capacity.</td>
+</tr>
+<tr>
+<td>1.11</td>
+<td><strong>Why Transformers replaced RNNs</strong></td>
+<td>RNNs are sequential (can't parallelize), struggle with long-range dependencies. Transformers process all positions at once.</td>
+</tr>
+</tbody>
+</table>
+<h3>1D: The Transformer (THE critical architecture)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know for interviews</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.12</td>
+<td><strong>Self-attention mechanism</strong></td>
+<td>Query, Key, Value matrices. $\text{Attention}(Q,K,V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$. Why $\sqrt{d_k}$ scaling? Prevents softmax saturation.</td>
+</tr>
+<tr>
+<td>1.13</td>
+<td><strong>Multi-head attention</strong></td>
+<td>Multiple attention heads capture different relationship types. Concat → linear projection.</td>
+</tr>
+<tr>
+<td>1.14</td>
+<td><strong>Positional encoding</strong></td>
+<td>Sinusoidal (original), learned, RoPE (rotary, used in modern LLMs), ALiBi. Why needed? Self-attention is permutation-invariant.</td>
+</tr>
+<tr>
+<td>1.15</td>
+<td><strong>Encoder vs. Decoder</strong></td>
+<td><strong>Encoder-only</strong> (BERT): bidirectional, good for classification/embeddings. <strong>Decoder-only</strong> (GPT): causal mask, autoregressive generation. <strong>Encoder-decoder</strong> (T5, BART): seq-to-seq.</td>
+</tr>
+<tr>
+<td>1.16</td>
+<td><strong>Layer normalization</strong></td>
+<td>Pre-norm (modern: normalize before attention) vs. post-norm (original paper).</td>
+</tr>
+<tr>
+<td>1.17</td>
+<td><strong>Feed-forward network (FFN)</strong></td>
+<td>Two linear layers with activation in between. In modern LLMs: SwiGLU activation, FFN dim = 8/3 × hidden dim.</td>
+</tr>
+<tr>
+<td>1.18</td>
+<td><strong>KV cache</strong></td>
+<td>During generation, cache past Key and Value to avoid recomputing. Huge memory cost for long sequences.</td>
+</tr>
+<tr>
+<td>1.19</td>
+<td><strong>State Space Models (SSMs) &amp; Mamba</strong></td>
+<td>Alternative to Transformers: process sequences in O(n) time (linear) instead of O(n²). No KV cache needed. <strong>Mamba</strong> uses selective state spaces  -  the model learns which parts of the input to remember/forget (like a learned gate). <strong>Jamba</strong> (AI21): hybrid Mamba + Transformer layers. Current status: promising for very long sequences and efficiency, but Transformers still dominate for quality. Know this for "what are the alternatives to Transformers?" interview questions.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Interview classics:</strong>
+- "Walk me through a forward pass of the Transformer decoder."
+- "Why is self-attention $O(n^2)$ in sequence length? What are the alternatives?" → Flash Attention (IO-aware exact attention), sliding window, sparse attention.
+- "What is the difference between BERT and GPT architecturally?" → Bidirectional vs. causal mask. BERT: fill-in-the-blank (MLM). GPT: predict-next-token.</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-2-large-language-models-how-they-work" data-module="module-2-large-language-models-how-they-work" data-mod-key="module-2">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 2: LARGE LANGUAGE MODELS  -  HOW THEY WORK</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 2 weeks</span>
+            <span class="badge badge-roles">🎯 All</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 2 weeks | 🎯 Roles: All</strong></p>
+<h3>2A: Pre-training</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.1</td>
+<td><strong>Pre-training objective</strong></td>
+<td>Next-token prediction (causal LM). Trained on trillions of tokens from the internet.</td>
+</tr>
+<tr>
+<td>2.2</td>
+<td><strong>Tokenization</strong></td>
+<td>BPE (Byte-Pair Encoding), SentencePiece, tiktoken. Subword units. Why tokenization matters: affects cost, multilingual, code, and edge cases.</td>
+</tr>
+<tr>
+<td>2.3</td>
+<td><strong>Scaling laws</strong></td>
+<td>Chinchilla: optimal compute allocation says train on ~20 tokens per parameter. Bigger model + more data = predictably lower loss.</td>
+</tr>
+<tr>
+<td>2.4</td>
+<td><strong>Key model families</strong></td>
+<td><strong>GPT-4o, o3</strong> (OpenAI), <strong>Claude 3.5/4</strong> (Anthropic), <strong>Gemini 2.5</strong> (Google), <strong>Llama 3/4</strong> (Meta, open-weight), <strong>Mistral/Mixtral</strong> (open-weight MoE), <strong>Qwen 3</strong> (Alibaba), <strong>DeepSeek R1/V3</strong> (reasoning).</td>
+</tr>
+<tr>
+<td>2.5</td>
+<td><strong>Mixture of Experts (MoE)</strong></td>
+<td>Not all parameters active per token. Router picks top-K experts per token. Huge total params but efficient inference. Mixtral, DeepSeek, Qwen use this.</td>
+</tr>
+</tbody>
+</table>
+<h3>2B: Post-training alignment</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.6</td>
+<td><strong>Supervised Fine-Tuning (SFT)</strong></td>
+<td>Train on (instruction, response) pairs. Makes the model follow instructions.</td>
+</tr>
+<tr>
+<td>2.7</td>
+<td><strong>RLHF</strong></td>
+<td>Reinforcement Learning from Human Feedback: train a reward model on human preferences, then optimize the LLM policy with PPO.</td>
+</tr>
+<tr>
+<td>2.8</td>
+<td><strong>DPO</strong></td>
+<td>Direct Preference Optimization: skip the reward model. Directly optimize the LLM from preference pairs. Simpler, more stable than RLHF.</td>
+</tr>
+<tr>
+<td>2.9</td>
+<td><strong>Constitutional AI (CAI)</strong></td>
+<td>Model critiques its own outputs against principles, then trains on the improved versions.</td>
+</tr>
+<tr>
+<td>2.10</td>
+<td><strong>Reasoning models</strong></td>
+<td>Chain-of-thought (CoT), o1/o3 style "thinking" models, DeepSeek R1. Train the model to reason step-by-step before answering.</td>
+</tr>
+</tbody>
+</table>
+<h3>2C: Inference &amp; generation</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.11</td>
+<td><strong>Decoding strategies</strong></td>
+<td>Greedy, beam search, top-k, top-p (nucleus), temperature, min-p.</td>
+</tr>
+<tr>
+<td>2.12</td>
+<td><strong>Context window</strong></td>
+<td>Maximum number of tokens the model can see at once. Modern: 128k-1M+ tokens. Longer context ≠ perfect recall (lost-in-the-middle effect).</td>
+</tr>
+<tr>
+<td>2.13</td>
+<td><strong>Structured output</strong></td>
+<td>JSON mode, function calling schema, constrained decoding (grammar-based sampling).</td>
+</tr>
+<tr>
+<td>2.14</td>
+<td><strong>Multimodal</strong></td>
+<td>Vision-language models (GPT-4o, Gemini, Claude): images and video as input. Audio input/output.</td>
+</tr>
+<tr>
+<td>2.15</td>
+<td><strong>Long-context techniques</strong></td>
+<td>RoPE positional encoding extension via NTK scaling and YaRN (extends a 4k model to 128k+). Context compression: LLMLingua token pruning, context distillation, sliding window.</td>
+</tr>
+<tr>
+<td>2.16</td>
+<td><strong>Lost-in-the-middle mitigation</strong></td>
+<td>Models attend better to start/end than middle. Mitigations: re-rank retrieved chunks so most relevant are at edges, use "needle" position-aware prompting, limit context to what's needed.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Interview classics:</strong>
+- "Explain RLHF end to end." → Collect human comparisons → train reward model → optimize policy with PPO (or skip reward model with DPO).
+- "What is the lost-in-the-middle problem?" → Models attend better to the start and end of context than the middle. Retrieval placement matters.
+- "How does Mixture of Experts save compute?" → Only a fraction of experts are activated per token, so FLOPs scale with active params, not total params.</p>
+<h3>2D: Reinforcement Learning foundations (needed for RLHF/DPO/GRPO)</h3>
+<div class="callout alert-important"><div class="callout-title">⚡ IMPORTANT</div><p>You cannot deeply explain RLHF, DPO, or GRPO without understanding RL basics. Interviewers will probe beyond the surface. This section gives you the minimum RL you need.</p></div>
+
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.17</td>
+<td><strong>Markov Decision Process (MDP)</strong></td>
+<td>State, action, reward, transition, discount factor γ. The LLM generation process IS an MDP: state = tokens so far, action = next token, reward = human preference signal.</td>
+</tr>
+<tr>
+<td>2.18</td>
+<td><strong>Policy (π)</strong></td>
+<td>A function that maps states to actions (or a distribution over actions). The LLM itself IS the policy: given the tokens so far, output a probability distribution over the next token.</td>
+</tr>
+<tr>
+<td>2.19</td>
+<td><strong>Value function &amp; Q-function</strong></td>
+<td>$V^\pi(s)$ = expected cumulative reward from state $s$ following policy $\pi$. $Q^\pi(s,a)$ = expected cumulative reward after taking action $a$ in state $s$. In RLHF, the value model estimates how good the current partial generation is.</td>
+</tr>
+<tr>
+<td>2.20</td>
+<td><strong>Policy gradient (REINFORCE)</strong></td>
+<td>Update the policy to increase the probability of actions that led to high reward. $\nabla J = \mathbb{E}[\nabla \log \pi(a</td>
+</tr>
+<tr>
+<td>2.21</td>
+<td><strong>PPO (Proximal Policy Optimization)</strong></td>
+<td>Clips the policy update ratio to stay close to the old policy: $L = \min(r_t \hat{A}<em>t, \text{clip}(r_t, 1-\epsilon, 1+\epsilon) \hat{A}_t)$ where $r_t = \pi</em>\text{new}/\pi_\text{old}$. Prevents catastrophic policy collapse. This is what OpenAI used in InstructGPT and early ChatGPT.</td>
+</tr>
+<tr>
+<td>2.22</td>
+<td><strong>Reward model</strong></td>
+<td>Trained on human preference pairs: "Given prompt P, response A is better than response B." The reward model learns to score any response. This score becomes the reward signal for PPO.</td>
+</tr>
+<tr>
+<td>2.23</td>
+<td><strong>KL penalty</strong></td>
+<td>During RLHF, add a penalty $\beta \cdot D_{KL}(\pi_\text{new} | \pi_\text{ref})$ to prevent the model from drifting too far from the original SFT model. Without this, the model "reward hacks"  -  finds degenerate outputs that score high on the reward model but are actually bad.</td>
+</tr>
+<tr>
+<td>2.24</td>
+<td><strong>Reward hacking</strong></td>
+<td>The policy finds exploits in the reward model: overly verbose answers, sycophantic agreement, repetitive patterns that score well but aren't genuinely better. Mitigations: KL penalty, reward model ensembles, iterative reward model retraining.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Interview classics:</strong>
+- "Walk me through the RLHF pipeline mathematically." → SFT model = initial policy → train reward model on preferences → PPO to maximize reward - β·KL(new‖ref).
+- "Why PPO over vanilla policy gradient?" → Lower variance, stable updates via clipping.
+- "What is reward hacking?" → Model exploits reward model weaknesses. Example: excessively long, confident-sounding but empty answers.</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-3-prompt-engineering-amp-structured-interactions" data-module="module-3-prompt-engineering-amp-structured-interactions" data-mod-key="module-3">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 3: PROMPT ENGINEERING &amp; STRUCTURED INTERACTIONS</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 1 week</span>
+            <span class="badge badge-roles">🎯 All, especially GenAI Engineer and Agent Engineer</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 1 week | 🎯 Roles: All, especially GenAI Engineer and Agent Engineer</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3.1</td>
+<td><strong>System prompts</strong></td>
+<td>Set the persona, constraints, output format. This is your main control lever.</td>
+</tr>
+<tr>
+<td>3.2</td>
+<td><strong>Few-shot prompting</strong></td>
+<td>Give 2-5 input-output examples in the prompt. Dramatically improves formatting and edge cases.</td>
+</tr>
+<tr>
+<td>3.3</td>
+<td><strong>Chain-of-thought (CoT)</strong></td>
+<td>"Think step by step" or provide reasoning examples. Improves math, logic, and multi-step tasks.</td>
+</tr>
+<tr>
+<td>3.4</td>
+<td><strong>Structured output</strong></td>
+<td>Request JSON, XML, or markdown tables. Use JSON schema enforcement (OpenAI, Anthropic).</td>
+</tr>
+<tr>
+<td>3.5</td>
+<td><strong>Prompt chaining</strong></td>
+<td>Break complex tasks into smaller sequential LLM calls, each with a focused prompt. More reliable than one giant prompt.</td>
+</tr>
+<tr>
+<td>3.6</td>
+<td><strong>Self-consistency</strong></td>
+<td>Run the same prompt N times, take majority vote. Reduces variance on reasoning tasks.</td>
+</tr>
+<tr>
+<td>3.7</td>
+<td><strong>Prompt injection &amp; jailbreaking</strong></td>
+<td>Adversarial inputs that override the system prompt. Defenses: input sanitization, output validation, separate privileged/unprivileged context.</td>
+</tr>
+<tr>
+<td>3.8</td>
+<td><strong>Prompt versioning</strong></td>
+<td>Track prompts in git. Regression-test prompt changes against golden evaluation sets.</td>
+</tr>
+<tr>
+<td>3.9</td>
+<td><strong>Structured generation libraries</strong></td>
+<td><strong>Instructor</strong> (Pydantic-validated outputs from any LLM), <strong>Outlines</strong> (grammar-constrained sampling at logit level), <strong>BAML</strong> (type-safe LLM function definitions), <strong>Guidance</strong> (interleaved generation + logic), <strong>Pydantic-AI</strong> (agent framework with typed tool I/O). Use these for zero-hallucination structured output.</td>
+</tr>
+<tr>
+<td>3.10</td>
+<td><strong>Constrained decoding deep-dive</strong></td>
+<td>Grammar-based sampling: define a GBNF/EBNF grammar → only tokens valid under the grammar get non-zero logit probability. Used in llama.cpp, Outlines, SGLang. Guarantees syntactically valid JSON/SQL/code every time.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Build:</strong> A prompt that classifies support tickets into 15 categories with 90%+ accuracy using few-shot examples and structured JSON output.</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-4-embeddings-amp-vector-databases" data-module="module-4-embeddings-amp-vector-databases" data-mod-key="module-4">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 4: EMBEDDINGS &amp; VECTOR DATABASES</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 1 week</span>
+            <span class="badge badge-roles">🎯 GenAI Engineer, Agent Engineer, Data Engineer</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 1 week | 🎯 Roles: GenAI Engineer, Agent Engineer, Data Engineer</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4.1</td>
+<td><strong>What are embeddings</strong></td>
+<td>Dense vector representations of text/images/code that capture semantic meaning. Similar items have high cosine similarity.</td>
+</tr>
+<tr>
+<td>4.2</td>
+<td><strong>Classical embeddings (pre-transformer)</strong></td>
+<td><strong>Word2Vec</strong> (Skip-gram &amp; CBOW): predict context words from a center word or vice versa. <strong>GloVe</strong>: factorize the word co-occurrence matrix. <strong>FastText</strong>: subword n-grams, handles unseen words. These are word-level  -  one vector per word. Famous demo: king - man + woman ≈ queen. Know these for interviews as the historical foundation.</td>
+</tr>
+<tr>
+<td>4.3</td>
+<td><strong>Modern embedding models</strong></td>
+<td>OpenAI <code>text-embedding-3</code>, Cohere Embed, Google Gecko, open-source: <code>bge</code>, <code>e5</code>, <code>gte</code>, <code>nomic-embed</code>. These are Transformer-based and produce one vector per sentence/chunk. Trained with contrastive learning on (query, relevant passage) pairs.</td>
+</tr>
+<tr>
+<td>4.3</td>
+<td><strong>Sentence vs. token embeddings</strong></td>
+<td>Sentence embeddings (one vector per chunk) for retrieval. Token embeddings (one vector per token) for fine-grained tasks.</td>
+</tr>
+<tr>
+<td>4.4</td>
+<td><strong>Similarity metrics</strong></td>
+<td>Cosine similarity (most common, normalized), dot product, Euclidean distance.</td>
+</tr>
+<tr>
+<td>4.5</td>
+<td><strong>Vector databases</strong></td>
+<td><strong>Pinecone</strong>, <strong>Weaviate</strong>, <strong>Qdrant</strong>, <strong>Milvus</strong>, <strong>ChromaDB</strong>, <strong>pgvector</strong> (Postgres), <strong>Amazon OpenSearch</strong>.</td>
+</tr>
+<tr>
+<td>4.6</td>
+<td><strong>ANN search algorithms</strong></td>
+<td>HNSW (Hierarchical Navigable Small World): best recall-speed tradeoff. IVF (Inverted File Index): for very large scale. Product Quantization: compress vectors.</td>
+</tr>
+<tr>
+<td>4.7</td>
+<td><strong>Metadata filtering</strong></td>
+<td>Pre-filter by metadata (tenant, date, category) then vector search. Critical for multi-tenant RAG.</td>
+</tr>
+<tr>
+<td>4.8</td>
+<td><strong>Hybrid search</strong></td>
+<td>Combine sparse (BM25 keyword match) + dense (embedding similarity) with Reciprocal Rank Fusion (RRF). Best of both worlds.</td>
+</tr>
+<tr>
+<td>4.9</td>
+<td><strong>Re-indexing strategies</strong></td>
+<td>When to re-index: model upgrade, chunking change, schema change. Dual-index strategy: keep old index live while building new one, then atomic swap. Zero-downtime re-indexing.</td>
+</tr>
+<tr>
+<td>4.10</td>
+<td><strong>Namespace/tenant isolation at scale</strong></td>
+<td>Pinecone namespaces, Weaviate tenants, Qdrant collections. Hard isolation (separate index per tenant) vs. soft isolation (metadata filter). Cost vs. security trade-off.</td>
+</tr>
+<tr>
+<td>4.11</td>
+<td><strong>Real-time vs. batch indexing</strong></td>
+<td>Real-time: document ingested → indexed in seconds (Kafka → embedding service → vector DB upsert). Batch: nightly ETL. Trade-off: freshness vs. cost. Hybrid: batch for bulk + real-time for new documents.</td>
+</tr>
+<tr>
+<td>4.12</td>
+<td><strong>Search quality tuning</strong></td>
+<td>ef_construction / ef_search (HNSW) controls recall-speed tradeoff. nprobe (IVF). Product Quantization compression ratio. Benchmark with your own data  -  defaults rarely optimal.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Interview classic:</strong> "When would BM25 beat dense embeddings?" → Exact matches: product SKUs, error codes, acronyms, rare proper nouns. That's why hybrid search wins.</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-5-rag-retrieval-augmented-generation" data-module="module-5-rag-retrieval-augmented-generation" data-mod-key="module-5">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 5: RAG (RETRIEVAL-AUGMENTED GENERATION)</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 2 weeks</span>
+            <span class="badge badge-roles">🎯 GenAI Engineer, Agent Engineer, Data Engineer, Solutions Architect</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 2 weeks | 🎯 Roles: GenAI Engineer, Agent Engineer, Data Engineer, Solutions Architect</strong></p>
+<h3>5A: Core RAG pipeline</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5.1</td>
+<td><strong>Why RAG</strong></td>
+<td>Give the LLM access to private, fresh, or domain-specific knowledge without fine-tuning. Cheaper, more controllable, auditable (cited sources).</td>
+</tr>
+<tr>
+<td>5.2</td>
+<td><strong>Document ingestion</strong></td>
+<td>Parse PDFs (PyMuPDF, Unstructured), HTML, Markdown, DOCX. Extract tables and images.</td>
+</tr>
+<tr>
+<td>5.3</td>
+<td><strong>Chunking strategies</strong></td>
+<td>Fixed-size with overlap, recursive text splitting, semantic chunking (split at topic boundaries), parent-child chunks, document-aware splitting (by headers/sections).</td>
+</tr>
+<tr>
+<td>5.4</td>
+<td><strong>Chunk size trade-offs</strong></td>
+<td>Too small: loses context. Too large: dilutes relevance and wastes tokens. Typical: 256-1024 tokens with 10-20% overlap.</td>
+</tr>
+<tr>
+<td>5.5</td>
+<td><strong>Embedding &amp; indexing</strong></td>
+<td>Embed chunks → store in vector DB with metadata (source, page, date, permissions).</td>
+</tr>
+<tr>
+<td>5.6</td>
+<td><strong>Retrieval</strong></td>
+<td>Query embedding → ANN search → top-K candidates. Hybrid: BM25 + dense + RRF.</td>
+</tr>
+<tr>
+<td>5.6b</td>
+<td><strong>TF-IDF &amp; BM25 theory</strong></td>
+<td><strong>TF-IDF</strong>: term frequency × inverse document frequency. Measures how important a word is to a document relative to a corpus. <strong>BM25</strong>: the standard sparse retrieval scoring function, an improved TF-IDF with saturation (diminishing returns for repeated terms) and document length normalization. Key parameters: <code>k1</code> (term frequency saturation) and <code>b</code> (length normalization). Know the formula conceptually  -  interviewers ask "how does BM25 work?"</td>
+</tr>
+<tr>
+<td>5.7</td>
+<td><strong>Reranking</strong></td>
+<td>Take top 50 from retrieval → rerank with a cross-encoder (Cohere Rerank, <code>bge-reranker</code>, ColBERT) → take top 5. Huge quality boost.</td>
+</tr>
+<tr>
+<td>5.8</td>
+<td><strong>Generation</strong></td>
+<td>Stuff retrieved chunks into the prompt context. Instruct the LLM to answer using only the provided context and cite chunk IDs.</td>
+</tr>
+<tr>
+<td>5.9</td>
+<td><strong>Citation &amp; grounding</strong></td>
+<td>Force the model to quote source IDs. Verify citations programmatically. Reject answers that hallucinate sources.</td>
+</tr>
+</tbody>
+</table>
+<h3>5B: Advanced RAG patterns</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5.10</td>
+<td><strong>Query transformation</strong></td>
+<td>Rephrase vague queries, HyDE (hypothetical document embedding), query decomposition for multi-hop questions.</td>
+</tr>
+<tr>
+<td>5.11</td>
+<td><strong>Multi-hop / iterative RAG</strong></td>
+<td>For complex questions: retrieve → reason → retrieve again with a refined query.</td>
+</tr>
+<tr>
+<td>5.12</td>
+<td><strong>Graph RAG</strong></td>
+<td>Build a knowledge graph from documents. Use graph traversal + vector search for relationship-heavy domains.</td>
+</tr>
+<tr>
+<td>5.13</td>
+<td><strong>Contextual retrieval</strong></td>
+<td>Prepend each chunk with a summary of the full document context before embedding. Anthropic's approach: 49% fewer retrieval failures.</td>
+</tr>
+<tr>
+<td>5.14</td>
+<td><strong>Agentic RAG</strong></td>
+<td>The LLM decides when to search, what to search, and whether the retrieved context is sufficient. Falls back to "I don't know" if not.</td>
+</tr>
+<tr>
+<td>5.15</td>
+<td><strong>Multi-tenant RAG</strong></td>
+<td>Row-level security via metadata pre-filtering. User A cannot see User B's documents. Critical for enterprise.</td>
+</tr>
+<tr>
+<td>5.16</td>
+<td><strong>Multimodal RAG</strong></td>
+<td>Index images, tables, and diagrams alongside text. Use vision models to describe visual content for embedding.</td>
+</tr>
+</tbody>
+</table>
+<h3>5C: RAG evaluation</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5.17</td>
+<td><strong>Retrieval metrics</strong></td>
+<td>Recall@K, Precision@K, MRR, NDCG. "Did we find the right chunks?"</td>
+</tr>
+<tr>
+<td>5.18</td>
+<td><strong>Generation metrics</strong></td>
+<td>Faithfulness (does the answer match the context?), Answer relevance (does it answer the question?), Hallucination rate.</td>
+</tr>
+<tr>
+<td>5.19</td>
+<td><strong>Evaluation frameworks</strong></td>
+<td>RAGAS, DeepEval, LangSmith, Braintrust, custom LLM-as-judge.</td>
+</tr>
+<tr>
+<td>5.20</td>
+<td><strong>Golden evaluation set</strong></td>
+<td>Hand-label 50-200 question-answer-source triples. Regression-test every pipeline change against this set.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Build:</strong> A RAG chatbot over a company's documentation with hybrid search, reranking, citations, and a RAGAS evaluation dashboard.</p>
+<p><strong>Interview classics:</strong>
+- "Walk me through a production RAG pipeline." → Ingest → chunk → embed → index with metadata → hybrid retrieve → rerank → stuff context → generate with citations → evaluate faithfulness.
+- "Your RAG returns wrong answers. How do you debug?" → Check retrieval first (is the right chunk in top-K?). If retrieval is good but answer is wrong, it's a generation problem (prompt, model, or context window).
+- "Naive RAG vs. advanced RAG?" → Naive: embed, retrieve, generate. Advanced: query rewriting, reranking, iterative retrieval, graph-augmented, evaluation loop.</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-6-fine-tuning-llms" data-module="module-6-fine-tuning-llms" data-mod-key="module-6">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 6: FINE-TUNING LLMs</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 2 weeks</span>
+            <span class="badge badge-roles">🎯 GenAI Engineer, Applied Scientist, ML Engineer</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 2 weeks | 🎯 Roles: GenAI Engineer, Applied Scientist, ML Engineer</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6.1</td>
+<td><strong>When to fine-tune vs. when not to</strong></td>
+<td>Fine-tune for: specific output format, domain jargon, consistent style, latency (smaller fine-tuned model beats larger prompted model). Don't fine-tune for: adding knowledge (use RAG), one-off tasks (use prompting).</td>
+</tr>
+<tr>
+<td>6.2</td>
+<td><strong>Full fine-tuning</strong></td>
+<td>Update all parameters. Needs large GPU memory. Only for well-funded teams or small models.</td>
+</tr>
+<tr>
+<td>6.3</td>
+<td><strong>LoRA (Low-Rank Adaptation)</strong></td>
+<td>Freeze base weights, add small trainable rank-$r$ matrices ($A$ and $B$) to attention layers. $\Delta W = BA$, where $B \in \mathbb{R}^{d \times r}$, $A \in \mathbb{R}^{r \times d}$, $r \ll d$. Trains 0.1-1% of parameters.</td>
+</tr>
+<tr>
+<td>6.4</td>
+<td><strong>QLoRA</strong></td>
+<td>Quantize the base model to 4-bit (NF4), keep LoRA adapters in BF16. Fine-tune a 70B model on a single 48GB GPU.</td>
+</tr>
+<tr>
+<td>6.5</td>
+<td><strong>Data preparation</strong></td>
+<td>Instruction-response pairs or conversation format. Quality &gt;&gt; quantity. 1,000 high-quality examples often beats 100,000 noisy ones.</td>
+</tr>
+<tr>
+<td>6.6</td>
+<td><strong>SFT (Supervised Fine-Tuning)</strong></td>
+<td>Train on (instruction, response) pairs. Use packing (concatenate short examples to fill context window) for efficiency.</td>
+</tr>
+<tr>
+<td>6.7</td>
+<td><strong>DPO (Direct Preference Optimization)</strong></td>
+<td>Train directly on (prompt, chosen, rejected) triples. No reward model needed. The loss directly maximizes the margin between chosen and rejected.</td>
+</tr>
+<tr>
+<td>6.8</td>
+<td><strong>RLHF pipeline</strong></td>
+<td>Collect human preferences → train reward model → PPO optimization. More complex than DPO but still used for frontier models.</td>
+</tr>
+<tr>
+<td>6.9</td>
+<td><strong>Knowledge distillation</strong></td>
+<td>Train a small "student" model to mimic a large "teacher" model's outputs. Reduce latency and cost 10-50×.</td>
+</tr>
+<tr>
+<td>6.10</td>
+<td><strong>Evaluation after fine-tuning</strong></td>
+<td>Compare against the base model on a held-out test set. Check for catastrophic forgetting on general benchmarks.</td>
+</tr>
+<tr>
+<td>6.11</td>
+<td><strong>Merging adapters</strong></td>
+<td>Merge multiple LoRA adapters (e.g., one for style, one for domain) or merge adapter into base weights for serving.</td>
+</tr>
+<tr>
+<td>6.12</td>
+<td><strong>Data flywheel &amp; RLHF data pipelines</strong></td>
+<td>Production loop: deploy model → log user interactions → identify failure cases → collect human preference labels → run DPO/RLHF → redeploy improved model → repeat. This flywheel is the real moat.</td>
+</tr>
+<tr>
+<td>6.13</td>
+<td><strong>Annotation pipelines</strong></td>
+<td>Tools: Scale AI, Prolific, Labelbox, Argilla (open-source). Critical: annotator guidelines, inter-annotator agreement (Cohen's κ), quality control sampling, adversarial annotation to find edge cases.</td>
+</tr>
+<tr>
+<td>6.14</td>
+<td><strong>Synthetic data generation</strong></td>
+<td>Use a stronger model (GPT-4o, Claude) to generate training data for a smaller model. Techniques: self-instruct, evol-instruct (progressively harder variants), backtranslation, rejection sampling (generate N responses, keep the best). Used in Alpaca, Orca, Phi series. Quality filter is critical.</td>
+</tr>
+<tr>
+<td>6.15</td>
+<td><strong>Prompt-tuning / soft prompts</strong></td>
+<td>Instead of updating weights, learn a small set of continuous embedding vectors (soft tokens) prepended to the input. No change to the base model. Very lightweight but less flexible than LoRA. Prefix-tuning and p-tuning are variants.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Build:</strong> Fine-tune Llama 3.1 8B (or Qwen 3 8B) with QLoRA on a custom instruction dataset. Compare against the base model. Measure quality and cost.</p>
+<p><strong>Interview classics:</strong>
+- "Explain LoRA mathematically." → Instead of updating $W$, learn $\Delta W = BA$ where $B \in \mathbb{R}^{d \times r}$, $A \in \mathbb{R}^{r \times d}$, rank $r \in [4, 64]$. At inference, merge: $W' = W + BA$. Zero additional latency.
+- "RAG vs. fine-tuning: when to use which?" → RAG: fresh/changing knowledge, auditability, no training cost. Fine-tune: consistent style, format, speed, domain language, reducing model size.</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-7-llm-serving-optimization-amp-cost-control" data-module="module-7-llm-serving-optimization-amp-cost-control" data-mod-key="module-7">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 7: LLM SERVING, OPTIMIZATION &amp; COST CONTROL</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 1.5 weeks</span>
+            <span class="badge badge-roles">🎯 ML Engineer/MLOps, Solutions Architect, Data Engineer</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 1.5 weeks | 🎯 Roles: ML Engineer/MLOps, Solutions Architect, Data Engineer</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7.1</td>
+<td><strong>Inference economics</strong></td>
+<td>Cost = input tokens + output tokens. Output tokens cost 3-5× more because they're generated sequentially (autoregressive).</td>
+</tr>
+<tr>
+<td>7.2</td>
+<td><strong>Quantization</strong></td>
+<td>Reduce weight precision: FP16 → INT8 → INT4 (GPTQ, AWQ, GGUF). Cuts memory and cost by 2-4× with minimal quality loss.</td>
+</tr>
+<tr>
+<td>7.3</td>
+<td><strong>KV cache management</strong></td>
+<td>KV cache grows linearly with sequence length × batch size. PagedAttention (vLLM) manages KV cache like virtual memory pages.</td>
+</tr>
+<tr>
+<td>7.4</td>
+<td><strong>Serving frameworks</strong></td>
+<td><strong>vLLM</strong> (most popular open-source, PagedAttention), <strong>TGI</strong> (HuggingFace), <strong>TensorRT-LLM</strong> (Nvidia), <strong>SGLang</strong>, <strong>Ollama</strong> (local).</td>
+</tr>
+<tr>
+<td>7.5</td>
+<td><strong>Batching strategies</strong></td>
+<td>Continuous/dynamic batching: new requests join a running batch without waiting. Increases throughput 5-10×.</td>
+</tr>
+<tr>
+<td>7.6</td>
+<td><strong>Speculative decoding</strong></td>
+<td>Small draft model generates K tokens, large model verifies in parallel. Speeds up inference 2-3× without quality loss.</td>
+</tr>
+<tr>
+<td>7.7</td>
+<td><strong>Prompt caching</strong></td>
+<td>Cache the KV states of common prompt prefixes (system prompts). Saves compute on repeated prefixes.</td>
+</tr>
+<tr>
+<td>7.8</td>
+<td><strong>Model routing</strong></td>
+<td>Route simple queries to a small/cheap model, hard queries to a large/expensive model. Classifier or LLM-based router. Cuts cost 50-70%.</td>
+</tr>
+<tr>
+<td>7.9</td>
+<td><strong>Caching responses</strong></td>
+<td>Semantic cache: if a new query is similar to a cached query, return the cached response. Embed query → vector similarity → threshold.</td>
+</tr>
+<tr>
+<td>7.10</td>
+<td><strong>Latency optimization</strong></td>
+<td>Streaming (server-sent events for token-by-token), async API calls, connection pooling, edge deployment.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Interview classic:</strong> "How would you reduce LLM serving costs by 5×?" → Model routing (small model for easy queries) + prompt caching + semantic response caching + INT4 quantization + batching.</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-8-tool-use-amp-function-calling" data-module="module-8-tool-use-amp-function-calling" data-mod-key="module-8">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 8: TOOL USE &amp; FUNCTION CALLING</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 1 week</span>
+            <span class="badge badge-roles">🎯 Agent Engineer, GenAI Engineer, Data Engineer</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 1 week | 🎯 Roles: Agent Engineer, GenAI Engineer, Data Engineer</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8.1</td>
+<td><strong>What is function calling</strong></td>
+<td>The model outputs a structured JSON object specifying which function to call and with what arguments. You execute it, return the result, and the model continues.</td>
+</tr>
+<tr>
+<td>8.2</td>
+<td><strong>Tool definition schema</strong></td>
+<td>Define tools with name, description, and parameter JSON schema. Good descriptions are critical  -  the model reads them to decide which tool to use.</td>
+</tr>
+<tr>
+<td>8.3</td>
+<td><strong>Parallel tool calls</strong></td>
+<td>Modern models can call multiple tools in a single turn if they're independent.</td>
+</tr>
+<tr>
+<td>8.4</td>
+<td><strong>Error handling</strong></td>
+<td>Return tool errors to the model so it can retry or try an alternative approach. Don't crash silently.</td>
+</tr>
+<tr>
+<td>8.5</td>
+<td><strong>MCP (Model Context Protocol)</strong></td>
+<td>Open standard (by Anthropic, adopted broadly) for exposing tools and data sources to LLMs. Client-server architecture: any MCP client can connect to any MCP server. Standardizes tool discovery, invocation, and security.</td>
+</tr>
+<tr>
+<td>8.6</td>
+<td><strong>Tool safety</strong></td>
+<td>Validate arguments before execution. Sandbox code execution. Rate-limit destructive operations. Require human approval for high-risk actions.</td>
+</tr>
+<tr>
+<td>8.7</td>
+<td><strong>Common tool types</strong></td>
+<td>Code interpreter, web search, SQL query, API call, file read/write, calculator, image generation, browser automation.</td>
+</tr>
+<tr>
+<td>8.8</td>
+<td><strong>A2A (Agent-to-Agent) protocol</strong></td>
+<td>Google's open protocol (2025) for agent-to-agent communication. Complements MCP: <strong>MCP = agent ↔ tool</strong> (how agents use tools), <strong>A2A = agent ↔ agent</strong> (how agents discover, delegate to, and get status from other agents). Key concepts: <strong>Agent Cards</strong> (JSON metadata describing an agent's capabilities  -  like a business card), <strong>Task lifecycle</strong> (submitted → working → completed/failed), <strong>Streaming</strong> (partial results via SSE). Enterprise use: agents from different vendors/teams interoperating without hardcoded integrations.</td>
+</tr>
+<tr>
+<td>8.9</td>
+<td><strong>MCP vs. A2A: when to use which</strong></td>
+<td>MCP: expose a database, API, or file system as tools for an agent. A2A: let Agent X delegate a subtask to Agent Y (which may be built by a different team, in a different language, on a different platform). In practice, a multi-agent system uses both: A2A for inter-agent delegation, MCP for each agent's tool access.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Build:</strong> An LLM assistant that can query a SQLite database, read CSV files, and plot charts  -  all via function calling with proper error handling.</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-9-ai-agents-architecture-amp-patterns" data-module="module-9-ai-agents-architecture-amp-patterns" data-mod-key="module-9">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 9: AI AGENTS  -  ARCHITECTURE &amp; PATTERNS</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 2.5 weeks</span>
+            <span class="badge badge-roles">🎯 Agent Engineer, GenAI Engineer, Solutions Architect</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 2.5 weeks | 🎯 Roles: Agent Engineer, GenAI Engineer, Solutions Architect</strong></p>
+<h3>9A: Agent fundamentals</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9.1</td>
+<td><strong>What is an agent</strong></td>
+<td>LLM + tools + memory + a reasoning loop. The model decides what to do next, calls tools, observes results, and repeats until the task is done.</td>
+</tr>
+<tr>
+<td>9.2</td>
+<td><strong>Agent vs. workflow</strong></td>
+<td><strong>Workflow:</strong> fixed sequence of LLM calls (deterministic). <strong>Agent:</strong> model-driven control flow (dynamic). Use workflows when the steps are predictable. Use agents when they aren't.</td>
+</tr>
+<tr>
+<td>9.3</td>
+<td><strong>ReAct pattern</strong></td>
+<td>Reason → Act → Observe → Reason → ... The model thinks about what to do, takes an action (tool call), reads the result, and decides the next step. Most common agent pattern.</td>
+</tr>
+<tr>
+<td>9.4</td>
+<td><strong>Plan-and-execute</strong></td>
+<td>First, create a full plan (list of steps). Then, execute each step. Re-plan if something fails. Better for complex multi-step tasks.</td>
+</tr>
+<tr>
+<td>9.5</td>
+<td><strong>Reflection / self-critique</strong></td>
+<td>After generating an answer, the agent critiques its own output and improves it. Can be a separate LLM call or the same model re-evaluating.</td>
+</tr>
+</tbody>
+</table>
+<h3>9B: Agent memory</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9.6</td>
+<td><strong>Short-term memory</strong></td>
+<td>The conversation context window. Limited by token count.</td>
+</tr>
+<tr>
+<td>9.7</td>
+<td><strong>Conversation summarization</strong></td>
+<td>When context gets too long, summarize older turns and keep only the summary + recent messages.</td>
+</tr>
+<tr>
+<td>9.8</td>
+<td><strong>Long-term memory</strong></td>
+<td>Store facts, preferences, and past interactions in a vector store or structured database. Retrieve relevant memories per query.</td>
+</tr>
+<tr>
+<td>9.9</td>
+<td><strong>Working memory / scratchpad</strong></td>
+<td>A scratchpad the agent uses during multi-step reasoning. JSON or key-value state that persists across tool calls within one task.</td>
+</tr>
+</tbody>
+</table>
+<h3>9C: Multi-agent systems</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9.10</td>
+<td><strong>Why multi-agent</strong></td>
+<td>Complex tasks benefit from specialized agents (researcher, coder, reviewer, executor) coordinated by an orchestrator.</td>
+</tr>
+<tr>
+<td>9.11</td>
+<td><strong>Patterns</strong></td>
+<td><strong>Supervisor:</strong> one agent delegates to specialists. <strong>Peer-to-peer:</strong> agents message each other. <strong>Hierarchical:</strong> nested supervisors. <strong>Swarm:</strong> dynamic hand-offs.</td>
+</tr>
+<tr>
+<td>9.12</td>
+<td><strong>Agent communication</strong></td>
+<td>Structured messages (JSON), shared state, tool handoff, event-driven.</td>
+</tr>
+<tr>
+<td>9.13</td>
+<td><strong>Human-in-the-loop</strong></td>
+<td>Agent pauses and asks for approval before risky actions (delete, send, spend money). Essential for production.</td>
+</tr>
+</tbody>
+</table>
+<h3>9D: Agent frameworks</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9.14</td>
+<td><strong>LangChain</strong></td>
+<td>Popular Python/JS library for chains, tools, retrievers. Mature ecosystem, many integrations.</td>
+</tr>
+<tr>
+<td>9.15</td>
+<td><strong>LangGraph</strong></td>
+<td>Graph-based agent orchestration on top of LangChain. Define agent logic as a state machine with nodes and edges. Better for complex, stateful agents.</td>
+</tr>
+<tr>
+<td>9.16</td>
+<td><strong>LlamaIndex</strong></td>
+<td>Data framework focused on RAG and data agents. Strong for connecting LLMs to data sources.</td>
+</tr>
+<tr>
+<td>9.17</td>
+<td><strong>CrewAI</strong></td>
+<td>Multi-agent framework with role-based agents and task delegation.</td>
+</tr>
+<tr>
+<td>9.18</td>
+<td><strong>OpenAI Agents SDK</strong></td>
+<td>OpenAI's official agent framework: agents, handoffs, guardrails, tracing.</td>
+</tr>
+<tr>
+<td>9.19</td>
+<td><strong>AWS Strands Agents</strong></td>
+<td>AWS open-source agent SDK. Model-first philosophy: give the LLM tools and let it plan. Used internally for Amazon Q.</td>
+</tr>
+<tr>
+<td>9.20</td>
+<td><strong>AutoGen / AG2</strong></td>
+<td>Microsoft's multi-agent conversation framework.</td>
+</tr>
+<tr>
+<td>9.21</td>
+<td><strong>Google ADK</strong></td>
+<td>Google's Agent Development Kit for building agents on Gemini and Vertex AI.</td>
+</tr>
+</tbody>
+</table>
+<h3>9E: Agentic Coding Assistants</h3>
+<div class="callout alert-note"><div class="callout-title">ℹ️ NOTE</div><p>This is its own interview domain in 2025-2026. Companies like Amazon (Q Developer), GitHub (Copilot), Cursor, and Devin are building heavily here.</p></div>
+
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9.22</td>
+<td><strong>How code agents work</strong></td>
+<td>RAG over a codebase (code embeddings + AST chunking) + code execution tool + file editing tool + test runner tool. ReAct loop: read file → plan change → write file → run tests → fix errors.</td>
+</tr>
+<tr>
+<td>9.23</td>
+<td><strong>Code embeddings &amp; chunking</strong></td>
+<td>Code-specific models (CodeBERT, UnixCoder, <code>voyage-code-3</code>). Chunk by function/class boundaries (AST-aware splitting), not character count. Preserve imports and class context.</td>
+</tr>
+<tr>
+<td>9.24</td>
+<td><strong>Code execution sandboxing</strong></td>
+<td>Run generated code in isolated containers (Docker, Firecracker microVMs, E2B). Timeout limits, memory limits, network restrictions. Never run untrusted code on the host.</td>
+</tr>
+<tr>
+<td>9.25</td>
+<td><strong>Workspace / file editing agents</strong></td>
+<td>Agent maintains a file-system context: knows what files exist, reads relevant ones, makes targeted edits. Tools: read_file, write_file, search_files, run_command.</td>
+</tr>
+<tr>
+<td>9.26</td>
+<td><strong>Test-generation agents</strong></td>
+<td>Given a function, agent writes unit tests, runs them, and iterates until they pass. Dramatically improves coverage.</td>
+</tr>
+<tr>
+<td>9.27</td>
+<td><strong>Code review agents</strong></td>
+<td>Agent reads a PR diff, checks for bugs, style issues, security vulnerabilities, and performance problems. Comments on specific lines. Can auto-fix simple issues.</td>
+</tr>
+<tr>
+<td>9.28</td>
+<td><strong>Computer-use agents</strong></td>
+<td>The model sees a screenshot of a desktop/browser, decides what to click/type, executes the action, sees the new screenshot, and repeats. Anthropic's Computer Use, OpenAI Operator, Google Mariner. Key challenge: GUI grounding  -  mapping natural language to specific pixel coordinates or UI elements.</td>
+</tr>
+<tr>
+<td>9.29</td>
+<td><strong>Browser automation agents</strong></td>
+<td>LLM + Playwright/Puppeteer. Agent reads the DOM or screenshot, decides which element to click/fill/navigate, executes via browser automation API. More structured than raw computer-use (can use CSS selectors, ARIA labels). Tools: Browser-Use, LaVague, AgentQL.</td>
+</tr>
+<tr>
+<td>9.30</td>
+<td><strong>Autonomous research agents</strong></td>
+<td>Deep Research (Google, OpenAI): given a question, the agent plans searches, reads dozens of web pages, synthesizes findings, and writes a comprehensive report  -  all autonomously over minutes. Architecture: plan → parallel web search → read &amp; extract → synthesize → critique → refine.</td>
+</tr>
+</tbody>
+</table>
+<h3>9F: Agent evaluation &amp; debugging</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9.31</td>
+<td><strong>Tracing &amp; observability</strong></td>
+<td>Log every LLM call, tool call, and decision. Tools: LangSmith, Arize Phoenix, Braintrust, OpenTelemetry.</td>
+</tr>
+<tr>
+<td>9.32</td>
+<td><strong>Evaluating agents</strong></td>
+<td>Task success rate, number of steps, cost per task, tool call accuracy, hallucination rate, error recovery rate.</td>
+</tr>
+<tr>
+<td>9.33</td>
+<td><strong>Evaluating multi-agent coordination</strong></td>
+<td>Inter-agent message quality, hand-off accuracy, deadlock/infinite-delegation detection, consensus correctness in peer-to-peer patterns.</td>
+</tr>
+<tr>
+<td>9.34</td>
+<td><strong>Failure modes</strong></td>
+<td>Infinite loops, wrong tool selection, hallucinated tool arguments, context window overflow, cascading errors.</td>
+</tr>
+<tr>
+<td>9.35</td>
+<td><strong>Testing</strong></td>
+<td>Golden test suites with expected tool call sequences. Regression tests for prompt and tool changes.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Build:</strong> A data analysis agent using LangGraph or Strands that can: (1) query a database, (2) create charts, (3) write and run Python code, (4) explain findings. Include tracing and error handling.</p>
+<p><strong>Interview classics:</strong>
+- "Describe the ReAct loop." → Thought (reason about what to do) → Action (call a tool) → Observation (read result) → repeat until done.
+- "Agent vs. workflow: when to use each?" → Workflow for predictable steps (summarize → translate → format). Agent for open-ended tasks where the path depends on intermediate results.
+- "How do you prevent an agent from going into an infinite loop?" → Max step limit, budget limit, repeated-action detection, timeout.</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-10-agents-in-data-engineering-amp-aws" data-module="module-10-agents-in-data-engineering-amp-aws" data-mod-key="module-10">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 10: AGENTS IN DATA ENGINEERING &amp; AWS</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 2 weeks</span>
+            <span class="badge badge-roles">🎯 Data Engineer, Agent Engineer, Solutions Architect</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 2 weeks | 🎯 Roles: Data Engineer, Agent Engineer, Solutions Architect</strong></p>
+<h3>10A: The agentic data engineering stack on AWS</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10.1</td>
+<td><strong>Amazon Bedrock</strong></td>
+<td>Managed service to access frontier LLMs (Claude, Llama, Mistral, Titan, Cohere). No infrastructure. Pay-per-token.</td>
+</tr>
+<tr>
+<td>10.2</td>
+<td><strong>Bedrock Knowledge Bases</strong></td>
+<td>Managed RAG: you point to S3 documents, Bedrock handles chunking, embedding, indexing (OpenSearch Serverless or Pinecone), and retrieval.</td>
+</tr>
+<tr>
+<td>10.3</td>
+<td><strong>Bedrock AgentCore</strong></td>
+<td>Managed serverless runtime for agents. Handles: isolated microVM execution, persistent memory, IAM/OAuth identity, observability, tool gateway.</td>
+</tr>
+<tr>
+<td>10.4</td>
+<td><strong>Strands Agents</strong></td>
+<td>Open-source SDK for building agents. Model-first: give tools + system prompt, let the model plan. Used internally by AWS for Amazon Q Developer.</td>
+</tr>
+<tr>
+<td>10.5</td>
+<td><strong>MCP on AWS</strong></td>
+<td>MCP servers expose AWS data services (Redshift, Glue, Athena, S3) as standardized tools that any agent framework can connect to.</td>
+</tr>
+<tr>
+<td>10.6</td>
+<td><strong>Amazon Q Developer</strong></td>
+<td>AWS's AI coding and operations assistant. Built on the same agent stack. Can transform code, debug, explain infrastructure.</td>
+</tr>
+<tr>
+<td>10.7</td>
+<td><strong>Amazon Q Business</strong></td>
+<td>Enterprise RAG + agent for internal knowledge (connects to S3, SharePoint, Salesforce, Jira, Confluence).</td>
+</tr>
+</tbody>
+</table>
+<h3>10B: Agent use cases in data engineering</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Use case</th>
+<th>How it works</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10.8</td>
+<td><strong>Text-to-SQL</strong></td>
+<td>User asks a question in English → agent generates SQL → executes against Redshift/Athena → returns formatted answer. Accuracy improves a lot with schema descriptions, a semantic layer, and few-shot examples.</td>
+</tr>
+<tr>
+<td>10.9</td>
+<td><strong>Pipeline self-healing</strong></td>
+<td>Glue or Airflow job fails → agent reads CloudWatch/Airflow logs → diagnoses the root cause (schema change, null spike, timeout) → proposes or applies fix → notifies the team.</td>
+</tr>
+<tr>
+<td>10.10</td>
+<td><strong>Data quality triage</strong></td>
+<td>Agent monitors Great Expectations or Soda checks → when a check fails, investigates the data, compares against historical patterns, and writes a summary with remediation options.</td>
+</tr>
+<tr>
+<td>10.11</td>
+<td><strong>Code generation &amp; review</strong></td>
+<td>Agent drafts PySpark transformations, dbt models, or SQL migrations → human reviews → agent applies.</td>
+</tr>
+<tr>
+<td>10.12</td>
+<td><strong>Auto-documentation &amp; lineage</strong></td>
+<td>Agent reads table schemas, sample data, and transformation code → generates human-readable documentation and lineage graphs.</td>
+</tr>
+<tr>
+<td>10.13</td>
+<td><strong>Cost optimization</strong></td>
+<td>Agent queries CloudWatch cost metrics, identifies expensive Glue jobs or Redshift queries, and suggests partitioning, file format changes (Parquet → Iceberg), or cluster resizing.</td>
+</tr>
+<tr>
+<td>10.14</td>
+<td><strong>Semantic layer / metrics store</strong></td>
+<td>Instead of raw SQL, agent queries a governed semantic layer (AtScale, dbt metrics, Cube) that enforces consistent business definitions.</td>
+</tr>
+</tbody>
+</table>
+<h3>10C: Security &amp; governance for data agents</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10.15</td>
+<td><strong>Least-privilege IAM</strong></td>
+<td>Agent assumes a role with only the permissions it needs. Read-only by default. Separate roles for read vs. write operations.</td>
+</tr>
+<tr>
+<td>10.16</td>
+<td><strong>Cross-account access</strong></td>
+<td>Agent in Account A uses <code>STS AssumeRole</code> to query data in Account B. Lake Formation fine-grained access controls.</td>
+</tr>
+<tr>
+<td>10.17</td>
+<td><strong>Human approval gates</strong></td>
+<td>Destructive actions (DELETE, TRUNCATE, ALTER, backfill) require explicit human confirmation before execution.</td>
+</tr>
+<tr>
+<td>10.18</td>
+<td><strong>Audit logging</strong></td>
+<td>Every tool call, query, and decision is logged (CloudTrail, custom structured logs) for compliance and debugging.</td>
+</tr>
+<tr>
+<td>10.19</td>
+<td><strong>PII handling</strong></td>
+<td>Detect and mask PII before it enters the LLM context. Use Amazon Comprehend or regex-based detection.</td>
+</tr>
+</tbody>
+</table>
+<h3>10D: Key AWS data services to know</h3>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Role</th>
+<th>Interview angle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>S3</strong></td>
+<td>Object storage, data lake foundation</td>
+<td>Partitioning, lifecycle policies, event notifications</td>
+</tr>
+<tr>
+<td><strong>Glue</strong></td>
+<td>Managed ETL, Data Catalog, Crawlers</td>
+<td>PySpark/Python Shell jobs, schema evolution, bookmarks</td>
+</tr>
+<tr>
+<td><strong>Athena</strong></td>
+<td>Serverless SQL over S3 (Presto/Trino)</td>
+<td>Partition pruning, Iceberg tables, CTAS</td>
+</tr>
+<tr>
+<td><strong>Redshift</strong></td>
+<td>Cloud data warehouse</td>
+<td>Materialized views, distribution/sort keys, Spectrum</td>
+</tr>
+<tr>
+<td><strong>Lake Formation</strong></td>
+<td>Fine-grained access control for the data lake</td>
+<td>Column/row-level security, cross-account sharing</td>
+</tr>
+<tr>
+<td><strong>Step Functions</strong></td>
+<td>Serverless workflow orchestration</td>
+<td>State machines for ETL pipelines, error handling</td>
+</tr>
+<tr>
+<td><strong>MWAA</strong></td>
+<td>Managed Apache Airflow</td>
+<td>DAGs, task dependencies, sensor patterns</td>
+</tr>
+<tr>
+<td><strong>EventBridge</strong></td>
+<td>Event bus for event-driven architectures</td>
+<td>Rules, scheduling, cross-service triggers</td>
+</tr>
+<tr>
+<td><strong>Kinesis / MSK</strong></td>
+<td>Real-time streaming (Kinesis native / Kafka managed)</td>
+<td>Shards, consumer groups, exactly-once semantics</td>
+</tr>
+<tr>
+<td><strong>DynamoDB</strong></td>
+<td>NoSQL key-value / document store</td>
+<td>Partition key design, GSI/LSI, streams</td>
+</tr>
+<tr>
+<td><strong>OpenSearch</strong></td>
+<td>Search and analytics (Elasticsearch compatible)</td>
+<td>Vector search for RAG, log analytics</td>
+</tr>
+<tr>
+<td><strong>SageMaker</strong></td>
+<td>End-to-end ML platform</td>
+<td>Training, endpoints, pipelines, model registry</td>
+</tr>
+<tr>
+<td><strong>CloudWatch</strong></td>
+<td>Monitoring, logs, alarms</td>
+<td>Log Insights queries, custom metrics, dashboards</td>
+</tr>
+<tr>
+<td><strong>IAM</strong></td>
+<td>Identity and access management</td>
+<td>Policies, roles, trust relationships, STS</td>
+</tr>
+</tbody>
+</table>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-11-llm-security-safety-amp-guardrails" data-module="module-11-llm-security-safety-amp-guardrails" data-mod-key="module-11">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 11: LLM SECURITY, SAFETY &amp; GUARDRAILS</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 1 week</span>
+            <span class="badge badge-roles">🎯 All</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 1 week | 🎯 Roles: All</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11.1</td>
+<td><strong>Prompt injection</strong></td>
+<td>Attacker inserts instructions that override the system prompt. Direct injection (user input) vs. indirect injection (malicious content in retrieved documents).</td>
+</tr>
+<tr>
+<td>11.2</td>
+<td><strong>Defense layers</strong></td>
+<td>Input sanitization, instruction hierarchy (system &gt; user), output validation, separate privileged/unprivileged context windows, content moderation API.</td>
+</tr>
+<tr>
+<td>11.3</td>
+<td><strong>Data leakage</strong></td>
+<td>LLM accidentally reveals training data, PII, or confidential context. Mitigations: PII detection/masking, context scope limits.</td>
+</tr>
+<tr>
+<td>11.4</td>
+<td><strong>Hallucination</strong></td>
+<td>Model generates confident but wrong information. Mitigations: RAG grounding, citations, confidence thresholds, fact-checking chains.</td>
+</tr>
+<tr>
+<td>11.5</td>
+<td><strong>Amazon Bedrock Guardrails</strong></td>
+<td>Managed service: content filters (hate, violence, PII), topic denial, word filters, contextual grounding checks. Applied as input/output gates.</td>
+</tr>
+<tr>
+<td>11.6</td>
+<td><strong>NeMo Guardrails (Nvidia)</strong></td>
+<td>Open-source: define rails in a simple language (Colang) for topic control, fact-checking, and jailbreak detection.</td>
+</tr>
+<tr>
+<td>11.7</td>
+<td><strong>Constitutional AI</strong></td>
+<td>Self-critique approach: model evaluates its own output against principles and revises.</td>
+</tr>
+<tr>
+<td>11.8</td>
+<td><strong>Red-teaming</strong></td>
+<td>Systematically try to break the system with adversarial inputs. Run before every release. Automated red-teaming with another LLM.</td>
+</tr>
+</tbody>
+</table>
+<h3>11B: Responsible AI, Fairness &amp; Ethics</h3>
+<div class="callout alert-important"><div class="callout-title">⚡ IMPORTANT</div><p>Every FAANG and enterprise interview asks about fairness and responsible AI. "How would you ensure your system is fair?" needs a concrete, structured answer  -  not hand-waving.</p></div>
+
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11.9</td>
+<td><strong>Bias in LLMs</strong></td>
+<td><strong>Representational bias</strong>: stereotyping gender, race, religion in outputs. <strong>Allocational bias</strong>: model performs differently across demographic groups (e.g., worse accuracy for non-English names). Sources: training data reflects societal biases, annotation biases, under-representation of minority groups.</td>
+</tr>
+<tr>
+<td>11.10</td>
+<td><strong>Fairness metrics</strong></td>
+<td><strong>Demographic parity</strong>: equal positive prediction rates across groups. <strong>Equalized odds</strong>: equal TPR and FPR across groups. <strong>Calibration</strong>: predicted probabilities match actual outcomes per group. No single metric is universally correct  -  choice depends on the use case and stakeholder values.</td>
+</tr>
+<tr>
+<td>11.11</td>
+<td><strong>Bias detection in practice</strong></td>
+<td>Slice-based evaluation: measure model performance on demographic subgroups separately. Use diverse test sets. Probe for stereotypical associations ("The doctor... he/she" completions). Red-team for culturally sensitive topics.</td>
+</tr>
+<tr>
+<td>11.12</td>
+<td><strong>Bias mitigation</strong></td>
+<td><strong>Pre-training</strong>: curate balanced training data, filter toxic content. <strong>Fine-tuning</strong>: RLHF with diverse annotators, constitutional principles that encode fairness. <strong>Post-processing</strong>: output classifiers that detect and flag biased responses. <strong>Ongoing</strong>: continuous monitoring of production outputs by demographic slice.</td>
+</tr>
+<tr>
+<td>11.13</td>
+<td><strong>Toxicity detection &amp; mitigation</strong></td>
+<td>Content classifiers (Perspective API, OpenAI Moderation, Bedrock content filters) applied as input/output gates. Token-level toxicity scoring. Challenge: context-dependent  -  medical terms aren't toxic, slurs in quotes may be educational.</td>
+</tr>
+<tr>
+<td>11.14</td>
+<td><strong>AI regulation awareness</strong></td>
+<td><strong>EU AI Act</strong> (2024-2026): risk-based classification. High-risk AI systems require transparency, human oversight, bias testing. <strong>US Executive Orders</strong> on AI safety. <strong>NIST AI RMF</strong> (Risk Management Framework): Govern → Map → Measure → Manage. Know these exist and the key requirements, even if you don't memorize every article.</td>
+</tr>
+<tr>
+<td>11.15</td>
+<td><strong>Responsible AI frameworks</strong></td>
+<td>Google's AI Principles, Microsoft's Responsible AI Standard, Anthropic's RSP (Responsible Scaling Policy). Common themes: safety, fairness, transparency, accountability, privacy, human oversight. In interviews, reference the framework relevant to the company you're interviewing at.</td>
+</tr>
+<tr>
+<td>11.16</td>
+<td><strong>Transparency &amp; explainability</strong></td>
+<td>Users should know they're talking to AI. Provide sources/citations. Explain confidence levels. For high-stakes decisions (hiring, lending, medical), provide reasoning traces and allow human override.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Interview classics:</strong>
+- "How would you ensure your chatbot is fair across demographics?" → Diverse eval set by demographic → slice-based metrics → bias red-teaming → content moderation filters → continuous monitoring → human review pipeline for flagged outputs.
+- "What is the EU AI Act and how does it affect your system?" → Risk-based: chatbots are limited-risk (must disclose AI identity), hiring/medical tools are high-risk (need bias testing, human oversight, documentation).</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-12-llm-evaluation-amp-observability" data-module="module-12-llm-evaluation-amp-observability" data-mod-key="module-12">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 12: LLM EVALUATION &amp; OBSERVABILITY</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 1.5 weeks</span>
+            <span class="badge badge-roles">🎯 All, especially GenAI Engineer and Applied Scientist</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 1.5 weeks | 🎯 Roles: All, especially GenAI Engineer and Applied Scientist</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12.1</td>
+<td><strong>Why LLM eval is hard</strong></td>
+<td>No single metric. Output is open-ended text. Human evaluation is gold but expensive and slow.</td>
+</tr>
+<tr>
+<td>12.2</td>
+<td><strong>LLM-as-judge</strong></td>
+<td>Use a strong LLM (GPT-4, Claude) to score outputs on criteria (relevance, correctness, helpfulness, safety). Correlates well with human judgment.</td>
+</tr>
+<tr>
+<td>12.3</td>
+<td><strong>Pairwise comparison</strong></td>
+<td>Show the judge two outputs and ask which is better. More reliable than absolute scoring.</td>
+</tr>
+<tr>
+<td>12.4</td>
+<td><strong>Reference-based metrics</strong></td>
+<td>BLEU, ROUGE, BERTScore  -  compare against a reference answer. Useful for translation, summarization.</td>
+</tr>
+<tr>
+<td>12.5</td>
+<td><strong>Task-specific metrics</strong></td>
+<td>Code: pass@k (does the code pass unit tests?). Math: exact match. Classification: F1, accuracy. QA: EM, F1 overlap.</td>
+</tr>
+<tr>
+<td>12.6</td>
+<td><strong>Benchmark suites</strong></td>
+<td>MMLU (knowledge), HumanEval (code), GSM8K (math), TruthfulQA (hallucination), MT-Bench (conversation).</td>
+</tr>
+<tr>
+<td>12.7</td>
+<td><strong>Golden evaluation sets</strong></td>
+<td>Hand-curated 50-200 examples for your specific use case. Version-controlled. Every prompt or pipeline change is regression-tested against this set.</td>
+</tr>
+<tr>
+<td>12.8</td>
+<td><strong>A/B testing for LLMs</strong></td>
+<td>Randomize users between prompt/model variants. Measure task completion, user satisfaction, cost. Same principles as your ML map Section 36.</td>
+</tr>
+<tr>
+<td>12.9</td>
+<td><strong>Observability platforms</strong></td>
+<td><strong>LangSmith</strong>, <strong>Arize Phoenix</strong>, <strong>Braintrust</strong>, <strong>Weights &amp; Biases Weave</strong>, <strong>Helicone</strong>, <strong>OpenLLMetry</strong>. Track latency, cost, quality, errors per request.</td>
+</tr>
+<tr>
+<td>12.10</td>
+<td><strong>Continuous evaluation</strong></td>
+<td>Sample production traffic, auto-evaluate with LLM-as-judge, flag quality drops, trigger alerts.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-13-end-to-end-genai-system-design" data-module="module-13-end-to-end-genai-system-design" data-mod-key="module-13">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 13: END-TO-END GenAI SYSTEM DESIGN</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 2 weeks</span>
+            <span class="badge badge-roles">🎯 Solutions Architect, GenAI Engineer, ML Engineer</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 2 weeks | 🎯 Roles: Solutions Architect, GenAI Engineer, ML Engineer</strong></p>
+<h3>13A: System design patterns</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pattern</th>
+<th>When to use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13.1</td>
+<td><strong>Simple prompt + API</strong></td>
+<td>Single-turn tasks, classification, extraction. No state needed.</td>
+</tr>
+<tr>
+<td>13.2</td>
+<td><strong>Prompt chain / pipeline</strong></td>
+<td>Multi-step tasks with predictable flow: extract → validate → transform → generate.</td>
+</tr>
+<tr>
+<td>13.3</td>
+<td><strong>RAG system</strong></td>
+<td>QA over private documents, support bots, enterprise search.</td>
+</tr>
+<tr>
+<td>13.4</td>
+<td><strong>Agent system</strong></td>
+<td>Open-ended tasks requiring tool use, multi-step reasoning, dynamic control flow.</td>
+</tr>
+<tr>
+<td>13.5</td>
+<td><strong>Multi-agent system</strong></td>
+<td>Complex workflows with specialized roles (researcher, writer, reviewer, executor).</td>
+</tr>
+<tr>
+<td>13.6</td>
+<td><strong>Human-in-the-loop system</strong></td>
+<td>High-stakes domains: legal, medical, financial. Agent drafts, human approves.</td>
+</tr>
+</tbody>
+</table>
+<h3>13B: Production architecture components</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Component</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13.7</td>
+<td><strong>API gateway</strong></td>
+<td>Rate limiting, authentication, request routing, usage tracking.</td>
+</tr>
+<tr>
+<td>13.8</td>
+<td><strong>Orchestration layer</strong></td>
+<td>LangGraph, Step Functions, or custom: manages the flow between LLM calls, tool calls, and human reviews.</td>
+</tr>
+<tr>
+<td>13.9</td>
+<td><strong>Caching layer</strong></td>
+<td>Semantic cache (similar queries) + exact cache (identical queries). Redis or DynamoDB.</td>
+</tr>
+<tr>
+<td>13.10</td>
+<td><strong>Async processing</strong></td>
+<td>Long-running agent tasks: use message queues (SQS, Kafka) so the user doesn't wait. Webhook or polling for results.</td>
+</tr>
+<tr>
+<td>13.11</td>
+<td><strong>Streaming</strong></td>
+<td>Server-Sent Events (SSE) or WebSocket for token-by-token output. Better UX than waiting for full response.</td>
+</tr>
+<tr>
+<td>13.12</td>
+<td><strong>Multi-model strategy</strong></td>
+<td>Different models for different tasks: small/fast for routing and classification, large/smart for generation and reasoning.</td>
+</tr>
+<tr>
+<td>13.13</td>
+<td><strong>Fallback &amp; retry</strong></td>
+<td>If primary model is down or returns garbage, retry or fall back to a different model/provider.</td>
+</tr>
+<tr>
+<td>13.14</td>
+<td><strong>Cost monitoring</strong></td>
+<td>Track tokens per user, per feature, per day. Set budgets and alerts.</td>
+</tr>
+</tbody>
+</table>
+<h3>13C: Interview system design questions</h3>
+<p>Practice these end-to-end:
+1. "Design a customer support chatbot for an e-commerce company."
+2. "Design a code review agent that integrates with GitHub."
+3. "Design a text-to-SQL system for a data warehouse with 500 tables."
+4. "Design a document processing pipeline that extracts structured data from invoices."
+5. "Design a multi-tenant enterprise RAG system with access controls."</p>
+<p><strong>Framework for answering:</strong>
+1. Clarify requirements: latency, scale, accuracy, cost budget, security.
+2. Choose the simplest pattern that works (prompt → chain → RAG → agent).
+3. Draw the architecture: user → gateway → orchestration → model → tools → storage.
+4. Discuss trade-offs: cost vs. quality, latency vs. accuracy, build vs. buy.
+5. Address evaluation, monitoring, and failure handling.</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-14-hands-on-projects-build-your-portfolio" data-module="module-14-hands-on-projects-build-your-portfolio" data-mod-key="module-14">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 14: HANDS-ON PROJECTS (BUILD YOUR PORTFOLIO)</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 3-4 weeks</span>
+            <span class="badge badge-roles">🎯 All</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 3-4 weeks | 🎯 Roles: All</strong></p>
+<h3>Tier 1: Foundation projects (do all three)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Project</th>
+<th>Skills demonstrated</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td><strong>Production RAG chatbot</strong></td>
+<td>Chunking, hybrid search, reranking, citations, RAGAS evaluation, Streamlit/Gradio UI.</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><strong>Data analysis agent</strong></td>
+<td>Tool calling, text-to-SQL, code execution, chart generation, error handling, tracing.</td>
+</tr>
+<tr>
+<td>P3</td>
+<td><strong>Fine-tuned domain model</strong></td>
+<td>QLoRA on Llama/Qwen, dataset curation, evaluation, comparison against base model, serving with vLLM.</td>
+</tr>
+</tbody>
+</table>
+<h3>Tier 2: Role-specific projects (pick 2 based on target role)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Project</th>
+<th>Target roles</th>
+<th>Skills demonstrated</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P4</td>
+<td><strong>Multi-agent research assistant</strong></td>
+<td>Agent Engineer</td>
+<td>Multi-agent orchestration, web search, summarization, source synthesis.</td>
+</tr>
+<tr>
+<td>P5</td>
+<td><strong>Self-healing data pipeline</strong></td>
+<td>Data Engineer</td>
+<td>Reads Airflow/Glue logs, diagnoses failures, proposes fixes, MCP integration.</td>
+</tr>
+<tr>
+<td>P6</td>
+<td><strong>LLM evaluation harness</strong></td>
+<td>Applied Scientist</td>
+<td>LLM-as-judge, custom metrics, regression testing, prompt A/B testing dashboard.</td>
+</tr>
+<tr>
+<td>P7</td>
+<td><strong>Enterprise RAG with access control</strong></td>
+<td>Solutions Architect</td>
+<td>Multi-tenant, metadata filtering, audit logging, cost tracking, Bedrock deployment.</td>
+</tr>
+<tr>
+<td>P8</td>
+<td><strong>Model serving optimizer</strong></td>
+<td>ML Engineer</td>
+<td>vLLM deployment, quantization comparison, batching, latency benchmarks, cost analysis.</td>
+</tr>
+</tbody>
+</table>
+<h3>Tier 3: Advanced &amp; Modern Specializations (pick 1 to stand out)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Project</th>
+<th>Target roles</th>
+<th>Skills demonstrated</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P9</td>
+<td><strong>Multimodal PDF &amp; Financial Chart Analyzer</strong></td>
+<td>GenAI Engineer, Applied Scientist</td>
+<td>ColPali late-interaction indexing, table/chart extraction, vision-language QA, source grounding.</td>
+</tr>
+<tr>
+<td>P10</td>
+<td><strong>Production LLMOps &amp; Prompt CI/CD Pipeline</strong></td>
+<td>MLOps Engineer, GenAI Engineer</td>
+<td>Prompt registry, automated PR evaluation gates with DeepEval/RAGAS, shadow deployment, LangSmith observability dashboard, automated rollback.</td>
+</tr>
+<tr>
+<td>P11</td>
+<td><strong>Real-Time Voice Support Agent</strong></td>
+<td>Agent Engineer, GenAI Engineer</td>
+<td>Whisper/LiveKit/ElevenLabs, turn-taking, interruption handling (WebRTC), tool invocation, sub-500ms latency budget.</td>
+</tr>
+<tr>
+<td>P12</td>
+<td><strong>Autonomous Codebase Refactoring Agent</strong></td>
+<td>Agent Engineer, Software Engineer</td>
+<td>AST parsing, code embeddings, sandboxed Docker execution, unit test generation loop, git PR automation.</td>
+</tr>
+</tbody>
+</table>
+<h3>For each project, document:</h3>
+<ol>
+<li><strong>Problem statement</strong> (1 paragraph)</li>
+<li><strong>Architecture diagram</strong> (draw it)</li>
+<li><strong>Trade-offs you made and why</strong></li>
+<li><strong>Evaluation results</strong> (quantitative)</li>
+<li><strong>What you'd improve</strong> (shows self-awareness)</li>
+</ol>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-15-interview-preparation" data-module="module-15-interview-preparation" data-mod-key="module-15">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 15: INTERVIEW PREPARATION</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ Ongoing</span>
+            <span class="badge badge-roles">🎯 All</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: Ongoing | 🎯 Roles: All</strong></p>
+<h3>15A: Concept rapid-fire (know these cold)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Key points for answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>What is a Transformer?</td>
+<td>Self-attention + FFN + positional encoding. Processes all positions in parallel.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Attention formula?</td>
+<td>$\text{softmax}(QK^T / \sqrt{d_k}) \cdot V$. Multi-head: multiple attention patterns concatenated.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>BERT vs. GPT?</td>
+<td>BERT: encoder, bidirectional, MLM. GPT: decoder, causal, next-token prediction.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>What is LoRA?</td>
+<td>Low-rank adapter matrices added to frozen weights. Trains &lt;1% params.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>RAG vs. fine-tuning?</td>
+<td>RAG: add knowledge, auditable, no training. Fine-tune: change behavior/style, smaller model.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>What is an AI agent?</td>
+<td>LLM + tools + memory + reasoning loop. Model decides next action.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>ReAct pattern?</td>
+<td>Think → Act → Observe → Repeat.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>What is MCP?</td>
+<td>Open protocol for tool/data exposure to LLMs. Client-server. Standardizes tool discovery.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>How to evaluate RAG?</td>
+<td>Retrieval: Recall@K. Generation: faithfulness, relevance, hallucination. Framework: RAGAS.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Prompt injection?</td>
+<td>Malicious input overrides system prompt. Defend: input filter, instruction hierarchy, output validation.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>How to reduce LLM cost?</td>
+<td>Model routing, caching, quantization, batching, shorter prompts, distillation.</td>
+</tr>
+<tr>
+<td>12</td>
+<td>KV cache?</td>
+<td>Stores past Keys and Values during autoregressive generation. Avoids recomputation. Memory-intensive for long sequences.</td>
+</tr>
+<tr>
+<td>13</td>
+<td>What is DPO?</td>
+<td>Direct Preference Optimization. Train from (chosen, rejected) pairs without a reward model.</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Hallucination mitigation?</td>
+<td>RAG grounding, citations, confidence thresholds, fact-checking chain, retrieval-only answers.</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Agent vs. workflow?</td>
+<td>Workflow: fixed steps. Agent: model chooses steps. Use simplest option that works.</td>
+</tr>
+<tr>
+<td>16</td>
+<td>What is a VLM and how does LLaVA work?</td>
+<td>ViT encodes image into patch embeddings → MLP projection aligns dimensions with LLM word embeddings → LLM treats visual tokens as prompt prefixes.</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Test-time compute vs. training compute?</td>
+<td>Scaling inference compute (chain-of-thought tokens, beam search, sampling multiple trajectories) allows models to solve complex reasoning tasks without retraining (e.g., o1/o3/DeepSeek R1).</td>
+</tr>
+<tr>
+<td>18</td>
+<td>What is GRPO and why is it preferred over PPO?</td>
+<td>Group Relative Policy Optimization (DeepSeek R1): eliminates the separate critic/value network by normalizing rewards across a sampled group of completions for the same prompt, cutting GPU memory by 50%+.</td>
+</tr>
+<tr>
+<td>19</td>
+<td>What is the difference between MCP and A2A protocol?</td>
+<td>MCP standardizes Agent-to-Tool connectivity (databases, APIs, files); A2A standardizes Agent-to-Agent discovery, task delegation, and lifecycle management across distributed systems.</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Transformers vs. State Space Models (Mamba)?</td>
+<td>Transformers: $O(n^2)$ attention, requires growing KV-cache. Mamba/SSMs: $O(n)$ linear inference, hidden state is constant-size, highly efficient for continuous streaming and long contexts.</td>
+</tr>
+<tr>
+<td>21</td>
+<td>How to deploy prompt changes safely in CI/CD?</td>
+<td>Version prompt in Git/Registry → run golden evaluation set in CI with automated assertions → deploy shadow/canary (1-5% traffic) → monitor semantic drift &amp; task completion → automatic rollback if quality drops.</td>
+</tr>
+<tr>
+<td>22</td>
+<td>How to detect &amp; mitigate demographic bias in LLMs?</td>
+<td>Sliced evaluation across demographic attributes, toxic/stereotype red-teaming, counterfactual data augmentation in SFT, constitutional guardrails, and post-generation moderation filters.</td>
+</tr>
+<tr>
+<td>23</td>
+<td>How do real-time voice agents achieve sub-500ms latency?</td>
+<td>Native audio streaming (WebRTC), speculative generation, early speech interruption (VAD / Voice Activity Detection cancellation), and small streaming TTS engines.</td>
+</tr>
+<tr>
+<td>24</td>
+<td>What is reward hacking in RLHF and how is it stopped?</td>
+<td>Policy exploits reward model loopholes (e.g., generating verbose, repetitive, or overly agreeable answers). Mitigated using KL-divergence penalty against reference SFT policy and reward ensembling.</td>
+</tr>
+<tr>
+<td>25</td>
+<td>What is ColPali / late-interaction retrieval?</td>
+<td>Instead of reducing a document page or chunk to a single vector, embeds pages as image patches and computes token-to-patch MaxSim matching at query time, capturing complex layouts and diagrams without OCR.</td>
+</tr>
+</tbody>
+</table>
+<h3>15B: System design practice</h3>
+<p>Spend 45 minutes per question. Draw architecture, discuss trade-offs, address evaluation:
+1. Design a customer support bot with RAG and escalation to humans.
+2. Design a data engineering agent that can query a warehouse and monitor pipelines.
+3. Design an AI code reviewer integrated with pull requests.
+4. Design a multi-tenant document Q&amp;A platform for 1000 enterprise customers.
+5. Design a real-time content moderation system for a social platform.
+6. Design an end-to-end real-time conversational voice assistant for telehealth triage with HIPAA compliance.
+7. Design a high-throughput, low-latency LLM serving infrastructure on AWS handling 50k requests/minute with vLLM, speculative decoding, and semantic caching.
+8. Design an enterprise-grade agentic data engineering platform that automatically monitors data warehouse schemas, detects pipeline anomalies, and suggests SQL/dbt patches.</p>
+<h3>15C: Behavioral / experience questions</h3>
+<p>Prepare stories (STAR format) for:
+- "Tell me about a time your model/system failed in production."
+- "How did you evaluate and improve an LLM system?"
+- "Describe a trade-off decision you made (cost vs. quality, speed vs. accuracy)."
+- "How do you handle ambiguous requirements?"</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-16-multimodal-amp-vision-language-models-vlms" data-module="module-16-multimodal-amp-vision-language-models-vlms" data-mod-key="module-16">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 16: MULTIMODAL &amp; VISION-LANGUAGE MODELS (VLMs)</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 1.5 weeks</span>
+            <span class="badge badge-roles">🎯 GenAI Engineer, Applied Scientist, Solutions Architect</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 1.5 weeks | 🎯 Roles: GenAI Engineer, Applied Scientist, Solutions Architect</strong></p>
+<div class="callout alert-important"><div class="callout-title">⚡ IMPORTANT</div><p>VLMs are one of the hottest interview topics in 2025-2026. Almost every frontier model is now multimodal. This is not optional.</p></div>
+
+<h3>16A: How VLMs work internally</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>16.1</td>
+<td><strong>CLIP &amp; contrastive pre-training</strong></td>
+<td>Train an image encoder and text encoder jointly so that matching image-text pairs have high cosine similarity. Loss: InfoNCE / NT-Xent. Foundation of most VLMs.</td>
+</tr>
+<tr>
+<td>16.2</td>
+<td><strong>Vision encoder architectures</strong></td>
+<td>ViT (Vision Transformer): split image into patches → embed → transformer encoder. SigLIP (Google's improved CLIP). DINOv2 (self-supervised, excellent spatial features).</td>
+</tr>
+<tr>
+<td>16.3</td>
+<td><strong>Connecting vision to language</strong></td>
+<td>Three approaches: (1) <strong>Projection layer</strong> (simple MLP maps image embeddings to LLM token space  -  LLaVA style), (2) <strong>Q-Former</strong> (cross-attention between learned query vectors and image features  -  BLIP-2 style), (3) <strong>Native multimodal tokens</strong> (image patches as tokens directly  -  GPT-4o style).</td>
+</tr>
+<tr>
+<td>16.4</td>
+<td><strong>Instruction-tuned VLMs</strong></td>
+<td>LLaVA / LLaVA-1.5, InternVL, Qwen-VL, Phi-3 Vision: trained on image-instruction-response pairs. Can caption, answer questions, OCR, reason over charts.</td>
+</tr>
+<tr>
+<td>16.5</td>
+<td><strong>Frontier VLMs</strong></td>
+<td>GPT-4o (text + image + audio + video), Gemini 2.5 Flash/Pro (natively multimodal, long video), Claude 3.5/4 (image + document understanding), Qwen2-VL (video, any-resolution).</td>
+</tr>
+</tbody>
+</table>
+<h3>16B: Video understanding</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>16.6</td>
+<td><strong>Video as frames</strong></td>
+<td>Sample frames at 1 fps or key frames → embed each frame → temporal aggregation (mean pool, learned temporal transformer).</td>
+</tr>
+<tr>
+<td>16.7</td>
+<td><strong>Long-video challenges</strong></td>
+<td>A 1-hour video at 1 fps = 3,600 frames. Can't fit all in context. Strategies: sparse sampling, video RAG (index frames, retrieve relevant ones), hierarchical summarization.</td>
+</tr>
+<tr>
+<td>16.8</td>
+<td><strong>Video-language models</strong></td>
+<td>Gemini Flash (native long video), VideoLLaMA, Qwen2-VL. Interview question: "How would you build a video Q&amp;A system for 2-hour lecture recordings?"</td>
+</tr>
+</tbody>
+</table>
+<h3>16C: Multimodal RAG &amp; applications</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>16.9</td>
+<td><strong>Multimodal document parsing</strong></td>
+<td>PDFs with tables, charts, diagrams. Options: (1) render as image → VLM describes the visual, (2) use Unstructured/DocETL/ColPali for layout-aware extraction.</td>
+</tr>
+<tr>
+<td>16.10</td>
+<td><strong>ColPali / late-interaction retrieval</strong></td>
+<td>Embed each page as a grid of patch embeddings → retrieve at patch level using MaxSim. Outperforms text-only RAG on document-heavy tasks.</td>
+</tr>
+<tr>
+<td>16.11</td>
+<td><strong>Image generation models</strong></td>
+<td>Diffusion models: SDXL, Flux, Midjourney, DALL-E 3. Concepts: denoising score matching, U-Net / DiT architecture, CFG (Classifier-Free Guidance), LoRA for image style.</td>
+</tr>
+<tr>
+<td>16.12</td>
+<td><strong>Multimodal embeddings</strong></td>
+<td>Embed images and text in the same vector space (CLIP, SigLIP). Use for image search, cross-modal retrieval, image + text RAG.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Interview classics:</strong>
+- "How would you build a RAG system over a 500-page PDF with lots of charts and tables?" → ColPali or VLM-based image description + text extraction pipeline.
+- "Explain how LLaVA connects a vision encoder to an LLM." → ViT image encoder → MLP projection → token embeddings → LLM processes them alongside text tokens.
+- "GPT-4o vs. Gemini for video: what's the difference?" → Gemini processes video natively with long context. GPT-4o accepts frames. Gemini Flash handles 1M token context for long video.</p>
+<h3>16D: Speech, Audio &amp; Voice Agents</h3>
+<div class="callout alert-note"><div class="callout-title">ℹ️ NOTE</div><p>Voice agents are a major product category in 2025-2026. Real-time multimodal conversations (talk + see + act) are the new frontier. This is not optional for GenAI Engineer and Agent Engineer roles.</p></div>
+
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>16.13</td>
+<td><strong>Whisper (speech-to-text)</strong></td>
+<td>OpenAI's ASR model. Encoder-decoder Transformer trained on 680k hours of multilingual audio. Handles accents, background noise, multiple languages. Open-source. Can be run locally. Used as the "ears" of a voice agent.</td>
+</tr>
+<tr>
+<td>16.14</td>
+<td><strong>Text-to-Speech (TTS)</strong></td>
+<td>Generate natural-sounding speech from text. Models: OpenAI TTS (API), ElevenLabs (voice cloning, emotional control), Bark (open-source, multilingual), F5-TTS, Kokoro. Key quality dimensions: naturalness, latency (time-to-first-audio), voice consistency, emotional expression.</td>
+</tr>
+<tr>
+<td>16.15</td>
+<td><strong>Voice cloning &amp; safety</strong></td>
+<td>Clone a voice from a few seconds of audio. Incredible product potential (personalized assistants, audiobooks) but massive misuse risk (deepfake calls, fraud). Safeguards: consent verification, watermarking, voice authentication.</td>
+</tr>
+<tr>
+<td>16.16</td>
+<td><strong>Real-time voice agents</strong></td>
+<td>End-to-end voice conversation: user speaks → ASR → LLM → TTS → user hears. Critical metric: <strong>latency</strong>  -  must feel conversational (&lt;500ms round-trip). Approaches: (1) <strong>Cascaded pipeline</strong>: Whisper → LLM → TTS (higher latency, modular), (2) <strong>Native multimodal</strong>: GPT-4o Realtime API, Gemini Live (audio-in, audio-out natively, lower latency).</td>
+</tr>
+<tr>
+<td>16.17</td>
+<td><strong>Voice agent infrastructure</strong></td>
+<td><strong>LiveKit</strong>, <strong>Daily</strong>, <strong>Pipecat</strong> (open-source voice agent framework), <strong>Twilio</strong> (phone calls). Handle WebRTC, audio streaming, turn detection (when is the user done speaking?), interruption handling (user talks over the agent), echo cancellation.</td>
+</tr>
+<tr>
+<td>16.18</td>
+<td><strong>Multimodal streaming</strong></td>
+<td>GPT-4o and Gemini 2.5 can process audio + video + text simultaneously in real-time. Enables: "look at my screen and talk me through this" or "describe what you see through my camera." Architecture: continuous audio/video stream → multimodal model → streaming text/audio response.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Interview classics:</strong>
+- "Design a voice-based customer support agent." → User calls → Twilio/LiveKit receives audio → Whisper transcription → RAG retrieval from knowledge base → LLM generates response → TTS speaks it back. Handle interruptions, escalation to human, latency optimization.
+- "Cascaded vs. native multimodal voice: trade-offs?" → Cascaded: modular, can swap components, more mature. Native: lower latency, better prosody, but vendor-locked and harder to debug.</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-17-reasoning-models-amp-inference-time-compute-scaling" data-module="module-17-reasoning-models-amp-inference-time-compute-scaling" data-mod-key="module-17">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 17: REASONING MODELS &amp; INFERENCE-TIME COMPUTE SCALING</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 1 week</span>
+            <span class="badge badge-roles">🎯 All  -  this is a core 2025-2026 interview topic</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 1 week | 🎯 Roles: All  -  this is a core 2025-2026 interview topic</strong></p>
+<div class="callout alert-important"><div class="callout-title">⚡ IMPORTANT</div><p>OpenAI o1/o3, DeepSeek R1, Claude's extended thinking, Gemini thinking  -  reasoning models are reshaping the field. You must know how they work.</p></div>
+
+<h3>17A: What reasoning models are</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>17.1</td>
+<td><strong>Standard vs. reasoning models</strong></td>
+<td>Standard LLM: tokens in → answer out. Reasoning model: tokens in → think (private CoT) → answer out. The model "thinks before it speaks" with a long scratchpad that is not necessarily shown to the user.</td>
+</tr>
+<tr>
+<td>17.2</td>
+<td><strong>Chain-of-thought (CoT) recap</strong></td>
+<td>Prompting trick: "think step by step." Works because it linearizes multi-step reasoning into the autoregressive generation process. Zero-shot or few-shot.</td>
+</tr>
+<tr>
+<td>17.3</td>
+<td><strong>Extended thinking / long CoT</strong></td>
+<td>The model generates thousands of hidden reasoning tokens before the final answer. Dramatically improves hard math, coding, and multi-step logic. Used in o1/o3/Claude Thinking/Gemini 2.5 Thinking.</td>
+</tr>
+<tr>
+<td>17.4</td>
+<td><strong>Test-time compute scaling</strong></td>
+<td>Instead of making the model bigger, give it more compute at inference time (more reasoning tokens). OpenAI's key insight: reasoning compute can be scaled independently of training compute. "Think longer on hard problems."</td>
+</tr>
+</tbody>
+</table>
+<h3>17B: How reasoning models are trained</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>17.5</td>
+<td><strong>Process Reward Models (PRM)</strong></td>
+<td>Give reward at each reasoning step (not just the final answer). Teaches the model which intermediate steps are correct. Used in o1-style training.</td>
+</tr>
+<tr>
+<td>17.6</td>
+<td><strong>Outcome Reward Models (ORM)</strong></td>
+<td>Give reward only for the final answer correctness. Simpler but less signal.</td>
+</tr>
+<tr>
+<td>17.7</td>
+<td><strong>GRPO (Group Relative Policy Optimization)</strong></td>
+<td>DeepSeek R1's training algorithm. Generate a group of completions for each prompt → score them → update policy to increase probability of better completions relative to the group. More stable and efficient than PPO for reasoning.</td>
+</tr>
+<tr>
+<td>17.8</td>
+<td><strong>Self-play &amp; RL for reasoning</strong></td>
+<td>Start with a base model that can do some reasoning → use RL (GRPO, PPO, or REINFORCE) to reward correct answers → model learns to reason more effectively through trial and error. DeepSeek R1 showed this works even without supervised CoT data  -  reasoning emerges.</td>
+</tr>
+<tr>
+<td>17.9</td>
+<td><strong>Distillation of reasoning</strong></td>
+<td>Train a smaller model on the long CoT reasoning traces generated by a large reasoning model. DeepSeek R1-Distill-Llama-8B: 8B model with strong reasoning trained this way.</td>
+</tr>
+</tbody>
+</table>
+<h3>17C: Practical use &amp; trade-offs</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>17.10</td>
+<td><strong>When to use reasoning models</strong></td>
+<td>Hard math, competitive coding, multi-step logical deduction, complex planning. Not worth the cost for simple tasks: classification, summarization, extraction.</td>
+</tr>
+<tr>
+<td>17.11</td>
+<td><strong>Cost vs. performance trade-off</strong></td>
+<td>Reasoning models generate 10-100× more tokens than standard models. o3 can cost \$50+ per query for hard tasks. Choose thinking budget carefully.</td>
+</tr>
+<tr>
+<td>17.12</td>
+<td><strong>Thinking budget / effort control</strong></td>
+<td>APIs let you control thinking effort: low/medium/high (Anthropic) or <code>reasoning_effort</code> param. Match effort to task complexity.</td>
+</tr>
+<tr>
+<td>17.13</td>
+<td><strong>Agentic reasoning</strong></td>
+<td>Reasoning models excel as the "brain" of an agent: they plan better, recover from errors more gracefully, and call tools more accurately.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Interview classics:</strong>
+- "How does o1/o3 differ from standard GPT-4?" → o1 generates a long private reasoning chain before the answer. Trained with RL + process reward models. Trades latency/cost for accuracy on hard tasks.
+- "What is GRPO and how is it different from PPO?" → GRPO is group-relative: normalize rewards within a batch of completions per prompt. No value/critic network needed. Simpler and more memory-efficient.
+- "When would you NOT use a reasoning model?" → Simple queries (latency 10-20× higher, cost 10-100× higher). Route simple queries to a standard model, hard ones to a reasoning model.</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="module-18-llmops-amp-ci-cd-for-genai-production" data-module="module-18-llmops-amp-ci-cd-for-genai-production" data-mod-key="module-18">
+    <div class="module-card-header">
+        <h2 class="module-title">MODULE 18: LLMOps &amp; CI/CD FOR GenAI PRODUCTION</h2>
+        <div class="module-meta">
+            <span class="badge badge-time">⏱ 1.5 weeks</span>
+            <span class="badge badge-roles">🎯 ML Engineer/MLOps, GenAI Engineer, Solutions Architect</span>
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<p><strong>⏱ Time: 1.5 weeks | 🎯 Roles: ML Engineer/MLOps, GenAI Engineer, Solutions Architect</strong></p>
+<div class="callout alert-note"><div class="callout-title">ℹ️ NOTE</div><p>"LLMOps" = MLOps adapted for LLM-based systems. The core difference: the "model" is often an API call, but the prompt, retrieval pipeline, and agent logic all need the same discipline as a traditional model.</p></div>
+
+<h3>18A: Prompt &amp; pipeline versioning</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>18.1</td>
+<td><strong>Prompts as code</strong></td>
+<td>Store prompts in git. Treat prompt changes like code changes: review, test, version, rollback. Use structured prompt templates (Jinja2, Mustache, or framework-native).</td>
+</tr>
+<tr>
+<td>18.2</td>
+<td><strong>Prompt registry</strong></td>
+<td>A central store for all production prompts with version history, metadata (model, temperature, use-case), and evaluation results. Tools: LangSmith Prompt Hub, PromptLayer, Helicone, or a custom DB.</td>
+</tr>
+<tr>
+<td>18.3</td>
+<td><strong>Golden test sets</strong></td>
+<td>50-200 hand-curated input-output pairs for each feature. Every prompt or model change is regression-tested against these before deploy. Automated in CI.</td>
+</tr>
+<tr>
+<td>18.4</td>
+<td><strong>Canary deploys for prompts</strong></td>
+<td>Roll out a new prompt to 1-5% of traffic. Compare metrics (quality, cost, latency) against the control. Promote if better, roll back if worse. Same as traditional canary deployment.</td>
+</tr>
+</tbody>
+</table>
+<h3>18B: CI/CD pipeline for LLM systems</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>18.5</td>
+<td><strong>CI/CD stages</strong></td>
+<td>Commit → lint/unit tests (tool schemas, prompt syntax) → LLM eval on golden set → staging deploy → A/B test on real traffic → production promote.</td>
+</tr>
+<tr>
+<td>18.6</td>
+<td><strong>Shadow mode evaluation</strong></td>
+<td>Route a copy of production traffic to the new model/prompt/pipeline. Compare outputs without affecting users. Best way to catch regressions before full rollout.</td>
+</tr>
+<tr>
+<td>18.7</td>
+<td><strong>Automated evaluation in CI</strong></td>
+<td>LLM-as-judge scores responses on golden set. Fail the pipeline if quality score drops by &gt;X% or hallucination rate increases by &gt;Y%. Tools: DeepEval, RAGAS, Braintrust assertions.</td>
+</tr>
+<tr>
+<td>18.8</td>
+<td><strong>Rollback strategy</strong></td>
+<td>Keep the previous prompt version and model config in the registry. One-click rollback if production metrics degrade. Feature flags to enable/disable features without redeploy.</td>
+</tr>
+</tbody>
+</table>
+<h3>18C: Production monitoring &amp; drift detection</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>18.9</td>
+<td><strong>Metrics to monitor</strong></td>
+<td>Latency (p50, p95, p99), cost per request, error rate, quality score (sampled LLM-as-judge), hallucination rate, user satisfaction (thumbs up/down, task completion).</td>
+</tr>
+<tr>
+<td>18.10</td>
+<td><strong>LLM output drift</strong></td>
+<td>The model's behavior can change without any code change (model provider updates, context shift). Continuously sample and evaluate production outputs. Alert on quality score drops.</td>
+</tr>
+<tr>
+<td>18.11</td>
+<td><strong>Data drift in RAG</strong></td>
+<td>Knowledge base goes stale as the world changes. Monitor: question-answer faithfulness scores, retrieval recall on sampled queries, chunk age distribution. Trigger re-indexing when drift detected.</td>
+</tr>
+<tr>
+<td>18.12</td>
+<td><strong>Cost monitoring &amp; attribution</strong></td>
+<td>Track tokens per user, per feature, per day. Set per-user and per-feature budgets. Alert when cost spikes. Attribute cost to specific prompts/agents. Use this to identify optimization targets.</td>
+</tr>
+<tr>
+<td>18.13</td>
+<td><strong>Feedback loops</strong></td>
+<td>Capture user feedback (explicit: thumbs, ratings; implicit: follow-up questions, task abandonment). Route negative feedback to human review. Use reviewed failures as new training/eval examples → closes the data flywheel.</td>
+</tr>
+</tbody>
+</table>
+<h3>18D: Model governance &amp; compliance</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>18.14</td>
+<td><strong>Model cards &amp; documentation</strong></td>
+<td>Document: model name, version, capabilities, limitations, evaluation results, intended use, out-of-scope use. Required for enterprise and regulated industries.</td>
+</tr>
+<tr>
+<td>18.15</td>
+<td><strong>Audit trails</strong></td>
+<td>Log every LLM call with: timestamp, user ID, prompt hash, model version, response, evaluation score. Immutable logs (CloudTrail, append-only S3). Required for GDPR, HIPAA, SOC 2.</td>
+</tr>
+<tr>
+<td>18.16</td>
+<td><strong>PII &amp; data residency</strong></td>
+<td>Detect and strip PII before it enters the LLM API. Choose providers with data residency guarantees. AWS Bedrock: data stays in-region, not used for training.</td>
+</tr>
+<tr>
+<td>18.17</td>
+<td><strong>Model approval workflow</strong></td>
+<td>Before a new model or significant prompt change goes to production: stakeholder sign-off, bias/safety evaluation, legal review for regulated use cases.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Build:</strong> A complete LLMOps pipeline: prompt registry → CI/CD with automated eval → staging shadow mode → production monitoring dashboard with cost and quality alerts.</p>
+<p><strong>Interview classics:</strong>
+- "How do you deploy a prompt change safely?" → Git branch → CI eval against golden set → staging canary (1% traffic) → compare quality/cost metrics → promote or rollback.
+- "How do you detect model quality degradation in production?" → Sample 1% of traffic → LLM-as-judge evaluation → track rolling quality score → alert if it drops &gt;5% over 24h.
+- "How do you handle a provider API model update that changes your bot's behavior?" → Shadow mode: run new model version in parallel for 48h → compare outputs → if OK, promote; if not, pin to previous version.</p>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="appendix-canonical-papers-benchmarks-amp-study-resources" data-module="appendix-canonical-papers-benchmarks-amp-study-resources" data-mod-key="appendix">
+    <div class="module-card-header">
+        <h2 class="module-title">APPENDIX: CANONICAL PAPERS, BENCHMARKS &amp; STUDY RESOURCES</h2>
+        <div class="module-meta">
+            
+            
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<h3>A1: The 15 Must-Know Canonical Papers (Know the Core Contribution Cold)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>Paper Title &amp; Authors</th>
+<th>Key Insight to Cite in Interviews</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Transformer</strong></td>
+<td><em>Attention Is All You Need</em> (Vaswani et al., 2017)</td>
+<td>Replaced recurrence with multi-head self-attention ($QK^T/\sqrt{d_k}V$), enabling total training parallelization and scalable long-range dependency capture.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Scaling Laws</strong></td>
+<td><em>Training Compute-Optimal Large Language Models</em> [Chinchilla] (Hoffmann et al., 2022)</td>
+<td>Proved prior models (GPT-3, Gopher) were undertrained; token count and model size should scale in equal proportion (~20 tokens per parameter).</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Alignment / RLHF</strong></td>
+<td><em>Training language models to follow instructions with human feedback</em> [InstructGPT] (Ouyang et al., 2022)</td>
+<td>Showed a 1.3B aligned model preferred over 175B base model; established the 3-step pipeline: SFT → Reward Modeling → PPO.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Direct Alignment</strong></td>
+<td><em>Direct Preference Optimization</em> [DPO] (Rafailov et al., 2023)</td>
+<td>Showed policy optimization can be solved directly on preference pairs $(x, y_w, y_l)$ via implicit reward function, bypassing reward model training and RL instabilities.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>PEFT</strong></td>
+<td><em>LoRA: Low-Rank Adaptation of Large Language Models</em> (Hu et al., 2021)</td>
+<td>Parameter updates have low intrinsic rank; parameterizes $\Delta W = B \times A$ ($r \ll d$), freezing base weights and reducing trainable parameters by 99%+.</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Attention Optimization</strong></td>
+<td><em>FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</em> (Dao et al., 2022)</td>
+<td>Tiled attention computation to exploit fast GPU SRAM, minimizing high-latency HBM memory read/writes without precision approximation.</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Agent ReAct</strong></td>
+<td><em>ReAct: Synergizing Reasoning and Acting in Language Models</em> (Yao et al., 2022)</td>
+<td>Interleaved verbal reasoning traces ("Thoughts") and environment interactions ("Actions" + "Observations") to reduce error propagation and hallucinations.</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>Reasoning / CoT</strong></td>
+<td><em>Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</em> (Wei et al., 2022)</td>
+<td>Showed multi-step reasoning emerges when models are prompted to output intermediate steps; transformed problem-solving across math and symbolic logic.</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Inference Compute &amp; RL</strong></td>
+<td><em>DeepSeek-R1: Incentivizing Reasoning Capability via RL</em> (DeepSeek-AI, 2025)</td>
+<td>Demonstrated pure RL (GRPO) without initial supervised CoT generates emergent reasoning behaviors, reflection, and self-verification; distilled into dense small models.</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Late-Interaction Search</strong></td>
+<td><em>ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction</em> (Khattab &amp; Zaharia, 2020)</td>
+<td>Retains per-token contextual embeddings and computes MaxSim late interaction at query time; combines dense retrieval semantic depth with exact-match precision.</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>Multimodal Foundation</strong></td>
+<td><em>Learning Transferable Visual Models From Natural Language Supervision</em> [CLIP] (Radford et al., 2021)</td>
+<td>Pre-trained dual image-text encoders via InfoNCE contrastive loss over 400M pairs, creating zero-shot visual classifiers and shared embedding spaces.</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>Vision-Language Tuning</strong></td>
+<td><em>Visual Instruction Tuning</em> [LLaVA] (Liu et al., 2023)</td>
+<td>Projected CLIP vision features into token embedding space of a decoder LLM with simple MLP adapter; unlocked multimodal visual chat and reasoning.</td>
+</tr>
+<tr>
+<td>13</td>
+<td><strong>Visual Document RAG</strong></td>
+<td><em>ColPali: Efficient Document Retrieval with Vision Language Models</em> (Faysse et al., 2024)</td>
+<td>Replaced complex OCR and table parsing pipelines by indexing page screenshots as multi-vector patch embeddings; handles complex layouts and graphs natively.</td>
+</tr>
+<tr>
+<td>14</td>
+<td><strong>Linear Sequence Modeling</strong></td>
+<td><em>Mamba: Linear-Time Sequence Modeling with Selective State Spaces</em> (Gu &amp; Dao, 2023)</td>
+<td>Introduced data-dependent selection mechanisms into state-space models; achieves linear-time $O(n)$ inference and constant-memory decoding while matching Transformer quality.</td>
+</tr>
+<tr>
+<td>15</td>
+<td><strong>RAG Evaluation</strong></td>
+<td><em>RAGAS: Automated Evaluation of Retrieval Augmented Generation</em> (Es et al., 2023)</td>
+<td>Formalized automated LLM-as-judge evaluation into decoupled metrics: Faithfulness, Answer Relevance, and Context Precision/Recall without ground truth annotations.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3>A2: Industry Standard Benchmarks (What Every AI Team Evaluates Against)</h3>
+<table>
+<thead>
+<tr>
+<th>Benchmark</th>
+<th>Target Capability</th>
+<th>Methodology &amp; Typical Trap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MMLU / MMLU-Pro</strong></td>
+<td>Multi-discipline factual knowledge</td>
+<td>57 subjects (STEM, humanities, medicine). <em>Trap:</em> Data contamination in pre-training sets; MMLU-Pro adds reasoning-heavy options and noisy distractors.</td>
+</tr>
+<tr>
+<td><strong>GSM8K &amp; MATH</strong></td>
+<td>Multi-step mathematical reasoning</td>
+<td>Grade school to high-school Olympiad problems. <em>Trap:</em> Pure memorization vs. generalization; test-time compute models (o1, R1) dominate.</td>
+</tr>
+<tr>
+<td><strong>HumanEval &amp; SWE-bench</strong></td>
+<td>Code generation &amp; software engineering</td>
+<td>HumanEval tests isolated functions with unit tests; SWE-bench tests full autonomous agents solving real GitHub issues (multi-file editing, test execution).</td>
+</tr>
+<tr>
+<td><strong>GAIA</strong></td>
+<td>General AI Assistant real-world multimodal tool use</td>
+<td>Multimodal questions requiring web browsing, code execution, spreadsheet analysis, and PDF inspection; evaluates agentic robustness.</td>
+</tr>
+<tr>
+<td><strong>Chatbot Arena (LMSYS)</strong></td>
+<td>Crowdsourced human conversational preference</td>
+<td>Blind A/B testing where users vote on anonymous model outputs; calculates dynamic Bradley-Terry Elo ratings; considered industry gold standard for general capability.</td>
+</tr>
+<tr>
+<td><strong>TruthfulQA &amp; HalluQA</strong></td>
+<td>Hallucination resistance &amp; factual accuracy</td>
+<td>Probes whether models mirror common human false beliefs and conspiracy theories vs. ground-truth facts.</td>
+</tr>
+<tr>
+<td><strong>RAG Triad (RAGAS / TruLens)</strong></td>
+<td>Production RAG pipeline quality</td>
+<td>Evaluates retrieval context relevance, answer grounding against retrieved chunks (faithfulness), and answer completeness against user prompt.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3>A3: High-Yield Learning Paths &amp; Repositories to Clone</h3>
+<h4>Recommended Courses &amp; Video Series</h4>
+<ul>
+<li><strong>Stanford CS25:</strong> <em>Transformers United</em> (Deep dives by creator guest speakers on attention, FlashAttention, and frontier architectures).</li>
+<li><strong>Stanford CS224N:</strong> <em>Natural Language Processing with Deep Learning</em> (Chris Manning's canonical NLP and representation course).</li>
+<li><strong>DeepLearning.AI:</strong> <em>Generative AI with LLMs</em> (AWS/Coursera) &amp; <em>Building Multi-Agent Systems with CrewAI / LangGraph</em>.</li>
+<li><strong>Hugging Face Deep RL Course:</strong> Free, hands-on path covering policy gradients, PPO, and reward modeling from scratch in PyTorch.</li>
+<li><strong>Andrej Karpathy:</strong> <em>Neural Networks: Zero to Hero</em> (Building micrograd, makemore, GPT-2 from scratch in raw Python/PyTorch).</li>
+</ul>
+<h4>Foundational Books</h4>
+<ul>
+<li><em>Designing Machine Learning Systems</em> by Chip Huyen (Production engineering, data flywheels, continuous monitoring, and offline/online evaluation).</li>
+<li><em>Speech and Language Processing (3rd ed draft)</em> by Dan Jurafsky and James H. Martin (The definitive NLP textbook, modern draft covers Transformers and LLMs).</li>
+<li><em>Generative AI on AWS</em> by Chris Fregly &amp; Antje Barth (Architecture, Bedrock, SageMaker, OpenSearch vector search, and cost-effective deployment).</li>
+</ul>
+<h4>Open-Source Codebases to Inspect &amp; Read</h4>
+<ul>
+<li><strong><code>vllm-project/vllm</code></strong>: Study <code>PagedAttention</code>, continuous batching engine, and tensor parallelism implementation.</li>
+<li><strong><code>sgl-project/sglang</code></strong>: Study RadixAttention (prefix caching across branch generations) and fast structured constrained decoding.</li>
+<li><strong><code>langchain-ai/langgraph</code></strong>: Study state graph loops, cyclical execution, human-in-the-loop checkpointing, and time-travel persistence.</li>
+<li><strong><code>outlines-dev/outlines</code></strong>: Study logit masking with regex and finite state machines (FSM) for zero-latency schema guarantees.</li>
+<li><strong><code>anthropics/anthropic-cookbook</code></strong>: Canonical prompt engineering, tool use, and computer use implementations.</li>
+</ul>
+<hr />
+
+    </div>
+</section>
+
+
+<section class="module-card" id="study-timeline-12-20-week-plan" data-module="study-timeline-12-20-week-plan" data-mod-key="study-timeline">
+    <div class="module-card-header">
+        <h2 class="module-title">STUDY TIMELINE (12-20 week plan)</h2>
+        <div class="module-meta">
+            
+            
+        </div>
+    </div>
+    <div class="module-card-body">
+        
+<table>
+<thead>
+<tr>
+<th>Weeks</th>
+<th>Modules</th>
+<th>Milestone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Module 0 + 1</td>
+<td>Deep learning &amp; Transformer foundations solid</td>
+</tr>
+<tr>
+<td>2-3</td>
+<td>Module 2 + 3</td>
+<td>LLMs, prompting, structured output, constrained decoding</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Module 4 + 5A</td>
+<td>Core RAG pipeline built end-to-end</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Module 5B + 5C</td>
+<td>Advanced RAG patterns + evaluation dashboard</td>
+</tr>
+<tr>
+<td>6-7</td>
+<td>Module 6</td>
+<td>Fine-tuning: QLoRA done, data flywheel understood</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Module 7 + 8</td>
+<td>Serving, cost optimization, tool use / function calling</td>
+</tr>
+<tr>
+<td>9-10</td>
+<td>Module 9</td>
+<td>Agent architectures + agentic coding assistants</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Module 10</td>
+<td>AWS agentic data engineering stack</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Module 11 + 12</td>
+<td>Security, guardrails, evaluation, observability</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Module 16</td>
+<td>Multimodal &amp; VLMs: build one multimodal RAG project</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Module 17</td>
+<td>Reasoning models: understand o1/R1 training deeply</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Module 13 + 18</td>
+<td>System design + LLMOps CI/CD pipeline built</td>
+</tr>
+<tr>
+<td>16-20</td>
+<td>Module 14 + 15</td>
+<td>Portfolio projects complete, interview prep intensive</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<blockquote>
+<p><strong>The bottom line:</strong> Classical ML (your Sections 1-40) + this GenAI syllabus (Modules 0-18) = <strong>complete, no-blank-face coverage</strong> for any ML/AI role in 2025-2026.
+- <strong>Classical ML</strong> gives you the engineering discipline: leakage, evaluation, A/B testing, production MLOps.
+- <strong>GenAI syllabus</strong> gives you the modern stack: LLMs, RAG, agents, multimodal, reasoning models, LLMOps.
+- Together, you can answer any question from "explain backprop" all the way to "design a self-healing multi-agent data pipeline on AWS with guardrails and CI/CD."</p>
+</blockquote>
+    </div>
+</section>
+
+        </main>
+    </div>
+
+    <!-- Back to Top Button -->
+    <button class="back-to-top" id="backToTop" title="Back to top">↑</button>
+
+    <script>
+        // Reading Progress Bar
+        window.addEventListener('scroll', () => {
+            const winScroll = document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById('progressBar').style.width = scrolled + '%';
+            
+            const btt = document.getElementById('backToTop');
+            if (winScroll > 400) {
+                btt.classList.add('visible');
+            } else {
+                btt.classList.remove('visible');
+            }
+        });
+
+        document.getElementById('backToTop').addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+
+        // Role Filter Configuration & Dynamic Execution
+        const ROLE_DATA = {"all": {"title": "All Modules (Complete Master Curriculum)", "icon": "\ud83d\uddfa\ufe0f", "description": "The complete 21-module master syllabus from mathematical foundations to multi-agent architectures, reasoning models, and production MLOps.", "skills": "Full-Spectrum GenAI Mastery across Engineering, Research, Data & Operations.", "interview_focus": "Prepares you for every tech stack from research derivations to cloud-scale enterprise deployment.", "core": [], "supporting": []}, "genai": {"title": "GenAI Application Engineer", "icon": "\u26a1", "description": "Builds end-to-end production GenAI features, LLM-powered applications, conversational interfaces, and intelligent software.", "skills": "Prompt Engineering, Structured Output (JSON mode), Embeddings, Advanced RAG, Tool Calling, Agent Orchestration, Evals, and GenAI System Design.", "interview_focus": "RAG chunking/retrieval tradeoffs, context window optimization, tool-calling schemas, latency vs cost management, and guardrail enforcement.", "core": ["module-2", "module-3", "module-4", "module-5", "module-8", "module-9", "module-11", "module-12", "module-13", "module-14", "module-15"], "supporting": ["module-0", "module-1", "module-6", "module-16", "module-17", "module-18", "appendix", "study-timeline"]}, "agent": {"title": "AI Agent Engineer", "icon": "\ud83e\udd16", "description": "Specializes in autonomous and semi-autonomous multi-agent workflows, stateful graphs, planning/reflection loops, tool integration (MCP), and human-in-the-loop systems.", "skills": "LangGraph state machines, ReAct loops, Plan-and-Solve, Memory architecture, Model Context Protocol (MCP), AWS enterprise agents, guardrails, and project implementations.", "interview_focus": "Handling agent loops/deadlocks, tool schema parsing failures, state persistence in production, multi-agent communication protocols, and deterministic evaluation of non-deterministic workflows.", "core": ["module-3", "module-4", "module-5", "module-8", "module-9", "module-10", "module-11", "module-14", "module-15", "module-17"], "supporting": ["module-2", "module-12", "module-13", "module-18", "appendix", "study-timeline"]}, "data": {"title": "GenAI Data Engineer", "icon": "\ud83d\udcca", "description": "Constructs the high-throughput, low-latency data pipelines that feed LLMs: chunking engines, vector database indexing, knowledge graph ingestion, unstructured data extraction, and cloud ETL/ELT.", "skills": "Vector Databases (Pinecone/Milvus/Qdrant), RAG ETL pipelines, SQL-generation tools, AWS Bedrock & Glue integration, Iceberg/Delta Lake integration, JSON schema extraction.", "interview_focus": "Vector ingestion scalability, hybrid search (BM25 + Dense) ranking, chunk boundary optimization, real-time sync with lakehouses, tokenization cost management, and reliable SQL generation from ambiguous schemas.", "core": ["module-4", "module-5", "module-8", "module-10", "module-14", "module-15"], "supporting": ["module-2", "module-3", "module-11", "module-12", "study-timeline"]}, "applied": {"title": "Applied Scientist / ML Researcher", "icon": "\ud83d\udd2c", "description": "Operates at the mathematical and algorithmic frontier: attention mechanics, loss formulations, parameter-efficient fine-tuning (LoRA), alignment (DPO/PPO/GRPO), test-time reasoning scaling, and multimodal models.", "skills": "Matrix calculus & probability, Attention architectures (MHA/MQA/GQA), fine-tuning loss functions, test-time compute scaling (o1/DeepSeek R1), multimodal vision-language models, and rigorous academic evaluations.", "interview_focus": "Mathematical derivations of FlashAttention/RoPE, RLHF loss gradients (PPO vs DPO vs GRPO), catastrophic forgetting prevention, synthetic data quality filtering, and benchmark reproducibility.", "core": ["module-0", "module-1", "module-2", "module-6", "module-12", "module-15", "module-16", "module-17"], "supporting": ["module-4", "module-5", "module-14", "appendix", "study-timeline"]}, "mlops": {"title": "MLOps & LLM Platform Engineer", "icon": "\u2699\ufe0f", "description": "Owns the inference infrastructure, model serving engines, GPU utilization, model compression, CI/CD evaluation gates, and telemetry for production deployments.", "skills": "Inference Engines (vLLM, TensorRT-LLM, TGI), PagedAttention & continuous batching, Quantization (AWQ/FP8/GPTQ), GPU memory profiling (KV cache), CI/CD eval gates, and OpenTelemetry observability.", "interview_focus": "Time-To-First-Token (TTFT) vs Inter-Token-Latency (ITL) optimization, multi-GPU tensor/pipeline parallelism, prefix caching, GPU memory leaks, cost-per-million-tokens SLAs, and zero-downtime rolling model updates.", "core": ["module-6", "module-7", "module-11", "module-12", "module-15", "module-18"], "supporting": ["module-2", "module-4", "module-5", "module-13", "module-14", "study-timeline"]}, "architect": {"title": "AI Solutions Architect", "icon": "\ud83c\udfdb\ufe0f", "description": "Designs enterprise-scale AI architecture: multi-tenant RAG, cloud topology, vendor vs open-source trade-offs, security/governance compliance, latency budgets, and cost modeling.", "skills": "Enterprise RAG topology, multi-model routing, cost & latency SLAs, agent orchestration architecture, AWS enterprise cloud services, security/guardrails, system design, and governance frameworks.", "interview_focus": "End-to-end GenAI architecture design, multi-tenant isolation, enterprise data compliance (SOC2/HIPAA), cold-start & failover strategies, and total cost of ownership (TCO) modeling.", "core": ["module-3", "module-5", "module-7", "module-9", "module-10", "module-11", "module-13", "module-15", "module-18"], "supporting": ["module-2", "module-4", "module-8", "module-12", "module-14", "study-timeline"]}};
+
+        const rolePills = document.querySelectorAll('.role-pill');
+        const trackBanner = document.getElementById('roleTrackBanner');
+        const cards = document.querySelectorAll('.module-card');
+        const tocItems = document.querySelectorAll('.toc-item');
+        const searchInput = document.getElementById('topicSearch');
+
+        let currentRole = 'all';
+        let hideUnrelated = true;
+
+        function applyRoleFilter() {
+            const config = ROLE_DATA[currentRole];
+            const isAll = (currentRole === 'all');
+            
+            // 1. Update Track Banner
+            if (isAll || !trackBanner) {
+                if (trackBanner) {
+                    trackBanner.style.display = 'none';
+                    trackBanner.innerHTML = '';
+                }
+            } else {
+                trackBanner.style.display = 'block';
+                const coreCount = config.core.length;
+                const suppCount = config.supporting.length;
+                const totalTrack = coreCount + suppCount;
+                const excludedCount = 21 - totalTrack;
+                
+                trackBanner.innerHTML = `
+                    <div class="track-header-row">
+                        <div class="track-title-group">
+                            <span class="track-icon">${config.icon}</span>
+                            <div>
+                                <h3 class="track-title">${config.title} Track</h3>
+                                <p class="track-desc">${config.description}</p>
+                            </div>
+                        </div>
+                        <div class="track-counts-row">
+                            <span class="track-badge core">⭐ ${coreCount} Core Required</span>
+                            <span class="track-badge foundation">📚 ${suppCount} Foundational</span>
+                            <span class="track-badge excluded">⏭️ ${excludedCount} Excluded</span>
+                        </div>
+                    </div>
+                    <div class="track-interview-focus">
+                        <strong>🎯 Role Focus & Interview Target:</strong> ${config.interview_focus}
+                    </div>
+                    <div class="track-controls-row">
+                        <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:#e2e8f0; font-size:0.86rem; font-weight:600;">
+                            <input type="checkbox" id="toggleHideUnrelated" ${hideUnrelated ? 'checked' : ''} style="accent-color:var(--accent-cyan); width:16px; height:16px; cursor:pointer;">
+                            <span>Filter View: Show Only ${totalTrack} Modules for this Role (Hide ${excludedCount} unrelated modules)</span>
+                        </label>
+                        <button type="button" id="resetRoleBtn" style="background:rgba(255,255,255,0.08); border:1px solid var(--border-subtle); color:#94a3b8; padding:5px 12px; border-radius:6px; font-size:0.8rem; cursor:pointer; font-weight:600;" onmouseover="this.style.color='#fff'; this.style.borderColor='var(--accent-blue)';" onmouseout="this.style.color='#94a3b8'; this.style.borderColor='var(--border-subtle)';">
+                            Reset to All 21 Modules
+                        </button>
+                    </div>
+                `;
+                
+                const toggle = document.getElementById('toggleHideUnrelated');
+                if (toggle) {
+                    toggle.addEventListener('change', (e) => {
+                        hideUnrelated = e.target.checked;
+                        applyRoleFilter();
+                    });
+                }
+                
+                const resetBtn = document.getElementById('resetRoleBtn');
+                if (resetBtn) {
+                    resetBtn.addEventListener('click', () => {
+                        setRole('all');
+                    });
+                }
+            }
+            
+            // 2. Filter Cards & Add Badges
+            const searchTerm = (searchInput && searchInput.value) ? searchInput.value.toLowerCase().trim() : '';
+            
+            cards.forEach(card => {
+                const key = card.dataset.modKey;
+                const cardText = card.textContent.toLowerCase();
+                const matchesSearch = !searchTerm || cardText.includes(searchTerm);
+                
+                // Remove existing dynamic role badge
+                const oldBadge = card.querySelector('.role-status-badge');
+                if (oldBadge) oldBadge.remove();
+                
+                if (isAll) {
+                    card.style.display = matchesSearch ? '' : 'none';
+                    card.style.opacity = '1';
+                    card.style.borderColor = '';
+                    return;
+                }
+                
+                const isCore = config.core.includes(key);
+                const isSupporting = config.supporting.includes(key);
+                const inTrack = isCore || isSupporting;
+                
+                if (inTrack) {
+                    card.style.display = matchesSearch ? '' : 'none';
+                    card.style.opacity = '1';
+                    
+                    // Inject badge at top of header
+                    const header = card.querySelector('.module-card-header');
+                    if (header) {
+                        const badge = document.createElement('div');
+                        if (isCore) {
+                            badge.className = 'role-status-badge core';
+                            badge.innerHTML = `⭐ CORE REQUIREMENT &bull; Essential for ${config.title}`;
+                            card.style.borderColor = 'rgba(56, 189, 248, 0.45)';
+                        } else {
+                            badge.className = 'role-status-badge foundation';
+                            badge.innerHTML = `📚 RECOMMENDED FOUNDATION &bull; Supporting Knowledge for ${config.title}`;
+                            card.style.borderColor = 'rgba(192, 132, 252, 0.4)';
+                        }
+                        header.insertBefore(badge, header.firstChild);
+                    }
+                } else {
+                    // Not in track
+                    if (hideUnrelated) {
+                        card.style.display = 'none';
+                    } else {
+                        card.style.display = matchesSearch ? '' : 'none';
+                        card.style.opacity = '0.45';
+                        card.style.borderColor = 'var(--border-subtle)';
+                        const header = card.querySelector('.module-card-header');
+                        if (header) {
+                            const badge = document.createElement('div');
+                            badge.className = 'role-status-badge dimmed';
+                            badge.innerHTML = `⏭️ Not Required for ${config.title} Track (Skip or Skim)`;
+                            header.insertBefore(badge, header.firstChild);
+                        }
+                    }
+                }
+            });
+            
+            // 3. Update Sidebar TOC
+            const sidebarTitle = document.querySelector('.sidebar-title');
+            if (sidebarTitle) {
+                if (isAll) {
+                    sidebarTitle.textContent = 'CURRICULUM MODULES (21)';
+                } else {
+                    const countToShow = hideUnrelated ? (config.core.length + config.supporting.length) : 21;
+                    sidebarTitle.textContent = `${config.title.toUpperCase()} (${countToShow})`;
+                }
+            }
+            
+            tocItems.forEach(item => {
+                const key = item.dataset.modKey;
+                if (isAll) {
+                    item.style.display = '';
+                    item.style.opacity = '1';
+                    const star = item.querySelector('.role-toc-star');
+                    if (star) star.remove();
+                    return;
+                }
+                
+                const isCore = config.core.includes(key);
+                const isSupporting = config.supporting.includes(key);
+                const inTrack = isCore || isSupporting;
+                
+                // Remove old star
+                const oldStar = item.querySelector('.role-toc-star');
+                if (oldStar) oldStar.remove();
+                
+                if (inTrack) {
+                    item.style.display = '';
+                    item.style.opacity = '1';
+                    const linkSpan = item.querySelector('.toc-link span');
+                    if (linkSpan) {
+                        const star = document.createElement('span');
+                        star.className = 'role-toc-star';
+                        star.style.marginRight = '4px';
+                        star.innerHTML = isCore ? '⭐ ' : '📚 ';
+                        linkSpan.insertBefore(star, linkSpan.firstChild);
+                    }
+                } else {
+                    item.style.display = hideUnrelated ? 'none' : '';
+                    item.style.opacity = '0.35';
+                }
+            });
+        }
+
+        function setRole(role) {
+            currentRole = role;
+            rolePills.forEach(p => {
+                if (p.dataset.role === role) {
+                    p.classList.add('active');
+                } else {
+                    p.classList.remove('active');
+                }
+            });
+            applyRoleFilter();
+        }
+
+        rolePills.forEach(pill => {
+            pill.addEventListener('click', () => {
+                setRole(pill.dataset.role);
+            });
+        });
+
+        if (searchInput) {
+            searchInput.addEventListener('input', () => {
+                applyRoleFilter();
+            });
+        }
+
+    </script>
+
+    <!-- Floating Switcher to ML/DS Master Map -->
+    <a href="/ml-master-map/" id="floatingMapBtn" style="position:fixed; bottom:24px; right:24px; z-index:9999; background:linear-gradient(135deg, #0284c7, #2563eb); color:#fff; text-decoration:none; padding:12px 20px; border-radius:50px; font-weight:700; font-size:0.9rem; display:flex; align-items:center; gap:8px; box-shadow:0 6px 20px rgba(0,0,0,0.5), 0 0 15px rgba(14,165,233,0.5); border:1.5px solid rgba(255,255,255,0.3); transition:all 0.2s;" onmouseover="this.style.transform='translateY(-2px) scale(1.04)'; this.style.boxShadow='0 8px 25px rgba(2,132,199,0.7)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 6px 20px rgba(0,0,0,0.5), 0 0 15px rgba(14,165,233,0.5)';">
+        <span style="font-size:1.15rem;">🗺️</span> <span>Open ML &amp; Data Science Map (v35) &rarr;</span>
+    </a>
+
+
+<!-- === Grok AI Tutor Floating Drawer === -->
+<style>
+  #grok-tutor-fab {
+    position: fixed; bottom: 24px; right: 24px; z-index: 99999;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: #f8fafc; border: 1px solid #334155; border-radius: 9999px;
+    padding: 12px 18px; font-weight: 700; font-size: 13px; cursor: pointer;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25); display: flex; align-items: center; gap: 8px;
+  }
+  #grok-tutor-fab:hover { transform: translateY(-2px); background: #0f172a; }
+  #grok-tutor-drawer {
+    position: fixed; bottom: 80px; right: 24px; width: 380px; max-width: calc(100vw - 32px);
+    max-height: 72vh; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 14px;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2); z-index: 99999;
+    display: none; flex-direction: column; overflow: hidden; font-family: 'Inter', sans-serif;
+  }
+  #grok-tutor-header {
+    background: #0f172a; color: #ffffff; padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: center; font-weight: 700;
+  }
+  #grok-tutor-body { padding: 12px; overflow-y: auto; flex: 1; font-size: 13px; color: #1e293b; }
+  .grok-msg { padding: 10px; border-radius: 8px; margin-bottom: 8px; white-space: pre-wrap; line-height: 1.45; }
+  .grok-user { background: #eff6ff; border: 1px solid #bfdbfe; }
+  .grok-ai { background: #f8fafc; border: 1px solid #e2e8f0; }
+  #grok-tutor-footer { padding: 10px; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px; }
+  #grok-tutor-footer input, #grok-tutor-footer textarea {
+    width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;
+  }
+  #grok-send-btn {
+    background: #2563eb; color: #fff; border: none; border-radius: 6px; padding: 8px 12px;
+    font-weight: 600; cursor: pointer;
+  }
+</style>
+<button id="grok-tutor-fab" onclick="toggleGrokTutor()">⚡ Ask Grok AI Tutor</button>
+<div id="grok-tutor-drawer">
+  <div id="grok-tutor-header">
+    <span>⚡ Grok AI ML Tutor (grok-4.3)</span>
+    <button onclick="toggleGrokTutor()" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;">✕</button>
+  </div>
+  <div id="grok-tutor-body">
+    <div class="grok-msg grok-ai">Click any node on the Master Map or ask a question below. Enter your xAI API key once (stored only in your browser localStorage).</div>
+  </div>
+  <div id="grok-tutor-footer">
+    <input id="grok-api-key" type="password" placeholder="Optional: xai-... API key (saved in localStorage)" />
+    <textarea id="grok-question" rows="2" placeholder="Ask Grok to explain a formula, trade-off, or NumPy snippet..."></textarea>
+    <button id="grok-send-btn" onclick="askGrokTutor()">Ask Grok</button>
+  </div>
+</div>
+<script>
+  (function() {
+    const k = localStorage.getItem('xai_tutor_api_key');
+    if (k) { const el = document.getElementById('grok-api-key'); if (el) el.value = k; }
+  })();
+  function toggleGrokTutor() {
+    const d = document.getElementById('grok-tutor-drawer');
+    d.style.display = d.style.display === 'flex' ? 'none' : 'flex';
+  }
+  async function askGrokTutor() {
+    const keyEl = document.getElementById('grok-api-key');
+    const qEl = document.getElementById('grok-question');
+    const body = document.getElementById('grok-tutor-body');
+    const apiKey = keyEl.value.trim();
+    const q = qEl.value.trim();
+    if (!q) return;
+    if (apiKey) localStorage.setItem('xai_tutor_api_key', apiKey);
+    const activeNode = document.querySelector('.drawer-title, #drawerTitle, h2')?.textContent?.trim() || 'Machine Learning';
+    body.innerHTML += '<div class="grok-msg grok-user">' + q.replace(/</g, '&lt;') + '</div>';
+    qEl.value = '';
+    if (!apiKey) {
+      body.innerHTML += '<div class="grok-msg grok-ai">Offline mode: paste an xAI API key (xai-...) above to query live Grok reasoning.</div>';
+      body.scrollTop = body.scrollHeight;
+      return;
+    }
+    const statusDiv = document.createElement('div');
+    statusDiv.className = 'grok-msg grok-ai';
+    statusDiv.textContent = 'Thinking with Grok...';
+    body.appendChild(statusDiv);
+    body.scrollTop = body.scrollHeight;
+    try {
+      const resp = await fetch('https://api.x.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+        body: JSON.stringify({
+          model: 'grok-4.3',
+          temperature: 0.2,
+          messages: [
+            { role: 'system', content: 'You are an expert ML tutor helping a student exploring: ' + activeNode },
+            { role: 'user', content: q }
+          ]
+        })
+      });
+      const data = await resp.json();
+      statusDiv.textContent = data?.choices?.[0]?.message?.content || ('API Error: ' + JSON.stringify(data));
+    } catch (err) {
+      statusDiv.textContent = 'Network/CORS error calling xAI API: ' + err.message;
+    }
+    body.scrollTop = body.scrollHeight;
+  }
+</script>
+
+</body>
+</html>
