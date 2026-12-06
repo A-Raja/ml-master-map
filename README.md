@@ -8,6 +8,18 @@ An interactive, self-contained **Machine Learning, Deep Learning, GenAI & Data E
 
 ---
 
+## Live Custom-Domain Portals on `ramethi.com` (Open Access — No Login Required)
+
+| Portal | Live URL |
+| :--- | :--- |
+| **Machine Learning Master Map** | https://stocks.ramethi.com/ml-master-map |
+| **Complete Data Engineering Master Syllabus** *(19 Parts • 60 Sections • 53+ Visuals)* | https://stocks.ramethi.com/de-syllabus |
+| **Master GenAI, LLMs & AI Agents Syllabus** | https://stocks.ramethi.com/genai-syllabus |
+| **AWS Data Engineering Console & Architecture Guide** | https://stocks.ramethi.com/aws-console-guide |
+| **Enterprise Data Engineering Production Projects Hub** | https://stocks.ramethi.com/de-projects |
+
+---
+
 ## Features
 
 - **Interactive Knowledge Graph (`index.html` / `master_map.html`)**: Explore algorithms, loss functions, optimization theory, probability/statistics, transformers, and data pipelines visually—100% functional offline with zero server dependencies.
