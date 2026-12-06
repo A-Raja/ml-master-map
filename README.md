@@ -1,10 +1,10 @@
-# Grok ML Master Map — Interactive ML, Deep Learning & Data Engineering Knowledge Graph
+# ML Master Map — Interactive ML, Deep Learning & Data Engineering Knowledge Graph
 
-[![CI](https://github.com/A-Raja/grok-ml-master-map/actions/workflows/ci.yml/badge.svg)](https://github.com/A-Raja/grok-ml-master-map/actions/workflows/ci.yml)
+[![CI](https://github.com/A-Raja/ml-master-map/actions/workflows/ci.yml/badge.svg)](https://github.com/A-Raja/ml-master-map/actions/workflows/ci.yml)
 
 An interactive, self-contained **Machine Learning, Deep Learning, GenAI & Data Engineering Educational Platform** featuring **63 HTML interactive cheatsheets**, runnable **Jupyter Notebooks**, **KaTeX mathematical companions**, and an embedded **⚡ Ask Grok AI Tutor** (`grok-4.3`).
 
-👉 **Live Interactive App (GitHub Pages):** **[https://a-raja.github.io/grok-ml-master-map/](https://a-raja.github.io/grok-ml-master-map/)**
+👉 **Live Interactive App (GitHub Pages):** **[https://a-raja.github.io/ml-master-map/](https://a-raja.github.io/ml-master-map/)**
 
 ---
 
